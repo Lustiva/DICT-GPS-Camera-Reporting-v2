@@ -1,9 +1,20 @@
 import axios from "axios";
+import { CheckCircle2, SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import type { EmployeeProfile } from "../../types";
 
 interface CreateEmployeeForm {
+  employeeNo: string;
+  fullName: string;
+  email: string;
+  cpNumber: string;
+  position: string;
+  role: "ADMIN" | "EMPLOYEE";
+  password: string;
+}
+
+interface EditEmployeeForm {
   employeeNo: string;
   fullName: string;
   email: string;
@@ -21,8 +32,19 @@ export default function AdminEmployeesPage() {
   const [createError, setCreateError] = useState("");
   const [createSuccess, setCreateSuccess] = useState("");
   const [creating, setCreating] = useState(false);
+  const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   const [form, setForm] = useState<CreateEmployeeForm>({
+    employeeNo: "",
+    fullName: "",
+    email: "",
+    cpNumber: "",
+    position: "",
+    role: "EMPLOYEE",
+    password: "",
+  });
+  const [editForm, setEditForm] = useState<EditEmployeeForm>({
     employeeNo: "",
     fullName: "",
     email: "",
@@ -58,6 +80,81 @@ export default function AdminEmployeesPage() {
     loadEmployees();
   }, []);
 
+  useEffect(() => {
+    if (!createSuccess) return;
+    const timer = window.setTimeout(() => setCreateSuccess(""), 2200);
+    return () => window.clearTimeout(timer);
+  }, [createSuccess]);
+
+  const getApiErrorMessage = (err: unknown, fallback: string) => {
+    if (axios.isAxiosError(err)) {
+      const data = err.response?.data as
+        | { message?: string; errors?: Array<{ msg?: string }> }
+        | undefined;
+      const firstError = data?.errors?.[0]?.msg;
+      return firstError || data?.message || fallback;
+    }
+    return fallback;
+  };
+
+  const openEditModal = (employee: EmployeeProfile) => {
+    setCreateError("");
+    setEditingEmployeeId(employee.id);
+    setEditForm({
+      employeeNo: employee.employeeNo,
+      fullName: employee.fullName,
+      email: employee.email,
+      cpNumber: employee.cpNumber || "",
+      position: employee.position || "",
+      role: employee.role,
+      password: "",
+    });
+  };
+
+  const handleUpdateEmployee = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!editingEmployeeId) return;
+
+    setCreateError("");
+    setEditing(true);
+    try {
+      const payload: Record<string, string> = {
+        employeeNo: editForm.employeeNo.trim(),
+        fullName: editForm.fullName.trim(),
+        email: editForm.email.trim(),
+        cpNumber: editForm.cpNumber.trim(),
+        position: editForm.position.trim(),
+        role: editForm.role,
+      };
+      if (editForm.password.trim()) {
+        payload.password = editForm.password;
+      }
+
+      await api.put(`/admin/employees/${editingEmployeeId}`, payload);
+      setEditingEmployeeId(null);
+      setCreateSuccess("Employee account updated.");
+      loadEmployees(search.trim());
+    } catch (err) {
+      setCreateError(getApiErrorMessage(err, "Failed to update employee."));
+    } finally {
+      setEditing(false);
+    }
+  };
+
+  const handleDeleteEmployee = async (employee: EmployeeProfile) => {
+    const ok = window.confirm(`Delete account for ${employee.fullName}?`);
+    if (!ok) return;
+
+    setCreateError("");
+    try {
+      await api.delete(`/admin/employees/${employee.id}`);
+      setCreateSuccess("Employee account deleted.");
+      loadEmployees(search.trim());
+    } catch (err) {
+      setCreateError(getApiErrorMessage(err, "Failed to delete employee."));
+    }
+  };
+
   const handleCreateEmployee = async (event: FormEvent) => {
     event.preventDefault();
     setCreateError("");
@@ -90,11 +187,7 @@ export default function AdminEmployeesPage() {
       });
       loadEmployees(search.trim());
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        setCreateError(err.response?.data?.message || "Failed to create employee.");
-      } else {
-        setCreateError("Failed to create employee.");
-      }
+      setCreateError(getApiErrorMessage(err, "Failed to create employee."));
     } finally {
       setCreating(false);
     }
@@ -102,6 +195,156 @@ export default function AdminEmployeesPage() {
 
   return (
     <div className="space-y-6">
+      {createSuccess && (
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl border-2 border-emerald-300 bg-white px-8 py-7 text-center shadow-soft">
+            <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-600" />
+            <p className="mt-4 text-2xl font-bold tracking-wide text-emerald-800">SUCCESS</p>
+            <p className="mt-2 text-base text-navy-800">{createSuccess}</p>
+          </div>
+        </div>
+      )}
+      {editingEmployeeId && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+          <div className="w-full max-w-3xl rounded-2xl border border-navy-200 bg-white p-5 shadow-soft">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-navy-950">Edit Account</h2>
+              <button
+                type="button"
+                onClick={() => setEditingEmployeeId(null)}
+                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleUpdateEmployee}
+              className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+            >
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Employee No *
+                </span>
+                <input
+                  value={editForm.employeeNo}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({ ...prev, employeeNo: e.target.value }))
+                  }
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Full Name *
+                </span>
+                <input
+                  value={editForm.fullName}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({ ...prev, fullName: e.target.value }))
+                  }
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Email *
+                </span>
+                <input
+                  type="email"
+                  value={editForm.email}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({ ...prev, email: e.target.value }))
+                  }
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  CP Number *
+                </span>
+                <input
+                  value={editForm.cpNumber}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({ ...prev, cpNumber: e.target.value }))
+                  }
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Position *
+                </span>
+                <input
+                  value={editForm.position}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({ ...prev, position: e.target.value }))
+                  }
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Role *
+                </span>
+                <select
+                  value={editForm.role}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      role: e.target.value as "ADMIN" | "EMPLOYEE",
+                    }))
+                  }
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                >
+                  <option value="EMPLOYEE">EMPLOYEE</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
+              </label>
+              <label className="block md:col-span-2 xl:col-span-2">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  New Password
+                </span>
+                <input
+                  type="password"
+                  value={editForm.password}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({ ...prev, password: e.target.value }))
+                  }
+                  minLength={8}
+                  title="Password must be at least 8 characters"
+                  placeholder="Leave blank to keep current password"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
+
+              <div className="flex items-end justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingEmployeeId(null)}
+                  className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editing}
+                  className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {editing ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       <section className="rounded-xl border border-navy-200 bg-navy-50 p-4">
         <h1 className="text-lg font-semibold text-navy-950">Create Employee Account</h1>
         <p className="mt-1 text-sm text-navy-700">
@@ -214,6 +457,8 @@ export default function AdminEmployeesPage() {
               }
               placeholder="Password"
               required
+              minLength={8}
+              title="Password must be at least 8 characters"
               className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
             />
           </label>
@@ -230,11 +475,6 @@ export default function AdminEmployeesPage() {
         {createError && (
           <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
             {createError}
-          </p>
-        )}
-        {createSuccess && (
-          <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-            {createSuccess}
           </p>
         )}
       </section>
@@ -279,6 +519,7 @@ export default function AdminEmployeesPage() {
                   <th className="px-3 py-3">Position</th>
                   <th className="px-3 py-3">Role</th>
                   <th className="px-3 py-3">Created</th>
+                  <th className="px-3 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-navy-100">
@@ -296,6 +537,26 @@ export default function AdminEmployeesPage() {
                       {employee.createdAt
                         ? new Date(employee.createdAt).toLocaleString()
                         : "-"}
+                    </td>
+                    <td className="px-3 py-3">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(employee)}
+                          className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50"
+                          title="Edit"
+                        >
+                          <SquarePen size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEmployee(employee)}
+                          className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50"
+                          title="Delete"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
