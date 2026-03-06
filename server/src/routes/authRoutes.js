@@ -1,0 +1,74 @@
+const express = require("express");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const { body } = require("express-validator");
+const User = require("../models/User");
+const { requireAuth } = require("../middleware/auth");
+const validateRequest = require("../middleware/validate");
+const asyncHandler = require("../utils/asyncHandler");
+
+const router = express.Router();
+
+function signToken(user) {
+  return jwt.sign(
+    {
+      id: user._id.toString(),
+      role: user.role,
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: process.env.JWT_EXPIRES_IN || "1d" }
+  );
+}
+
+router.post(
+  "/login",
+  [
+    body("email").isEmail().withMessage("Valid email is required"),
+    body("password").isString().notEmpty().withMessage("Password is required"),
+  ],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const { email, password } = req.body;
+    const user = await User.findOne({ email: email.toLowerCase().trim() });
+
+    if (!user) {
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
+
+    const passwordMatches = await bcrypt.compare(password, user.passwordHash);
+    if (!passwordMatches) {
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
+
+    const token = signToken(user);
+    return res.json({
+      token,
+      role: user.role,
+      profile: {
+        id: user._id.toString(),
+        employeeNo: user.employeeNo,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  })
+);
+
+router.get(
+  "/me",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    res.json({
+      profile: {
+        id: req.user.id,
+        employeeNo: req.user.employeeNo,
+        fullName: req.user.fullName,
+        email: req.user.email,
+        role: req.user.role,
+      },
+    });
+  })
+);
+
+module.exports = router;

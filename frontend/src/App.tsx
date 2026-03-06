@@ -1,0 +1,62 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import AdminLayout from "./components/AdminLayout";
+import EmployeeLayout from "./components/EmployeeLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
+import { useAuth } from "./context/AuthContext";
+import LoginPage from "./pages/LoginPage";
+import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
+import AdminEmployeesPage from "./pages/admin/AdminEmployeesPage";
+import AdminReportDetailPage from "./pages/admin/AdminReportDetailPage";
+import EmployeeCameraPage from "./pages/employee/EmployeeCameraPage";
+import EmployeeReportsPage from "./pages/employee/EmployeeReportsPage";
+
+function HomeRedirect() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-navy-50 to-white">
+        <div className="rounded-xl bg-white px-6 py-4 text-sm font-medium text-navy-800 shadow-soft">
+          Loading...
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return (
+    <Navigate
+      to={user.role === "ADMIN" ? "/admin/dashboard" : "/employee/camera"}
+      replace
+    />
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomeRedirect />} />
+      <Route path="/login" element={<LoginPage />} />
+
+      <Route element={<ProtectedRoute allowedRoles={["EMPLOYEE"]} />}>
+        <Route element={<EmployeeLayout />}>
+          <Route path="/employee/camera" element={<EmployeeCameraPage />} />
+          <Route path="/employee/my-reports" element={<EmployeeReportsPage />} />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
+        <Route element={<AdminLayout />}>
+          <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+          <Route path="/admin/employees" element={<AdminEmployeesPage />} />
+          <Route path="/admin/reports/:id" element={<AdminReportDetailPage />} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

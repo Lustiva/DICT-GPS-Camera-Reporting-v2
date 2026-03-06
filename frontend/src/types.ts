@@ -1,0 +1,31 @@
+export type Role = "ADMIN" | "EMPLOYEE";
+
+export interface UserProfile {
+  id: string;
+  role: Role;
+  employeeNo: string;
+  fullName: string;
+  email: string;
+}
+
+export interface EmployeeProfile {
+  id: string;
+  role: Role;
+  employeeNo: string;
+  fullName: string;
+  email: string;
+  createdAt?: string;
+}
+
+export interface Report {
+  id: string;
+  employee: EmployeeProfile | string;
+  eventType: string;
+  description?: string;
+  imageUrl: string;
+  lat: number;
+  lng: number;
+  address: string;
+  capturedAt: string;
+  createdAt?: string;
+}

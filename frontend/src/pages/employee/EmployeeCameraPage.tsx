@@ -1,0 +1,646 @@
+import axios from "axios";
+import {
+  CheckCircle2,
+  LocateFixed,
+  MapPin,
+  RefreshCw,
+  Repeat,
+  RotateCcw,
+  Settings2,
+  UploadCloud,
+  Zap,
+  ZapOff,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import Webcam from "react-webcam";
+import { useAuth } from "../../context/AuthContext";
+import { api } from "../../lib/api";
+import { userPinpointIcon } from "../../lib/mapIcons";
+
+type CameraFacing = "environment" | "user";
+
+const eventOptions = [
+  "Road Damage",
+  "Flood",
+  "Telecom Outage",
+  "Power Interruption",
+  "Public Safety Incident",
+  "OTHER",
+];
+
+function drawWrappedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number
+) {
+  const words = text.split(" ");
+  let line = "";
+  let currentY = y;
+
+  for (const word of words) {
+    const testLine = line ? `${line} ${word}` : word;
+    const testWidth = ctx.measureText(testLine).width;
+    if (testWidth > maxWidth && line) {
+      ctx.fillText(line, x, currentY);
+      line = word;
+      currentY += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+
+  if (line) {
+    ctx.fillText(line, x, currentY);
+    currentY += lineHeight;
+  }
+
+  return currentY;
+}
+
+async function reverseGeocode(lat: number, lng: number) {
+  const url = new URL("https://nominatim.openstreetmap.org/reverse");
+  url.searchParams.set("format", "jsonv2");
+  url.searchParams.set("lat", String(lat));
+  url.searchParams.set("lon", String(lng));
+  url.searchParams.set("zoom", "18");
+  url.searchParams.set("addressdetails", "1");
+
+  const response = await fetch(url.toString(), {
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok) {
+    throw new Error("Failed to resolve address");
+  }
+  const data = (await response.json()) as { display_name?: string };
+  return data.display_name || `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+}
+
+export default function EmployeeCameraPage() {
+  const webcamRef = useRef<Webcam | null>(null);
+  const { user } = useAuth();
+
+  const [cameraFacing, setCameraFacing] = useState<CameraFacing>("environment");
+  const [strictRearCamera, setStrictRearCamera] = useState(true);
+  const [cameraError, setCameraError] = useState("");
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [geoError, setGeoError] = useState("");
+  const [address, setAddress] = useState("");
+  const [lat, setLat] = useState<number | null>(null);
+  const [lng, setLng] = useState<number | null>(null);
+  const [eventType, setEventType] = useState(eventOptions[0]);
+  const [customEventType, setCustomEventType] = useState("");
+  const [description, setDescription] = useState("");
+  const [showDetails, setShowDetails] = useState(false);
+  const [captureError, setCaptureError] = useState("");
+  const [capturePreview, setCapturePreview] = useState("");
+  const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
+  const [capturedAt, setCapturedAt] = useState("");
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState("");
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchEnabled, setTorchEnabled] = useState(false);
+
+  const resolvedEventType = useMemo(() => {
+    return eventType === "OTHER" ? customEventType.trim() : eventType;
+  }, [eventType, customEventType]);
+
+  const videoConstraints = useMemo<MediaTrackConstraints>(() => {
+    if (cameraFacing === "environment" && strictRearCamera) {
+      return {
+        facingMode: { exact: "environment" },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+      };
+    }
+
+    return {
+      facingMode: { ideal: cameraFacing },
+      width: { ideal: 1920 },
+      height: { ideal: 1080 },
+    };
+  }, [cameraFacing, strictRearCamera]);
+
+  const fetchLocation = () => {
+    setGeoError("");
+    setGeoLoading(true);
+    setUploadMessage("");
+
+    if (!navigator.geolocation) {
+      setGeoError("Geolocation is not available in this browser.");
+      setGeoLoading(false);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          const nextLat = position.coords.latitude;
+          const nextLng = position.coords.longitude;
+          setLat(nextLat);
+          setLng(nextLng);
+          const resolvedAddress = await reverseGeocode(nextLat, nextLng);
+          setAddress(resolvedAddress);
+        } catch (error) {
+          setGeoError("Address lookup failed. Coordinates are still captured.");
+          const nextLat = position.coords.latitude;
+          const nextLng = position.coords.longitude;
+          setAddress(`${nextLat.toFixed(6)}, ${nextLng.toFixed(6)}`);
+        } finally {
+          setGeoLoading(false);
+        }
+      },
+      (error) => {
+        setGeoError(error.message || "Failed to retrieve GPS location.");
+        setGeoLoading(false);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0,
+      }
+    );
+  };
+
+  useEffect(() => {
+    fetchLocation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const inspectTorchSupport = () => {
+    const video = webcamRef.current?.video as HTMLVideoElement | undefined;
+    const stream = video?.srcObject as MediaStream | null;
+    const track = stream?.getVideoTracks()[0];
+
+    if (!track || typeof track.getCapabilities !== "function") {
+      setTorchSupported(false);
+      return;
+    }
+
+    const capabilities = track.getCapabilities() as MediaTrackCapabilities & {
+      torch?: boolean;
+    };
+    setTorchSupported(Boolean(capabilities.torch));
+  };
+
+  const handleUserMedia = () => {
+    setCameraError("");
+    inspectTorchSupport();
+  };
+
+  const handleToggleTorch = async () => {
+    const video = webcamRef.current?.video as HTMLVideoElement | undefined;
+    const stream = video?.srcObject as MediaStream | null;
+    const track = stream?.getVideoTracks()[0];
+
+    if (!track) {
+      return;
+    }
+
+    try {
+      await track.applyConstraints({
+        advanced: [{ torch: !torchEnabled } as MediaTrackConstraintSet],
+      });
+      setTorchEnabled((prev) => !prev);
+    } catch {
+      setCaptureError("Torch is not available for this camera.");
+    }
+  };
+
+  const handleSwitchCamera = () => {
+    setCaptureError("");
+    setCameraError("");
+    setTorchEnabled(false);
+    setCameraFacing((prev) => {
+      const next = prev === "environment" ? "user" : "environment";
+      setStrictRearCamera(next === "environment");
+      return next;
+    });
+  };
+
+  const handleCapture = () => {
+    setCaptureError("");
+    setUploadMessage("");
+
+    if (!resolvedEventType) {
+      setCaptureError("Please select or enter an event type in Details.");
+      setShowDetails(true);
+      return;
+    }
+
+    if (lat === null || lng === null) {
+      setCaptureError("GPS location is required before capture.");
+      return;
+    }
+
+    const video = webcamRef.current?.video as HTMLVideoElement | undefined;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setCaptureError("Camera stream is not ready.");
+      return;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) {
+      setCaptureError("Canvas is not supported.");
+      return;
+    }
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const overlayHeight = Math.round(canvas.height * 0.29);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
+    ctx.fillRect(0, canvas.height - overlayHeight, canvas.width, overlayHeight);
+
+    const fontSize = Math.max(18, Math.round(canvas.width * 0.018));
+    const lineHeight = Math.round(fontSize * 1.35);
+    const textX = 20;
+    const maxTextWidth = canvas.width - 40;
+    let y = canvas.height - overlayHeight + 34;
+
+    const capturedDate = new Date();
+    const lines = [
+      `Address: ${address || `${lat.toFixed(6)}, ${lng.toFixed(6)}`}`,
+      `Lat/Lng: ${lat.toFixed(6)}, ${lng.toFixed(6)}`,
+      `Time: ${capturedDate.toLocaleString()}`,
+      `Event: ${resolvedEventType}`,
+      `Captured By: ${user?.fullName} (${user?.employeeNo})`,
+    ];
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `600 ${fontSize}px Poppins, sans-serif`;
+
+    for (const line of lines) {
+      y = drawWrappedText(ctx, line, textX, y, maxTextWidth, lineHeight);
+    }
+
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          setCaptureError("Capture failed. Try again.");
+          return;
+        }
+        setCapturedBlob(blob);
+        setCapturePreview(canvas.toDataURL("image/jpeg", 0.92));
+        setCapturedAt(capturedDate.toISOString());
+      },
+      "image/jpeg",
+      0.92
+    );
+  };
+
+  const handleRetake = () => {
+    setCapturePreview("");
+    setCapturedBlob(null);
+    setCapturedAt("");
+    setCaptureError("");
+    setUploadMessage("");
+  };
+
+  const handleUpload = async () => {
+    setCaptureError("");
+    setUploadMessage("");
+
+    if (!capturedBlob) {
+      setCaptureError("Capture an image first.");
+      return;
+    }
+    if (!resolvedEventType) {
+      setCaptureError("Event type is required.");
+      setShowDetails(true);
+      return;
+    }
+    if (lat === null || lng === null) {
+      setCaptureError("GPS coordinates are required.");
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("eventType", resolvedEventType);
+      formData.append("description", description.trim());
+      formData.append("lat", String(lat));
+      formData.append("lng", String(lng));
+      formData.append("address", address || `${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+      formData.append("capturedAt", capturedAt || new Date().toISOString());
+      formData.append(
+        "image",
+        new File([capturedBlob], `report-${Date.now()}.jpg`, { type: "image/jpeg" })
+      );
+
+      await api.post("/reports", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      setUploadMessage("Report uploaded successfully.");
+      setCapturedBlob(null);
+      setCapturePreview("");
+      setCapturedAt("");
+      setDescription("");
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        setCaptureError(error.response?.data?.message || "Upload failed.");
+      } else {
+        setCaptureError("Upload failed.");
+      }
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const locationSummary = geoLoading
+    ? "Locating..."
+    : lat !== null && lng !== null
+      ? `${lat.toFixed(6)}, ${lng.toFixed(6)}`
+      : "GPS not ready";
+  const showMiniMap = !capturePreview && lat !== null && lng !== null;
+
+  return (
+    <div className="-mx-4 space-y-4 sm:mx-0">
+      <section className="overflow-hidden rounded-none border-y border-navy-300 bg-black shadow-soft sm:rounded-2xl sm:border">
+        <div className="relative h-[74vh] min-h-[520px] w-full max-h-[900px] sm:h-[680px]">
+          {!capturePreview ? (
+            <Webcam
+              ref={webcamRef}
+              audio={false}
+              mirrored={cameraFacing === "user"}
+              screenshotFormat="image/jpeg"
+              className="h-full w-full object-cover"
+              videoConstraints={videoConstraints}
+              onUserMedia={handleUserMedia}
+              onUserMediaError={() => {
+                if (cameraFacing === "environment" && strictRearCamera) {
+                  setStrictRearCamera(false);
+                  return;
+                }
+                setCameraError(
+                  "Unable to access camera. Check browser permission settings."
+                );
+              }}
+            />
+          ) : (
+            <img
+              src={capturePreview}
+              alt="Stamped capture preview"
+              className="h-full w-full object-cover"
+            />
+          )}
+
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/80 via-black/35 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+
+          <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 text-white">
+            <div
+              className={`max-w-[72%] rounded-full bg-black/50 px-3 py-1 text-[11px] font-medium ${
+                showMiniMap ? "ml-44 sm:ml-52" : ""
+              }`}
+            >
+              <div className="flex items-center gap-1.5">
+                <LocateFixed size={12} />
+                {locationSummary}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={fetchLocation}
+                className="rounded-full border border-white/40 bg-black/45 p-2 text-white"
+                title="Refresh GPS"
+              >
+                <RefreshCw size={14} />
+              </button>
+              {torchSupported && !capturePreview && (
+                <button
+                  type="button"
+                  onClick={handleToggleTorch}
+                  className="rounded-full border border-white/40 bg-black/45 p-2 text-white"
+                  title="Torch"
+                >
+                  {torchEnabled ? <ZapOff size={14} /> : <Zap size={14} />}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowDetails((prev) => !prev)}
+                className="rounded-full border border-white/40 bg-black/45 p-2 text-white"
+                title="Details"
+              >
+                <Settings2 size={14} />
+              </button>
+            </div>
+          </div>
+
+          <div
+            className={`absolute inset-x-0 top-12 px-3 ${
+              showMiniMap ? "pl-44 sm:pl-52" : ""
+            }`}
+          >
+            <p className="rounded-lg bg-black/45 px-3 py-1.5 text-[11px] text-white/90">
+              {address || "Resolving address..."}
+            </p>
+            {(geoError || cameraError) && (
+              <p className="mt-2 rounded-lg bg-red-600/85 px-3 py-1.5 text-[11px] text-white">
+                {geoError || cameraError}
+              </p>
+            )}
+          </div>
+
+          {showMiniMap && (
+            <div className="absolute left-3 top-3 z-10 w-40 overflow-hidden rounded-xl border border-white/40 bg-white/20 opacity-80 shadow-lg backdrop-blur-[2px] sm:w-48">
+              <div className="flex items-center gap-1.5 bg-black/45 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
+                <MapPin size={11} />
+                Live Map
+              </div>
+              <div className="h-24 sm:h-28">
+                <MapContainer
+                  key={`${lat}-${lng}`}
+                  center={[lat, lng]}
+                  zoom={16}
+                  scrollWheelZoom
+                  doubleClickZoom
+                  keyboard
+                  dragging
+                  touchZoom
+                  zoomControl
+                  attributionControl={false}
+                  className="h-full w-full"
+                >
+                  <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                  <Marker position={[lat, lng]} icon={userPinpointIcon} />
+                </MapContainer>
+              </div>
+            </div>
+          )}
+
+          <div className="absolute inset-x-0 bottom-0 px-4 pb-5 pt-20">
+            {!capturePreview ? (
+              <>
+                <div className="mb-3 text-center text-white">
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-white/80">
+                    {resolvedEventType || "Set event type in details"}
+                  </p>
+                  <p className="text-xs text-white/80">
+                    {user?.fullName} ({user?.employeeNo})
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-center gap-8">
+                  <button
+                    type="button"
+                    onClick={handleSwitchCamera}
+                    className="rounded-full border border-white/40 bg-black/50 p-3 text-white"
+                    title="Switch camera"
+                  >
+                    <Repeat size={18} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCapture}
+                    className="h-20 w-20 rounded-full border-4 border-white bg-white/20 p-1"
+                    title="Capture photo"
+                  >
+                    <span className="block h-full w-full rounded-full bg-white" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowDetails((prev) => !prev)}
+                    className="rounded-full border border-white/40 bg-black/50 p-3 text-white"
+                    title="Capture details"
+                  >
+                    <Settings2 size={18} />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-center gap-2 text-sm text-white">
+                  <CheckCircle2 size={16} className="text-emerald-300" />
+                  Stamped photo ready
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={handleRetake}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/35 bg-black/45 px-4 py-2.5 text-sm font-semibold text-white"
+                  >
+                    <RotateCcw size={15} />
+                    Retake
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleUpload}
+                    disabled={isUploading}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-navy-900 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <UploadCloud size={15} />
+                    {isUploading ? "Uploading..." : "Upload"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {showDetails && (
+        <section className="space-y-4 rounded-2xl border border-navy-200 bg-white p-4 shadow-soft">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-navy-800">
+              Capture Details
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowDetails(false)}
+              className="rounded-lg border border-navy-200 px-3 py-1.5 text-xs font-medium text-navy-900"
+            >
+              Done
+            </button>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-navy-900">
+                Event Type
+              </span>
+              <select
+                value={eventType}
+                onChange={(e) => setEventType(e.target.value)}
+                className="w-full rounded-xl border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+              >
+                {eventOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {eventType === "OTHER" && (
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium text-navy-900">
+                  Custom Event
+                </span>
+                <input
+                  value={customEventType}
+                  onChange={(e) => setCustomEventType(e.target.value)}
+                  placeholder="Enter custom event"
+                  className="w-full rounded-xl border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
+            )}
+          </div>
+
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-navy-900">
+              Description (Optional)
+            </span>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              placeholder="Short incident details"
+              className="w-full rounded-xl border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+            />
+          </label>
+
+          <div className="rounded-xl border border-navy-100 bg-navy-50 px-3 py-2 text-xs text-navy-900">
+            <p className="font-medium">Stamp Preview Data</p>
+            <p className="mt-1">Event: {resolvedEventType || "-"}</p>
+            <p className="mt-1">Address: {address || "-"}</p>
+            <p className="mt-1">
+              Lat/Lng: {lat?.toFixed(6) ?? "-"}, {lng?.toFixed(6) ?? "-"}
+            </p>
+          </div>
+        </section>
+      )}
+
+      {captureError && (
+        <p className="mx-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 sm:mx-0">
+          {captureError}
+        </p>
+      )}
+      {uploadMessage && (
+        <p className="mx-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-0">
+          {uploadMessage}
+        </p>
+      )}
+
+      <p className="mx-4 text-xs text-navy-700 sm:mx-0">
+        Camera behavior depends on the phone browser and permissions. This mode
+        uses native getUserMedia with rear-camera preference for a real-camera
+        style experience.
+      </p>
+    </div>
+  );
+}
