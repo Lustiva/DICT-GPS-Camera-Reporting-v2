@@ -28,6 +28,16 @@ const userSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    cpNumber: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    position: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     passwordHash: {
       type: String,
       required: true,
