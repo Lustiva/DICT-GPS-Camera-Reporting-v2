@@ -24,6 +24,10 @@ interface EditEmployeeForm {
   password: string;
 }
 
+function formatNameInput(value: string) {
+  return value.toLowerCase().replace(/\b[a-z]/g, (char) => char.toUpperCase());
+}
+
 export default function AdminEmployeesPage() {
   const [employees, setEmployees] = useState<EmployeeProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -242,7 +246,10 @@ export default function AdminEmployeesPage() {
                 <input
                   value={editForm.fullName}
                   onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, fullName: e.target.value }))
+                    setEditForm((prev) => ({
+                      ...prev,
+                      fullName: formatNameInput(e.target.value),
+                    }))
                   }
                   required
                   className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
@@ -376,7 +383,10 @@ export default function AdminEmployeesPage() {
             <input
               value={form.fullName}
               onChange={(e) =>
-                setForm((prev) => ({ ...prev, fullName: e.target.value }))
+                setForm((prev) => ({
+                  ...prev,
+                  fullName: formatNameInput(e.target.value),
+                }))
               }
               placeholder="Full name"
               required
