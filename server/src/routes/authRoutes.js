@@ -49,6 +49,8 @@ router.post(
         employeeNo: user.employeeNo,
         fullName: user.fullName,
         email: user.email,
+        cpNumber: user.cpNumber || "",
+        position: user.position || "",
         role: user.role,
       },
     });
@@ -65,6 +67,8 @@ router.get(
         employeeNo: req.user.employeeNo,
         fullName: req.user.fullName,
         email: req.user.email,
+        cpNumber: req.user.cpNumber || "",
+        position: req.user.position || "",
         role: req.user.role,
       },
     });

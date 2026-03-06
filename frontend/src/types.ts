@@ -6,6 +6,8 @@ export interface UserProfile {
   employeeNo: string;
   fullName: string;
   email: string;
+  cpNumber?: string;
+  position?: string;
 }
 
 export interface EmployeeProfile {
@@ -14,6 +16,8 @@ export interface EmployeeProfile {
   employeeNo: string;
   fullName: string;
   email: string;
+  cpNumber?: string;
+  position?: string;
   createdAt?: string;
 }
 

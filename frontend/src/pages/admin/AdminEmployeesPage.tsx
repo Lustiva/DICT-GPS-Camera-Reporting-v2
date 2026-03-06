@@ -7,6 +7,9 @@ interface CreateEmployeeForm {
   employeeNo: string;
   fullName: string;
   email: string;
+  cpNumber: string;
+  position: string;
+  role: "ADMIN" | "EMPLOYEE";
   password: string;
 }
 
@@ -17,13 +20,15 @@ export default function AdminEmployeesPage() {
   const [search, setSearch] = useState("");
   const [createError, setCreateError] = useState("");
   const [createSuccess, setCreateSuccess] = useState("");
-  const [generatedTempPassword, setGeneratedTempPassword] = useState("");
   const [creating, setCreating] = useState(false);
 
   const [form, setForm] = useState<CreateEmployeeForm>({
     employeeNo: "",
     fullName: "",
     email: "",
+    cpNumber: "",
+    position: "",
+    role: "EMPLOYEE",
     password: "",
   });
 
@@ -57,32 +62,30 @@ export default function AdminEmployeesPage() {
     event.preventDefault();
     setCreateError("");
     setCreateSuccess("");
-    setGeneratedTempPassword("");
     setCreating(true);
 
     try {
       const payload: Record<string, string> = {
+        employeeNo: form.employeeNo.trim(),
         fullName: form.fullName.trim(),
         email: form.email.trim(),
+        cpNumber: form.cpNumber.trim(),
+        position: form.position.trim(),
+        role: form.role,
+        password: form.password,
       };
-      if (form.employeeNo.trim()) payload.employeeNo = form.employeeNo.trim();
-      if (form.password.trim()) payload.password = form.password;
 
-      const response = await api.post<{
-        employee: EmployeeProfile;
-        tempPasswordGenerated: boolean;
-        tempPassword?: string;
-      }>("/admin/employees", payload);
+      await api.post<{ employee: EmployeeProfile }>("/admin/employees", payload);
 
       setCreateSuccess("Employee account created.");
-      if (response.data.tempPasswordGenerated && response.data.tempPassword) {
-        setGeneratedTempPassword(response.data.tempPassword);
-      }
 
       setForm({
         employeeNo: "",
         fullName: "",
         email: "",
+        cpNumber: "",
+        position: "",
+        role: "EMPLOYEE",
         password: "",
       });
       loadEmployees(search.trim());
@@ -102,50 +105,118 @@ export default function AdminEmployeesPage() {
       <section className="rounded-xl border border-navy-200 bg-navy-50 p-4">
         <h1 className="text-lg font-semibold text-navy-950">Create Employee Account</h1>
         <p className="mt-1 text-sm text-navy-700">
-          Fill details to register an employee. Leave password empty to auto-generate
-          a temporary password.
+          Fill details to register an employee. Fields marked with * are required.
         </p>
 
         <form
           onSubmit={handleCreateEmployee}
-          className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4"
+          className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3"
         >
-          <input
-            value={form.employeeNo}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, employeeNo: e.target.value }))
-            }
-            placeholder="Employee No (optional)"
-            className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-          />
-          <input
-            value={form.fullName}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, fullName: e.target.value }))
-            }
-            placeholder="Full name"
-            required
-            className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-          />
-          <input
-            type="email"
-            value={form.email}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, email: e.target.value }))
-            }
-            placeholder="Email"
-            required
-            className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-          />
-          <input
-            type="password"
-            value={form.password}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, password: e.target.value }))
-            }
-            placeholder="Password (optional)"
-            className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-          />
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+              Employee No *
+            </span>
+            <input
+              value={form.employeeNo}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, employeeNo: e.target.value }))
+              }
+              placeholder="Employee No"
+              required
+              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+              Full Name *
+            </span>
+            <input
+              value={form.fullName}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, fullName: e.target.value }))
+              }
+              placeholder="Full name"
+              required
+              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+              Email *
+            </span>
+            <input
+              type="email"
+              value={form.email}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, email: e.target.value }))
+              }
+              placeholder="Email"
+              required
+              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+              CP Number *
+            </span>
+            <input
+              value={form.cpNumber}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, cpNumber: e.target.value }))
+              }
+              placeholder="CP Number"
+              required
+              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+              Position *
+            </span>
+            <input
+              value={form.position}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, position: e.target.value }))
+              }
+              placeholder="Position"
+              required
+              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+              Role *
+            </span>
+            <select
+              value={form.role}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  role: e.target.value as "ADMIN" | "EMPLOYEE",
+                }))
+              }
+              required
+              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+            >
+              <option value="EMPLOYEE">EMPLOYEE</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+              Password *
+            </span>
+            <input
+              type="password"
+              value={form.password}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, password: e.target.value }))
+              }
+              placeholder="Password"
+              required
+              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+            />
+          </label>
 
           <button
             type="submit"
@@ -166,11 +237,6 @@ export default function AdminEmployeesPage() {
             {createSuccess}
           </p>
         )}
-        {generatedTempPassword && (
-          <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Generated temporary password: <strong>{generatedTempPassword}</strong>
-          </p>
-        )}
       </section>
 
       <section className="space-y-3">
@@ -179,7 +245,7 @@ export default function AdminEmployeesPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by employee name / number"
+            placeholder="Search by name, number, email, CP, position, role"
             className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 md:w-80"
           />
           <button
@@ -209,6 +275,9 @@ export default function AdminEmployeesPage() {
                   <th className="px-3 py-3">Employee No</th>
                   <th className="px-3 py-3">Full Name</th>
                   <th className="px-3 py-3">Email</th>
+                  <th className="px-3 py-3">CP Number</th>
+                  <th className="px-3 py-3">Position</th>
+                  <th className="px-3 py-3">Role</th>
                   <th className="px-3 py-3">Created</th>
                 </tr>
               </thead>
@@ -220,6 +289,9 @@ export default function AdminEmployeesPage() {
                     </td>
                     <td className="px-3 py-3 text-navy-900">{employee.fullName}</td>
                     <td className="px-3 py-3 text-navy-800">{employee.email}</td>
+                    <td className="px-3 py-3 text-navy-800">{employee.cpNumber || "-"}</td>
+                    <td className="px-3 py-3 text-navy-800">{employee.position || "-"}</td>
+                    <td className="px-3 py-3 text-navy-800">{employee.role}</td>
                     <td className="px-3 py-3 text-navy-800">
                       {employee.createdAt
                         ? new Date(employee.createdAt).toLocaleString()

@@ -6,39 +6,25 @@ const Report = require("../models/Report");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
-const generateEmployeeNo = require("../utils/generateEmployeeNo");
 
 const router = express.Router();
 
 router.use(requireAuth, requireRole("ADMIN"));
 
-async function findUniqueEmployeeNo(basePrefix = "EMP") {
-  for (let i = 0; i < 10; i += 1) {
-    const employeeNo = generateEmployeeNo(basePrefix);
-    const exists = await User.exists({ employeeNo });
-    if (!exists) {
-      return employeeNo;
-    }
-  }
-  return `EMP-${Date.now()}`;
-}
-
-function generateTempPassword() {
-  return `Emp!${Math.random().toString(36).slice(2, 9)}${Math.floor(
-    10 + Math.random() * 90
-  )}`;
-}
-
 router.post(
   "/employees",
   [
-    body("employeeNo").optional().isString().trim().notEmpty(),
+    body("employeeNo").isString().trim().notEmpty().withMessage("employeeNo required"),
     body("fullName").isString().trim().notEmpty().withMessage("fullName required"),
     body("email").isEmail().withMessage("Valid email is required"),
+    body("cpNumber").isString().trim().notEmpty().withMessage("cpNumber required"),
+    body("position").isString().trim().notEmpty().withMessage("position required"),
+    body("role").isIn(["ADMIN", "EMPLOYEE"]).withMessage("role is required"),
     body("password")
-      .optional()
+      .isString()
+      .notEmpty()
       .isLength({ min: 8 })
-      .withMessage("Password must be at least 8 characters"),
+      .withMessage("Password must be at least 8 characters and is required"),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
@@ -48,25 +34,23 @@ router.post(
       return res.status(409).json({ message: "Email already exists" });
     }
 
-    let employeeNo = req.body.employeeNo ? req.body.employeeNo.trim() : "";
-    if (!employeeNo) {
-      employeeNo = await findUniqueEmployeeNo("EMP");
-    } else {
-      const existingNo = await User.findOne({ employeeNo });
-      if (existingNo) {
-        return res.status(409).json({ message: "employeeNo already exists" });
-      }
+    const employeeNo = req.body.employeeNo.trim();
+    const existingNo = await User.findOne({ employeeNo });
+    if (existingNo) {
+      return res.status(409).json({ message: "employeeNo already exists" });
     }
 
-    const tempPasswordGenerated = !req.body.password;
-    const plainPassword = req.body.password || generateTempPassword();
+    const plainPassword = req.body.password;
     const passwordHash = await bcrypt.hash(plainPassword, 10);
+    const role = req.body.role;
 
     const employee = await User.create({
-      role: "EMPLOYEE",
+      role,
       employeeNo,
       fullName: req.body.fullName.trim(),
       email,
+      cpNumber: req.body.cpNumber.trim(),
+      position: req.body.position.trim(),
       passwordHash,
     });
 
@@ -77,14 +61,11 @@ router.post(
         employeeNo: employee.employeeNo,
         fullName: employee.fullName,
         email: employee.email,
+        cpNumber: employee.cpNumber || "",
+        position: employee.position || "",
         createdAt: employee.createdAt,
       },
-      tempPasswordGenerated,
     };
-
-    if (tempPasswordGenerated) {
-      response.tempPassword = plainPassword;
-    }
 
     res.status(201).json(response);
   })
@@ -96,15 +77,22 @@ router.get(
   validateRequest,
   asyncHandler(async (req, res) => {
     const q = (req.query.q || "").trim();
-    const filter = { role: "EMPLOYEE" };
+    const filter = { role: { $in: ["EMPLOYEE", "ADMIN"] } };
 
     if (q) {
       const regex = new RegExp(q, "i");
-      filter.$or = [{ fullName: regex }, { employeeNo: regex }, { email: regex }];
+      filter.$or = [
+        { fullName: regex },
+        { employeeNo: regex },
+        { email: regex },
+        { cpNumber: regex },
+        { position: regex },
+        { role: regex },
+      ];
     }
 
     const employees = await User.find(filter)
-      .select("_id employeeNo fullName email role createdAt")
+      .select("_id employeeNo fullName email cpNumber position role createdAt")
       .sort({ createdAt: -1 })
       .limit(200);
 
