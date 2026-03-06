@@ -29,38 +29,6 @@ const eventOptions = [
   "OTHER",
 ];
 
-function drawWrappedText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  maxWidth: number,
-  lineHeight: number
-) {
-  const words = text.split(" ");
-  let line = "";
-  let currentY = y;
-
-  for (const word of words) {
-    const testLine = line ? `${line} ${word}` : word;
-    const testWidth = ctx.measureText(testLine).width;
-    if (testWidth > maxWidth && line) {
-      ctx.fillText(line, x, currentY);
-      line = word;
-      currentY += lineHeight;
-    } else {
-      line = testLine;
-    }
-  }
-
-  if (line) {
-    ctx.fillText(line, x, currentY);
-    currentY += lineHeight;
-  }
-
-  return currentY;
-}
-
 async function reverseGeocode(lat: number, lng: number) {
   const url = new URL("https://nominatim.openstreetmap.org/reverse");
   url.searchParams.set("format", "jsonv2");
@@ -221,7 +189,7 @@ export default function EmployeeCameraPage() {
     });
   };
 
-  const handleCapture = () => {
+  const handleCapture = async () => {
     setCaptureError("");
     setUploadMessage("");
 
@@ -252,47 +220,228 @@ export default function EmployeeCameraPage() {
       return;
     }
 
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const loadStaticMapImage = (latitude: number, longitude: number) =>
+      new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.referrerPolicy = "no-referrer";
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("Failed to load static map image"));
+        img.src = `https://staticmap.openstreetmap.de/staticmap.php?center=${latitude},${longitude}&zoom=15&size=300x300&maptype=mapnik&markers=${latitude},${longitude},red-pushpin`;
+      });
 
-    const overlayHeight = Math.round(canvas.height * 0.29);
-    ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
-    ctx.fillRect(0, canvas.height - overlayHeight, canvas.width, overlayHeight);
+    const formatMainLocation = (fullAddress: string) => {
+      const parts = fullAddress
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
 
-    const fontSize = Math.max(18, Math.round(canvas.width * 0.018));
-    const lineHeight = Math.round(fontSize * 1.35);
-    const textX = 20;
-    const maxTextWidth = canvas.width - 40;
-    let y = canvas.height - overlayHeight + 34;
+      if (parts.length >= 3) {
+        return `${parts[0]}, ${parts[Math.max(parts.length - 2, 1)]}, ${parts[parts.length - 1]}`;
+      }
+      return fullAddress;
+    };
+
+    const formatTimestamp = (value: Date) => {
+      const datePart = value.toLocaleDateString("en-GB");
+      const timePart = value.toLocaleTimeString("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true,
+      });
+      const offsetMinutes = -value.getTimezoneOffset();
+      const sign = offsetMinutes >= 0 ? "+" : "-";
+      const abs = Math.abs(offsetMinutes);
+      const offsetHours = String(Math.floor(abs / 60)).padStart(2, "0");
+      const offsetMins = String(abs % 60).padStart(2, "0");
+      return `${datePart} ${timePart} GMT ${sign}${offsetHours}:${offsetMins}`;
+    };
+
+    const drawWrappedTextBlock = ({
+      text,
+      x,
+      y,
+      maxWidth,
+      maxLines,
+      fontSize,
+      fontWeight,
+      lineHeight,
+    }: {
+      text: string;
+      x: number;
+      y: number;
+      maxWidth: number;
+      maxLines: number;
+      fontSize: number;
+      fontWeight: 400 | 500 | 600 | 700;
+      lineHeight: number;
+    }) => {
+      ctx.font = `${fontWeight} ${fontSize}px Arial, Helvetica, sans-serif`;
+      const words = text.trim().split(/\s+/).filter(Boolean);
+      const lines: string[] = [];
+      let current = "";
+
+      for (const word of words) {
+        const test = current ? `${current} ${word}` : word;
+        if (ctx.measureText(test).width <= maxWidth || !current) {
+          current = test;
+        } else {
+          lines.push(current);
+          current = word;
+        }
+      }
+      if (current) {
+        lines.push(current);
+      }
+
+      const clipped = lines.slice(0, Math.max(1, maxLines));
+      if (lines.length > clipped.length) {
+        const lastIndex = clipped.length - 1;
+        let lastLine = clipped[lastIndex];
+        while (
+          lastLine.length > 1 &&
+          ctx.measureText(`${lastLine}...`).width > maxWidth
+        ) {
+          lastLine = lastLine.slice(0, -1);
+        }
+        clipped[lastIndex] = `${lastLine}...`;
+      }
+
+      clipped.forEach((line, index) => {
+        ctx.fillText(line, x, y + index * lineHeight);
+      });
+
+      return y + clipped.length * lineHeight;
+    };
 
     const capturedDate = new Date();
-    const lines = [
-      `Address: ${address || `${lat.toFixed(6)}, ${lng.toFixed(6)}`}`,
-      `Lat/Lng: ${lat.toFixed(6)}, ${lng.toFixed(6)}`,
-      `Time: ${capturedDate.toLocaleString()}`,
-      `Event: ${resolvedEventType}`,
-      `Captured By: ${user?.fullName} (${user?.employeeNo})`,
-    ];
+    const fullAddress = address || `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = `600 ${fontSize}px Poppins, sans-serif`;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    for (const line of lines) {
-      y = drawWrappedText(ctx, line, textX, y, maxTextWidth, lineHeight);
+    const overlayHeight = canvas.height * 0.24;
+    const overlayY = canvas.height - overlayHeight;
+    const horizontalPad = canvas.width * 0.02;
+    const verticalPad = overlayHeight * 0.09;
+    const mapSize = Math.min(
+      overlayHeight - verticalPad * 2,
+      canvas.width * 0.24
+    );
+    const mapX = horizontalPad;
+    const mapY = overlayY + verticalPad;
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+    ctx.fillRect(0, overlayY, canvas.width, overlayHeight);
+
+    try {
+      const mapImage = await loadStaticMapImage(lat, lng);
+      ctx.drawImage(mapImage, mapX, mapY, mapSize, mapSize);
+    } catch {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+      ctx.fillRect(mapX, mapY, mapSize, mapSize);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+      ctx.lineWidth = Math.max(1, canvas.width * 0.002);
+      ctx.strokeRect(mapX, mapY, mapSize, mapSize);
+      ctx.beginPath();
+      ctx.moveTo(mapX, mapY);
+      ctx.lineTo(mapX + mapSize, mapY + mapSize);
+      ctx.moveTo(mapX + mapSize, mapY);
+      ctx.lineTo(mapX, mapY + mapSize);
+      ctx.stroke();
     }
 
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          setCaptureError("Capture failed. Try again.");
-          return;
-        }
-        setCapturedBlob(blob);
-        setCapturePreview(canvas.toDataURL("image/jpeg", 0.92));
-        setCapturedAt(capturedDate.toISOString());
-      },
-      "image/jpeg",
-      0.92
-    );
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+    ctx.lineWidth = Math.max(1, canvas.width * 0.0025);
+    ctx.strokeRect(mapX, mapY, mapSize, mapSize);
+
+    const textX = mapX + mapSize + horizontalPad;
+    const textWidth = canvas.width - textX - horizontalPad;
+    const textTop = overlayY + verticalPad;
+    const textHeight = overlayHeight - verticalPad * 2;
+
+    const bodyLineHeight = textHeight / 7;
+    const mainLineHeight = bodyLineHeight * 1.35;
+    const gap = bodyLineHeight * 0.12;
+    const mainFontSize = mainLineHeight * 0.8;
+    const bodyFontSize = bodyLineHeight * 0.78;
+
+    const mainLocation = formatMainLocation(fullAddress);
+    const coordsLine = `Lat ${lat.toFixed(6)}° Long ${lng.toFixed(6)}°`;
+    const timestampLine = formatTimestamp(capturedDate);
+    const employeeLine = `Captured by: ${user?.fullName || "Unknown"} (${user?.employeeNo || "-"})`;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textBaseline = "top";
+
+    let y = textTop;
+    y = drawWrappedTextBlock({
+      text: mainLocation,
+      x: textX,
+      y,
+      maxWidth: textWidth,
+      maxLines: 1,
+      fontSize: mainFontSize,
+      fontWeight: 700,
+      lineHeight: mainLineHeight,
+    });
+    y += gap;
+    y = drawWrappedTextBlock({
+      text: fullAddress,
+      x: textX,
+      y,
+      maxWidth: textWidth,
+      maxLines: 2,
+      fontSize: bodyFontSize,
+      fontWeight: 500,
+      lineHeight: bodyLineHeight,
+    });
+    y += gap;
+    y = drawWrappedTextBlock({
+      text: coordsLine,
+      x: textX,
+      y,
+      maxWidth: textWidth,
+      maxLines: 1,
+      fontSize: bodyFontSize,
+      fontWeight: 500,
+      lineHeight: bodyLineHeight,
+    });
+    y += gap;
+    y = drawWrappedTextBlock({
+      text: timestampLine,
+      x: textX,
+      y,
+      maxWidth: textWidth,
+      maxLines: 1,
+      fontSize: bodyFontSize,
+      fontWeight: 500,
+      lineHeight: bodyLineHeight,
+    });
+    y += gap;
+    drawWrappedTextBlock({
+      text: employeeLine,
+      x: textX,
+      y,
+      maxWidth: textWidth,
+      maxLines: 1,
+      fontSize: bodyFontSize,
+      fontWeight: 600,
+      lineHeight: bodyLineHeight,
+    });
+
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, "image/jpeg", 0.92);
+    });
+
+    if (!blob) {
+      setCaptureError("Capture failed. Try again.");
+      return;
+    }
+
+    setCapturedBlob(blob);
+    setCapturePreview(canvas.toDataURL("image/jpeg", 0.92));
+    setCapturedAt(capturedDate.toISOString());
   };
 
   const handleRetake = () => {
