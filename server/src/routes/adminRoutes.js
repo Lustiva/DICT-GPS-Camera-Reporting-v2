@@ -100,6 +100,91 @@ router.get(
   })
 );
 
+router.put(
+  "/employees/:id",
+  [
+    param("id").isMongoId().withMessage("Invalid employee id"),
+    body("employeeNo").isString().trim().notEmpty().withMessage("employeeNo required"),
+    body("fullName").isString().trim().notEmpty().withMessage("fullName required"),
+    body("email").isEmail().withMessage("Valid email is required"),
+    body("cpNumber").isString().trim().notEmpty().withMessage("cpNumber required"),
+    body("position").isString().trim().notEmpty().withMessage("position required"),
+    body("role").isIn(["ADMIN", "EMPLOYEE"]).withMessage("role is required"),
+    body("password")
+      .optional()
+      .isString()
+      .isLength({ min: 8 })
+      .withMessage("Password must be at least 8 characters"),
+  ],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const employee = await User.findById(req.params.id);
+    if (!employee) {
+      return res.status(404).json({ message: "Employee not found" });
+    }
+
+    const email = req.body.email.toLowerCase().trim();
+    const existingEmail = await User.findOne({ email, _id: { $ne: employee._id } });
+    if (existingEmail) {
+      return res.status(409).json({ message: "Email already exists" });
+    }
+
+    const employeeNo = req.body.employeeNo.trim();
+    const existingNo = await User.findOne({
+      employeeNo,
+      _id: { $ne: employee._id },
+    });
+    if (existingNo) {
+      return res.status(409).json({ message: "employeeNo already exists" });
+    }
+
+    employee.role = req.body.role;
+    employee.employeeNo = employeeNo;
+    employee.fullName = req.body.fullName.trim();
+    employee.email = email;
+    employee.cpNumber = req.body.cpNumber.trim();
+    employee.position = req.body.position.trim();
+
+    if (req.body.password && req.body.password.trim()) {
+      employee.passwordHash = await bcrypt.hash(req.body.password, 10);
+    }
+
+    await employee.save();
+
+    return res.json({
+      employee: {
+        id: employee._id.toString(),
+        role: employee.role,
+        employeeNo: employee.employeeNo,
+        fullName: employee.fullName,
+        email: employee.email,
+        cpNumber: employee.cpNumber || "",
+        position: employee.position || "",
+        createdAt: employee.createdAt,
+      },
+    });
+  })
+);
+
+router.delete(
+  "/employees/:id",
+  [param("id").isMongoId().withMessage("Invalid employee id")],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    if (req.user.id === req.params.id) {
+      return res.status(400).json({ message: "You cannot delete your own account" });
+    }
+
+    const employee = await User.findById(req.params.id);
+    if (!employee) {
+      return res.status(404).json({ message: "Employee not found" });
+    }
+
+    await employee.deleteOne();
+    return res.json({ message: "Employee account deleted" });
+  })
+);
+
 router.get(
   "/reports",
   [
