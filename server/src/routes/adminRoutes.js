@@ -3,6 +3,7 @@ const bcrypt = require("bcryptjs");
 const { body, query, param } = require("express-validator");
 const User = require("../models/User");
 const Report = require("../models/Report");
+const Project = require("../models/Project");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
@@ -249,6 +250,92 @@ router.get(
     }
 
     res.json({ report });
+  })
+);
+
+router.post(
+  "/projects",
+  [body("name").isString().trim().notEmpty().withMessage("name is required")],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const name = req.body.name.trim();
+
+    const existing = await Project.findOne({ name });
+    if (existing) {
+      return res.status(409).json({ message: "Project name already exists" });
+    }
+
+    const project = await Project.create({
+      name,
+      createdBy: req.user.id || undefined,
+    });
+
+    res.status(201).json({ project });
+  })
+);
+
+router.get(
+  "/projects",
+  [query("q").optional().isString()],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const q = (req.query.q || "").trim();
+    const filter = {};
+
+    if (q) {
+      const regex = new RegExp(q, "i");
+      filter.name = regex;
+    }
+
+    const projects = await Project.find(filter)
+      .select("_id name createdAt")
+      .sort({ createdAt: -1 })
+      .limit(200);
+
+    res.json({ projects });
+  })
+);
+
+router.put(
+  "/projects/:id",
+  [
+    param("id").isMongoId().withMessage("Invalid project id"),
+    body("name").isString().trim().notEmpty().withMessage("name is required"),
+  ],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const project = await Project.findById(req.params.id);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    const name = req.body.name.trim();
+    const existing = await Project.findOne({
+      name,
+      _id: { $ne: project._id },
+    });
+    if (existing) {
+      return res.status(409).json({ message: "Project name already exists" });
+    }
+
+    project.name = name;
+    await project.save();
+
+    res.json({ project });
+  })
+);
+
+router.delete(
+  "/projects/:id",
+  [param("id").isMongoId().withMessage("Invalid project id")],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const project = await Project.findById(req.params.id);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+    await project.deleteOne();
+    res.json({ message: "Project deleted" });
   })
 );
 
