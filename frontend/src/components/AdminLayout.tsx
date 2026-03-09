@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, FolderKanban } from "lucide-react";
+import { LayoutDashboard, Users, FolderKanban, ChevronRight } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import LogoutButton from "./LogoutButton";
 import { useAuth } from "../context/AuthContext";
@@ -59,6 +59,17 @@ export default function AdminLayout() {
             >
               <FolderKanban size={16} />
               Projects
+            </NavLink>
+            <NavLink
+              to="/admin/designations"
+              className={({ isActive }) =>
+                `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
+                  isActive ? "bg-navy-900 text-white" : "text-navy-900 hover:bg-navy-50"
+                }`
+              }
+            >
+              <ChevronRight size={16} className="opacity-70" />
+              Designation
             </NavLink>
           </nav>
         </aside>
