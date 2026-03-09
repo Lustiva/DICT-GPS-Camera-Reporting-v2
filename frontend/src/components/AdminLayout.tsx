@@ -8,25 +8,14 @@ export default function AdminLayout() {
   const { user } = useAuth();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-navy-50 via-white to-navy-100">
-      <header className="border-b border-navy-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between px-4">
-          <Link to="/admin/dashboard" className="text-lg font-semibold text-navy-900">
-            <AppLogo className="text-navy-900" />
-          </Link>
-          <div className="flex items-center gap-3">
-            <div className="text-right">
-              <p className="text-sm font-semibold text-navy-900">{user?.fullName}</p>
-              <p className="text-xs text-navy-700">{user?.email}</p>
-            </div>
-            <LogoutButton />
+    <div className="flex h-screen bg-gradient-to-br from-navy-50 via-white to-navy-100">
+        <aside className="w-56 flex-shrink-0 flex flex-col border-r border-navy-200 bg-white">
+          <div className="flex h-14 items-center border-b border-navy-200 px-4">
+            <Link to="/admin/dashboard" className="text-lg font-semibold text-navy-900">
+              <AppLogo className="text-navy-900" />
+            </Link>
           </div>
-        </div>
-      </header>
-
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[220px_1fr]">
-        <aside className="rounded-xl border border-navy-200 bg-white p-3 shadow-soft">
-          <nav className="space-y-2">
+          <nav className="space-y-2 p-3">
             <NavLink
               to="/admin/dashboard"
               className={({ isActive }) =>
@@ -74,10 +63,23 @@ export default function AdminLayout() {
           </nav>
         </aside>
 
-        <main className="rounded-xl border border-navy-200 bg-white p-4 shadow-soft lg:p-6">
-          <Outlet />
-        </main>
-      </div>
+    <div className="flex flex-1 flex-col overflow-hidden">
+          <header className="flex h-14 shrink-0 items-center justify-end border-b border-navy-200 bg-white/90 px-4">
+            <div className="flex items-center gap-3">
+              <div className="text-right">
+                <p className="text-sm font-semibold text-navy-900">{user?.fullName}</p>
+                <p className="text-xs text-navy-700">{user?.email}</p>
+              </div>
+              <LogoutButton />
+            </div>
+          </header>
+
+          <main className="flex-1 overflow-y-auto p-6">
+            <div className="rounded-xl border border-navy-200 bg-white p-6 shadow-sm">
+              <Outlet />
+            </div>
+          </main>
+        </div>
     </div>
   );
 }
