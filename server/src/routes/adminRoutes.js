@@ -4,6 +4,7 @@ const { body, query, param } = require("express-validator");
 const User = require("../models/User");
 const Report = require("../models/Report");
 const Project = require("../models/Project");
+const Designation = require("../models/Designation");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
@@ -253,29 +254,22 @@ router.get(
   })
 );
 
-const PROJECT_BRANCHES = ["DICT Cauayan", "DICT Santiago", "DICT Tuguegarao"];
-
 router.post(
   "/projects",
   [
     body("name").isString().trim().notEmpty().withMessage("name is required"),
-    body("branch")
-      .isIn(PROJECT_BRANCHES)
-      .withMessage("branch must be one of: " + PROJECT_BRANCHES.join(", ")),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
     const name = req.body.name.trim();
-    const branch = req.body.branch.trim();
 
-    const existing = await Project.findOne({ name, branch });
+    const existing = await Project.findOne({ name });
     if (existing) {
-      return res.status(409).json({ message: "Project with this name and branch already exists" });
+      return res.status(409).json({ message: "Project name already exists" });
     }
 
     const project = await Project.create({
       name,
-      branch,
       createdBy: req.user.id || undefined,
     });
 
@@ -297,7 +291,7 @@ router.get(
     }
 
     const projects = await Project.find(filter)
-      .select("_id name branch createdAt")
+      .select("_id name createdAt")
       .sort({ createdAt: -1 })
       .limit(200);
 
@@ -310,9 +304,6 @@ router.put(
   [
     param("id").isMongoId().withMessage("Invalid project id"),
     body("name").isString().trim().notEmpty().withMessage("name is required"),
-    body("branch")
-      .isIn(PROJECT_BRANCHES)
-      .withMessage("branch must be one of: " + PROJECT_BRANCHES.join(", ")),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
@@ -322,21 +313,92 @@ router.put(
     }
 
     const name = req.body.name.trim();
-    const branch = req.body.branch.trim();
     const existing = await Project.findOne({
       name,
-      branch,
       _id: { $ne: project._id },
     });
     if (existing) {
-      return res.status(409).json({ message: "Project with this name and branch already exists" });
+      return res.status(409).json({ message: "Project name already exists" });
     }
 
     project.name = name;
-    project.branch = branch;
     await project.save();
 
     res.json({ project });
+  })
+);
+
+router.post(
+  "/designations",
+  [body("name").isString().trim().notEmpty().withMessage("name is required")],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const name = req.body.name.trim();
+    const existing = await Designation.findOne({ name });
+    if (existing) {
+      return res.status(409).json({ message: "Designation already exists" });
+    }
+    const designation = await Designation.create({ name });
+    res.status(201).json({ designation });
+  })
+);
+
+router.get(
+  "/designations",
+  [query("q").optional().isString()],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const q = (req.query.q || "").trim();
+    const filter = {};
+    if (q) {
+      const regex = new RegExp(q, "i");
+      filter.name = regex;
+    }
+    const designations = await Designation.find(filter)
+      .select("_id name createdAt")
+      .sort({ createdAt: -1 })
+      .limit(200);
+    res.json({ designations });
+  })
+);
+
+router.put(
+  "/designations/:id",
+  [
+    param("id").isMongoId().withMessage("Invalid designation id"),
+    body("name").isString().trim().notEmpty().withMessage("name is required"),
+  ],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const designation = await Designation.findById(req.params.id);
+    if (!designation) {
+      return res.status(404).json({ message: "Designation not found" });
+    }
+    const name = req.body.name.trim();
+    const existing = await Designation.findOne({
+      name,
+      _id: { $ne: designation._id },
+    });
+    if (existing) {
+      return res.status(409).json({ message: "Designation already exists" });
+    }
+    designation.name = name;
+    await designation.save();
+    res.json({ designation });
+  })
+);
+
+router.delete(
+  "/designations/:id",
+  [param("id").isMongoId().withMessage("Invalid designation id")],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const designation = await Designation.findById(req.params.id);
+    if (!designation) {
+      return res.status(404).json({ message: "Designation not found" });
+    }
+    await designation.deleteOne();
+    res.json({ message: "Designation deleted" });
   })
 );
 
