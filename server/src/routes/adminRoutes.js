@@ -279,20 +279,29 @@ router.get(
   })
 );
 
+const PROJECT_BRANCHES = ["DICT Cauayan", "DICT Santiago", "DICT Tuguegarao"];
+
 router.post(
   "/projects",
-  [body("name").isString().trim().notEmpty().withMessage("name is required")],
+  [
+    body("name").isString().trim().notEmpty().withMessage("name is required"),
+    body("branch")
+      .isIn(PROJECT_BRANCHES)
+      .withMessage("branch must be one of: " + PROJECT_BRANCHES.join(", ")),
+  ],
   validateRequest,
   asyncHandler(async (req, res) => {
     const name = req.body.name.trim();
+    const branch = req.body.branch.trim();
 
-    const existing = await Project.findOne({ name });
+    const existing = await Project.findOne({ name, branch });
     if (existing) {
-      return res.status(409).json({ message: "Project name already exists" });
+      return res.status(409).json({ message: "Project with this name and branch already exists" });
     }
 
     const project = await Project.create({
       name,
+      branch,
       createdBy: req.user.id || undefined,
     });
 
@@ -314,7 +323,7 @@ router.get(
     }
 
     const projects = await Project.find(filter)
-      .select("_id name createdAt")
+      .select("_id name branch createdAt")
       .sort({ createdAt: -1 })
       .limit(200);
 
@@ -327,6 +336,9 @@ router.put(
   [
     param("id").isMongoId().withMessage("Invalid project id"),
     body("name").isString().trim().notEmpty().withMessage("name is required"),
+    body("branch")
+      .isIn(PROJECT_BRANCHES)
+      .withMessage("branch must be one of: " + PROJECT_BRANCHES.join(", ")),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
@@ -336,15 +348,18 @@ router.put(
     }
 
     const name = req.body.name.trim();
+    const branch = req.body.branch.trim();
     const existing = await Project.findOne({
       name,
+      branch,
       _id: { $ne: project._id },
     });
     if (existing) {
-      return res.status(409).json({ message: "Project name already exists" });
+      return res.status(409).json({ message: "Project with this name and branch already exists" });
     }
 
     project.name = name;
+    project.branch = branch;
     await project.save();
 
     res.json({ project });

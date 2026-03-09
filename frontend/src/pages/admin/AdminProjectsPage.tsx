@@ -3,14 +3,19 @@ import { SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import type { Project } from "../../types";
+import { PROJECT_BRANCHES } from "../../types";
 
 interface CreateProjectForm {
   name: string;
+  branch: string;
 }
 
 export default function AdminProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
-  const [form, setForm] = useState<CreateProjectForm>({ name: "" });
+  const [form, setForm] = useState<CreateProjectForm>({
+    name: "",
+    branch: PROJECT_BRANCHES[0],
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -19,6 +24,7 @@ export default function AdminProjectsPage() {
   const [search, setSearch] = useState("");
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [editBranch, setEditBranch] = useState<string>(PROJECT_BRANCHES[0]);
 
   const loadProjects = async (queryText = "") => {
     setIsLoading(true);
@@ -49,14 +55,14 @@ export default function AdminProjectsPage() {
     setCreating(true);
 
     try {
-      const payload = { name: form.name.trim() };
+      const payload = { name: form.name.trim(), branch: form.branch };
       if (!payload.name) {
         setCreateError("Project name is required.");
         return;
       }
 
       await api.post<{ project: Project }>("/admin/projects", payload);
-      setForm({ name: "" });
+      setForm({ name: "", branch: PROJECT_BRANCHES[0] });
       loadProjects(search.trim());
     } catch (err) {
       if (axios.isAxiosError(err)) {
@@ -74,6 +80,7 @@ export default function AdminProjectsPage() {
     setCreateError("");
     setEditingProjectId(project.id);
     setEditName(project.name);
+    setEditBranch(project.branch ?? PROJECT_BRANCHES[0]);
   };
 
   const handleUpdateProject = async (event: FormEvent) => {
@@ -87,6 +94,7 @@ export default function AdminProjectsPage() {
     try {
       await api.put<{ project: Project }>(`/admin/projects/${editingProjectId}`, {
         name: trimmed,
+        branch: editBranch,
       });
       setEditingProjectId(null);
       loadProjects(search.trim());
@@ -156,6 +164,22 @@ export default function AdminProjectsPage() {
                   className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
                 />
               </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Branch
+                </span>
+                <select
+                  value={editBranch}
+                  onChange={(e) => setEditBranch(e.target.value)}
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                >
+                  {PROJECT_BRANCHES.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
@@ -182,21 +206,29 @@ export default function AdminProjectsPage() {
 
       <section className="rounded-xl border border-navy-200 bg-navy-50 p-4">
         <h1 className="text-lg font-semibold text-navy-950">Projects</h1>
-        <p className="mt-1 text-sm text-navy-700">
-          Add a project name below. Newly created projects appear in the list.
-        </p>
 
         <form
           onSubmit={handleCreateProject}
-          className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center"
+          className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-wrap"
         >
           <input
             type="text"
             value={form.name}
-            onChange={(e) => setForm({ name: e.target.value })}
+            onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
             placeholder="Enter project name"
-            className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+            className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 sm:max-w-xs"
           />
+          <select
+            value={form.branch}
+            onChange={(e) => setForm((prev) => ({ ...prev, branch: e.target.value }))}
+            className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 sm:w-auto sm:min-w-[180px]"
+          >
+            {PROJECT_BRANCHES.map((b) => (
+              <option key={b} value={b}>
+                {b}
+              </option>
+            ))}
+          </select>
           <button
             type="submit"
             disabled={creating}
@@ -251,6 +283,7 @@ export default function AdminProjectsPage() {
               <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800">
                 <tr>
                   <th className="px-3 py-3">Project Name</th>
+                  <th className="px-3 py-3">Branch</th>
                   <th className="px-3 py-3">Created</th>
                   <th className="px-3 py-3 text-right">Actions</th>
                 </tr>
@@ -260,6 +293,9 @@ export default function AdminProjectsPage() {
                   <tr key={project.id}>
                     <td className="px-3 py-3 font-medium text-navy-900">
                       {project.name}
+                    </td>
+                    <td className="px-3 py-3 text-navy-800">
+                      {project.branch ?? "—"}
                     </td>
                     <td className="px-3 py-3 text-navy-800">
                       {project.createdAt

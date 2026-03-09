@@ -36,9 +36,18 @@ export interface Report {
   createdAt?: string;
 }
 
+export const PROJECT_BRANCHES = [
+  "DICT Cauayan",
+  "DICT Santiago",
+  "DICT Tuguegarao",
+] as const;
+
+export type ProjectBranch = (typeof PROJECT_BRANCHES)[number];
+
 export interface Project {
   id: string;
   name: string;
+  branch?: ProjectBranch;
   createdAt?: string;
 }
 
