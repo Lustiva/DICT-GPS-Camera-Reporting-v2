@@ -38,6 +38,17 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    projects: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    branch: {
+      type: String,
+      trim: true,
+      enum: ["", "DICT - SANTIAGO", "DICT - CAUAYAN", "DICT TUGUEGARAO"],
+      default: "",
+    },
     passwordHash: {
       type: String,
       required: true,
