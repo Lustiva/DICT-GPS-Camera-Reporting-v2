@@ -48,6 +48,7 @@ export default function AdminEmployeesPage() {
   const [creating, setCreating] = useState(false);
   const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const [form, setForm] = useState<CreateEmployeeForm>({
     employeeNo: "",
@@ -212,6 +213,7 @@ export default function AdminEmployeesPage() {
         password: "",
       });
       loadEmployees(search.trim());
+      setIsCreateModalOpen(false);
     } catch (err) {
       setCreateError(getApiErrorMessage(err, "Failed to create employee."));
     } finally {
@@ -406,190 +408,208 @@ export default function AdminEmployeesPage() {
         </div>
       )}
 
-      <section className="rounded-xl border border-navy-200 bg-navy-50 p-4">
-        <h1 className="text-lg font-semibold text-navy-950">Create Employee Account</h1>
-        <p className="mt-1 text-sm text-navy-700">
-          Fill details to register an employee. Fields marked with * are required.
-        </p>
+      {isCreateModalOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+          <div className="w-full max-w-3xl rounded-2xl border border-navy-200 bg-white p-5 shadow-soft">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-navy-950">Add Employee Account</h2>
+              <button
+                type="button"
+                onClick={() => setIsCreateModalOpen(false)}
+                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100"
+              >
+                <X size={18} />
+              </button>
+            </div>
 
-        <form
-          onSubmit={handleCreateEmployee}
-          className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-        >
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
-              Employee No *
-            </span>
-            <input
-              value={form.employeeNo}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, employeeNo: e.target.value }))
-              }
-              placeholder="Employee No"
-              required
-              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
-              Full Name *
-            </span>
-            <input
-              value={form.fullName}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  fullName: formatNameInput(e.target.value),
-                }))
-              }
-              placeholder="Full name"
-              required
-              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
-              Email *
-            </span>
-            <input
-              type="email"
-              value={form.email}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, email: e.target.value }))
-              }
-              placeholder="Email"
-              required
-              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
-              CP Number *
-            </span>
-            <input
-              value={form.cpNumber}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, cpNumber: e.target.value }))
-              }
-              placeholder="CP Number"
-              required
-              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
-              Position *
-            </span>
-            <input
-              value={form.position}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, position: e.target.value }))
-              }
-              placeholder="Position"
-              required
-              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
-              Projects
-            </span>
-            <input
-              value={form.projects}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, projects: e.target.value }))
-              }
-              placeholder="Projects (e.g. project names this employee belongs to)"
-              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
-              Branch
-            </span>
-            <select
-              value={form.branch}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, branch: e.target.value }))
-              }
-              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+            <form
+              onSubmit={handleCreateEmployee}
+              className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
             >
-              <option value="">Select branch (DICT Region 2)</option>
-              {BRANCH_OPTIONS.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
-              Role *
-            </span>
-            <select
-              value={form.role}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  role: e.target.value as "ADMIN" | "EMPLOYEE",
-                }))
-              }
-              required
-              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-            >
-              <option value="EMPLOYEE">EMPLOYEE</option>
-              <option value="ADMIN">ADMIN</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
-              Password *
-            </span>
-            <input
-              type="password"
-              value={form.password}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, password: e.target.value }))
-              }
-              placeholder="Password"
-              required
-              minLength={8}
-              title="Password must be at least 8 characters"
-              className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-            />
-          </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Employee No *
+                </span>
+                <input
+                  value={form.employeeNo}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, employeeNo: e.target.value }))
+                  }
+                  placeholder="Employee No"
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Full Name *
+                </span>
+                <input
+                  value={form.fullName}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      fullName: formatNameInput(e.target.value),
+                    }))
+                  }
+                  placeholder="Full name"
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Email *
+                </span>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, email: e.target.value }))
+                  }
+                  placeholder="Email"
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  CP Number *
+                </span>
+                <input
+                  value={form.cpNumber}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, cpNumber: e.target.value }))
+                  }
+                  placeholder="CP Number"
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Position *
+                </span>
+                <input
+                  value={form.position}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, position: e.target.value }))
+                  }
+                  placeholder="Position"
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Branch
+                </span>
+                <select
+                  value={form.branch}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, branch: e.target.value }))
+                  }
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                >
+                  <option value="">Select branch (DICT Region 2)</option>
+                  {BRANCH_OPTIONS.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Role *
+                </span>
+                <select
+                  value={form.role}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      role: e.target.value as "ADMIN" | "EMPLOYEE",
+                    }))
+                  }
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                >
+                  <option value="EMPLOYEE">EMPLOYEE</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Password *
+                </span>
+                <input
+                  type="password"
+                  value={form.password}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, password: e.target.value }))
+                  }
+                  placeholder="Password"
+                  required
+                  minLength={8}
+                  title="Password must be at least 8 characters"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                />
+              </label>
 
-          <button
-            type="submit"
-            disabled={creating}
-            className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {creating ? "Adding..." : "ADD EMPLOYEE ACCOUNT"}
-          </button>
-        </form>
+              <div className="flex items-end justify-end gap-2 md:col-span-2 xl:col-span-3">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateModalOpen(false)}
+                  className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {creating ? "Adding..." : "ADD EMPLOYEE ACCOUNT"}
+                </button>
+              </div>
+            </form>
 
-        {createError && (
-          <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {createError}
-          </p>
-        )}
-      </section>
+            {createError && (
+              <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {createError}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, number, email, CP, position, role"
-            className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 md:w-80"
-          />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name, number, email, CP, position, role"
+              className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 md:w-80"
+            />
+            <button
+              type="button"
+              onClick={() => loadEmployees(search.trim())}
+              className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50"
+            >
+              Search
+            </button>
+          </div>
           <button
             type="button"
-            onClick={() => loadEmployees(search.trim())}
-            className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50"
+            onClick={() => {
+              setCreateError("");
+              setIsCreateModalOpen(true);
+            }}
+            className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800"
           >
-            Search
+            ADD EMPLOYEE ACCOUNT
           </button>
         </div>
 
