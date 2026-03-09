@@ -1,11 +1,18 @@
 const mongoose = require("mongoose");
 
+const BRANCHES = ["DICT Cauayan", "DICT Santiago", "DICT Tuguegarao"];
+
 const projectSchema = new mongoose.Schema(
   {
     name: {
       type: String,
       required: true,
-      unique: true,
+      trim: true,
+    },
+    branch: {
+      type: String,
+      required: true,
+      enum: BRANCHES,
       trim: true,
     },
     createdBy: {
@@ -18,6 +25,8 @@ const projectSchema = new mongoose.Schema(
     timestamps: { createdAt: true, updatedAt: false },
   }
 );
+
+projectSchema.index({ name: 1, branch: 1 }, { unique: true });
 
 projectSchema.set("toJSON", {
   transform: (_, ret) => {
