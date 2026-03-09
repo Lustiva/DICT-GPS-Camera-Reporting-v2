@@ -10,7 +10,7 @@ export default function AdminLayout() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-navy-50 via-white to-navy-100">
       <header className="border-b border-navy-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4">
+        <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between px-4">
           <Link to="/admin/dashboard" className="text-lg font-semibold text-navy-900">
             <AppLogo className="text-navy-900" />
           </Link>
