@@ -2,6 +2,8 @@ export type Role = "ADMIN" | "EMPLOYEE";
 
 export type UserStatus = "ACTIVE" | "INACTIVE";
 
+export type Theme = "light" | "dark";
+
 export interface UserProfile {
   id: string;
   role: Role;
@@ -13,6 +15,7 @@ export interface UserProfile {
   projects?: string;
   branch?: string;
   status?: UserStatus;
+  theme?: Theme;
 }
 
 export interface EmployeeProfile {

@@ -59,6 +59,7 @@ router.post(
         branch: user.branch || "",
         status: user.status || "ACTIVE",
         role: user.role,
+        theme: user.theme || "light",
       },
     });
   })
@@ -80,8 +81,35 @@ router.get(
         branch: req.user.branch || "",
         status: req.user.status || "ACTIVE",
         role: req.user.role,
+        theme: req.user.theme || "light",
       },
     });
+  })
+);
+
+router.patch(
+  "/me/theme",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    // Only admins can change theme
+    if (req.user.role !== "ADMIN") {
+      return res.status(403).json({ message: "Only admins can change theme" });
+    }
+
+    const { theme } = req.body;
+    if (!theme || !["light", "dark"].includes(theme)) {
+      return res.status(400).json({ message: "Invalid theme value" });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    user.theme = theme;
+    await user.save();
+
+    res.json({ success: true, theme: user.theme });
   })
 );
 
