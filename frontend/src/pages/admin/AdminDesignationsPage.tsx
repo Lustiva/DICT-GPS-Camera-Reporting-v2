@@ -40,8 +40,11 @@ export default function AdminDesignationsPage() {
   };
 
   useEffect(() => {
-    loadDesignations();
-  }, []);
+    const timer = setTimeout(() => {
+      loadDesignations(search.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const handleCreate = async (event: FormEvent) => {
     event.preventDefault();
@@ -214,13 +217,6 @@ export default function AdminDesignationsPage() {
             placeholder="Search designations"
             className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 sm:w-80"
           />
-          <button
-            type="button"
-            onClick={() => loadDesignations(search.trim())}
-            className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50"
-          >
-            Search
-          </button>
         </div>
 
         {error && (
