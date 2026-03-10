@@ -33,7 +33,7 @@ export default function AppLogo({
       )}
       {showLabel && (
         <div className={`leading-tight ${labelClassName}`}>
-          <p className="text-sm font-semibold">DICT GPS Camera</p>
+          <p className="text-base font-semibold">DICT GPS Camera</p>
           <p className="text-xs opacity-80">Reporting System</p>
         </div>
       )}

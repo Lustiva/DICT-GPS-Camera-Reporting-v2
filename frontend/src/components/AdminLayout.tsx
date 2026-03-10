@@ -8,13 +8,13 @@ export default function AdminLayout() {
   const { user } = useAuth();
 
   return (
-    <div className="flex h-screen flex-col bg-gradient-to-br from-navy-50 via-white to-navy-100">
-      <header className="flex-none border-b border-navy-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4">
-          <Link to="/admin/dashboard" className="text-lg font-semibold text-navy-900">
-            <AppLogo className="text-navy-900" />
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-gradient-to-br from-navy-50 via-white to-navy-100">
+      <header className="flex-none h-14 shrink-0 whitespace-nowrap border-b border-navy-200 bg-white/90 backdrop-blur">
+        <div className="flex h-full w-full items-center justify-between px-4">
+          <Link to="/admin/dashboard" className="flex items-center gap-2">
+            <AppLogo imageClassName="h-8" labelClassName="leading-tight" />
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <div className="text-right">
               <p className="text-sm font-semibold text-navy-900">{user?.fullName}</p>
               <p className="text-xs text-navy-700">{user?.email}</p>
@@ -25,7 +25,7 @@ export default function AdminLayout() {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="w-56 flex-none border-r border-navy-200 bg-white p-3">
+        <aside className="flex w-64 flex-col h-full shrink-0 border-r border-navy-200 bg-white p-3">
           <nav className="space-y-2">
             <NavLink
               to="/admin/dashboard"
@@ -74,8 +74,8 @@ export default function AdminLayout() {
           </nav>
         </aside>
 
-        <main className="flex-1 overflow-auto bg-white p-4 lg:p-6">
-          <div className="mx-auto max-w-7xl">
+        <main className="flex-1 flex h-full min-w-0 flex-col overflow-hidden bg-white p-4 lg:p-6">
+          <div className="w-full h-full overflow-y-auto">
             <Outlet />
           </div>
         </main>

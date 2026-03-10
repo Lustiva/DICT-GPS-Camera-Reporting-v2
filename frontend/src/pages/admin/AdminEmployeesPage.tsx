@@ -624,8 +624,8 @@ export default function AdminEmployeesPage() {
             Loading employees...
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-navy-200">
-            <table className="min-w-full divide-y divide-navy-200 bg-white text-sm">
+          <div className="w-full overflow-x-auto rounded-xl border border-navy-200">
+            <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white text-sm">
               <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800">
                 <tr>
                   <th className="px-3 py-3">Employee No</th>
