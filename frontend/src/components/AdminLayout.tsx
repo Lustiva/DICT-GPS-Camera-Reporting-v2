@@ -8,14 +8,25 @@ export default function AdminLayout() {
   const { user } = useAuth();
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-navy-50 via-white to-navy-100">
-        <aside className="w-56 flex-shrink-0 flex flex-col border-r border-navy-200 bg-white">
-          <div className="flex h-14 items-center border-b border-navy-200 px-4">
-            <Link to="/admin/dashboard" className="text-lg font-semibold text-navy-900">
-              <AppLogo className="text-navy-900" />
-            </Link>
+    <div className="flex h-screen flex-col bg-gradient-to-br from-navy-50 via-white to-navy-100">
+      <header className="flex-none border-b border-navy-200 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4">
+          <Link to="/admin/dashboard" className="text-lg font-semibold text-navy-900">
+            <AppLogo className="text-navy-900" />
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-sm font-semibold text-navy-900">{user?.fullName}</p>
+              <p className="text-xs text-navy-700">{user?.email}</p>
+            </div>
+            <LogoutButton />
           </div>
-          <nav className="space-y-2 p-3">
+        </div>
+      </header>
+
+      <div className="flex flex-1 overflow-hidden">
+        <aside className="w-56 flex-none border-r border-navy-200 bg-white p-3">
+          <nav className="space-y-2">
             <NavLink
               to="/admin/dashboard"
               className={({ isActive }) =>
@@ -63,23 +74,12 @@ export default function AdminLayout() {
           </nav>
         </aside>
 
-    <div className="flex flex-1 flex-col overflow-hidden">
-          <header className="flex h-14 shrink-0 items-center justify-end border-b border-navy-200 bg-white/90 px-4">
-            <div className="flex items-center gap-3">
-              <div className="text-right">
-                <p className="text-sm font-semibold text-navy-900">{user?.fullName}</p>
-                <p className="text-xs text-navy-700">{user?.email}</p>
-              </div>
-              <LogoutButton />
-            </div>
-          </header>
-
-          <main className="flex-1 overflow-y-auto p-6">
-            <div className="rounded-xl border border-navy-200 bg-white p-6 shadow-sm">
-              <Outlet />
-            </div>
-          </main>
-        </div>
+        <main className="flex-1 overflow-auto bg-white p-4 lg:p-6">
+          <div className="mx-auto max-w-7xl">
+            <Outlet />
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

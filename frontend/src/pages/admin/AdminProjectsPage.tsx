@@ -186,9 +186,6 @@ export default function AdminProjectsPage() {
 
       <section className="rounded-xl border border-navy-200 bg-navy-50 p-4">
         <h1 className="text-lg font-semibold text-navy-950">Projects</h1>
-        <p className="mt-1 text-sm text-navy-700">
-          Add a project name below. Newly created projects appear in the list.
-        </p>
 
         <form
           onSubmit={handleCreateProject}
