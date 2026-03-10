@@ -1,6 +1,8 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
+const nodemailer = require("nodemailer");
 const { body } = require("express-validator");
 const User = require("../models/User");
 const { requireAuth } = require("../middleware/auth");
@@ -110,6 +112,135 @@ router.patch(
     await user.save();
 
     res.json({ success: true, theme: user.theme });
+  })
+);
+
+router.post(
+  "/change-password",
+  requireAuth,
+  [
+    body("currentPassword").isString().notEmpty().withMessage("Current password is required"),
+    body("newPassword")
+      .isString()
+      .isLength({ min: 8 })
+      .withMessage("New password must be at least 8 characters"),
+  ],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const { currentPassword, newPassword } = req.body;
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const passwordMatches = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!passwordMatches) {
+      return res.status(401).json({ message: "Current password is incorrect" });
+    }
+
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    await user.save();
+
+    return res.json({ message: "Password changed successfully" });
+  })
+);
+
+router.post(
+  "/request-email-change",
+  requireAuth,
+  [
+    body("newEmail").isEmail().withMessage("Valid email is required"),
+  ],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const newEmail = req.body.newEmail.toLowerCase().trim();
+
+    if (newEmail === req.user.email) {
+      return res.status(400).json({ message: "New email is the same as your current email" });
+    }
+
+    const existingUser = await User.findOne({ email: newEmail });
+    if (existingUser) {
+      return res.status(409).json({ message: "Email is already in use" });
+    }
+
+    const code = String(crypto.randomInt(100000, 999999));
+    const expires = new Date(Date.now() + 15 * 60 * 1000);
+
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    user.pendingEmail = newEmail;
+    user.emailVerificationCode = code;
+    user.emailVerificationExpires = expires;
+    await user.save();
+
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT) || 587,
+      secure: Number(process.env.SMTP_PORT) === 465,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+    });
+
+    await transporter.sendMail({
+      from: process.env.SMTP_USER,
+      to: newEmail,
+      subject: "Email Verification Code - DICT Reporting",
+      text: `Your verification code is: ${code}\n\nThis code expires in 15 minutes.`,
+      html: `<p>Your verification code is: <strong>${code}</strong></p><p>This code expires in 15 minutes.</p>`,
+    });
+
+    return res.json({ message: "Verification code sent to your new email" });
+  })
+);
+
+router.post(
+  "/verify-email-change",
+  requireAuth,
+  [
+    body("code").isString().notEmpty().withMessage("Verification code is required"),
+  ],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const { code } = req.body;
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    if (!user.pendingEmail || !user.emailVerificationCode) {
+      return res.status(400).json({ message: "No email change request found" });
+    }
+
+    if (user.emailVerificationExpires && user.emailVerificationExpires < new Date()) {
+      user.pendingEmail = "";
+      user.emailVerificationCode = "";
+      user.emailVerificationExpires = null;
+      await user.save();
+      return res.status(400).json({ message: "Verification code has expired. Please request a new one." });
+    }
+
+    if (user.emailVerificationCode !== code) {
+      return res.status(400).json({ message: "Invalid verification code" });
+    }
+
+    const existingUser = await User.findOne({ email: user.pendingEmail, _id: { $ne: user._id } });
+    if (existingUser) {
+      return res.status(409).json({ message: "Email is already in use" });
+    }
+
+    user.email = user.pendingEmail;
+    user.pendingEmail = "";
+    user.emailVerificationCode = "";
+    user.emailVerificationExpires = null;
+    await user.save();
+
+    return res.json({ message: "Email changed successfully", email: user.email });
   })
 );
 

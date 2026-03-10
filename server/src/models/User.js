@@ -59,6 +59,20 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    pendingEmail: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      default: "",
+    },
+    emailVerificationCode: {
+      type: String,
+      default: "",
+    },
+    emailVerificationExpires: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },
@@ -71,6 +85,9 @@ userSchema.set("toJSON", {
     delete ret._id;
     delete ret.__v;
     delete ret.passwordHash;
+    delete ret.pendingEmail;
+    delete ret.emailVerificationCode;
+    delete ret.emailVerificationExpires;
     return ret;
   },
 });
