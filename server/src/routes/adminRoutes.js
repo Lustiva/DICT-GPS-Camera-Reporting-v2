@@ -22,11 +22,7 @@ router.post(
     body("cpNumber").isString().trim().notEmpty().withMessage("cpNumber required"),
     body("position").isString().trim().notEmpty().withMessage("position required"),
     body("projects").optional().isString().trim(),
-    body("branch")
-      .optional()
-      .isString()
-      .trim()
-      .isIn(["", "DICT - SANTIAGO", "DICT - CAUAYAN", "DICT TUGUEGARAO"]),
+    body("branch").optional().isString().trim(),
     body("role").isIn(["ADMIN", "EMPLOYEE"]).withMessage("role is required"),
     body("password")
       .isString()
@@ -122,11 +118,7 @@ router.put(
     body("cpNumber").isString().trim().notEmpty().withMessage("cpNumber required"),
     body("position").isString().trim().notEmpty().withMessage("position required"),
     body("projects").optional().isString().trim(),
-    body("branch")
-      .optional()
-      .isString()
-      .trim()
-      .isIn(["", "DICT - SANTIAGO", "DICT - CAUAYAN", "DICT TUGUEGARAO"]),
+    body("branch").optional().isString().trim(),
     body("role").isIn(["ADMIN", "EMPLOYEE"]).withMessage("role is required"),
     body("password")
       .optional()

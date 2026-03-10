@@ -10,7 +10,7 @@ const projectSchema = new mongoose.Schema(
     },
     designation: {
       type: String,
-      required: true,
+      required: false,
       trim: true,
     },
     createdBy: {
