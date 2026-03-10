@@ -13,11 +13,15 @@ const requireAuth = asyncHandler(async (req, res, next) => {
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(payload.id).select(
-      "_id role employeeNo fullName email cpNumber position"
+      "_id role employeeNo fullName email cpNumber position projects branch status"
     );
 
     if (!user) {
       return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    if (user.status === "INACTIVE") {
+      return res.status(403).json({ message: "Account deactivated" });
     }
 
     req.user = {
@@ -28,6 +32,9 @@ const requireAuth = asyncHandler(async (req, res, next) => {
       email: user.email,
       cpNumber: user.cpNumber || "",
       position: user.position || "",
+      projects: user.projects || "",
+      branch: user.branch || "",
+      status: user.status,
     };
 
     next();

@@ -35,6 +35,10 @@ router.post(
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
+    if (user.status === "INACTIVE") {
+      return res.status(403).json({ message: "Account has been deactivated. Contact your administrator." });
+    }
+
     const passwordMatches = await bcrypt.compare(password, user.passwordHash);
     if (!passwordMatches) {
       return res.status(401).json({ message: "Invalid credentials" });
@@ -51,6 +55,9 @@ router.post(
         email: user.email,
         cpNumber: user.cpNumber || "",
         position: user.position || "",
+        projects: user.projects || "",
+        branch: user.branch || "",
+        status: user.status || "ACTIVE",
         role: user.role,
       },
     });
@@ -69,6 +76,9 @@ router.get(
         email: req.user.email,
         cpNumber: req.user.cpNumber || "",
         position: req.user.position || "",
+        projects: req.user.projects || "",
+        branch: req.user.branch || "",
+        status: req.user.status || "ACTIVE",
         role: req.user.role,
       },
     });

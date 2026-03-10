@@ -13,6 +13,7 @@ interface CreateEmployeeForm {
   projects: string;
   branch: string;
   role: "ADMIN" | "EMPLOYEE";
+  status: "ACTIVE" | "INACTIVE";
   password: string;
 }
 
@@ -25,6 +26,7 @@ interface EditEmployeeForm {
   projects: string;
   branch: string;
   role: "ADMIN" | "EMPLOYEE";
+  status: "ACTIVE" | "INACTIVE";
   password: string;
 }
 
@@ -54,6 +56,7 @@ export default function AdminEmployeesPage() {
     projects: "",
     branch: "",
     role: "EMPLOYEE",
+    status: "ACTIVE",
     password: "",
   });
   const [editForm, setEditForm] = useState<EditEmployeeForm>({
@@ -65,6 +68,7 @@ export default function AdminEmployeesPage() {
     projects: "",
     branch: "",
     role: "EMPLOYEE",
+    status: "ACTIVE",
     password: "",
   });
 
@@ -138,6 +142,7 @@ export default function AdminEmployeesPage() {
       projects: employee.projects || "",
       branch: employee.branch || "",
       role: employee.role,
+      status: employee.status || "ACTIVE",
       password: "",
     });
   };
@@ -158,6 +163,7 @@ export default function AdminEmployeesPage() {
         projects: editForm.projects.trim(),
         branch: editForm.branch.trim(),
         role: editForm.role,
+        status: editForm.status,
       };
       if (editForm.password.trim()) {
         payload.password = editForm.password;
@@ -205,6 +211,7 @@ export default function AdminEmployeesPage() {
         projects: form.projects.trim(),
         branch: form.branch.trim(),
         role: form.role,
+        status: form.status,
         password: form.password,
       };
 
@@ -221,6 +228,7 @@ export default function AdminEmployeesPage() {
         projects: "",
         branch: "",
         role: "EMPLOYEE",
+        status: "ACTIVE",
         password: "",
       });
       loadEmployees(search.trim());
@@ -710,6 +718,7 @@ export default function AdminEmployeesPage() {
                   <th className="px-3 py-3">Projects</th>
                   <th className="px-3 py-3">Branch</th>
                   <th className="px-3 py-3">Role</th>
+                  <th className="px-3 py-3">Status</th>
                   <th className="px-3 py-3">Created</th>
                   <th className="px-3 py-3 text-right">Actions</th>
                 </tr>

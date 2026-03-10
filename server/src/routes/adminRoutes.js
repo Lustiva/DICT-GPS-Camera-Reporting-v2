@@ -24,6 +24,7 @@ router.post(
     body("projects").optional().isString().trim(),
     body("branch").optional().isString().trim(),
     body("role").isIn(["ADMIN", "EMPLOYEE"]).withMessage("role is required"),
+    body("status").optional().isIn(["ACTIVE", "INACTIVE"]).withMessage("status must be ACTIVE or INACTIVE"),
     body("password")
       .isString()
       .notEmpty()
@@ -57,6 +58,7 @@ router.post(
       position: req.body.position.trim(),
       projects: (req.body.projects || "").trim(),
       branch: (req.body.branch || "").trim(),
+      status: req.body.status || "ACTIVE",
       passwordHash,
     });
 
@@ -71,6 +73,7 @@ router.post(
         position: employee.position || "",
         projects: employee.projects || "",
         branch: employee.branch || "",
+        status: employee.status,
         createdAt: employee.createdAt,
       },
     };
@@ -100,7 +103,7 @@ router.get(
     }
 
     const employees = await User.find(filter)
-      .select("_id employeeNo fullName email cpNumber position role projects branch createdAt")
+      .select("_id employeeNo fullName email cpNumber position role projects branch status createdAt")
       .sort({ createdAt: -1 })
       .limit(200);
 
@@ -120,6 +123,7 @@ router.put(
     body("projects").optional().isString().trim(),
     body("branch").optional().isString().trim(),
     body("role").isIn(["ADMIN", "EMPLOYEE"]).withMessage("role is required"),
+    body("status").optional().isIn(["ACTIVE", "INACTIVE"]).withMessage("status must be ACTIVE or INACTIVE"),
     body("password")
       .optional()
       .isString()
@@ -156,6 +160,9 @@ router.put(
     employee.position = req.body.position.trim();
     employee.projects = (req.body.projects || "").trim();
     employee.branch = (req.body.branch || "").trim();
+    if (req.body.status) {
+      employee.status = req.body.status;
+    }
 
     if (req.body.password && req.body.password.trim()) {
       employee.passwordHash = await bcrypt.hash(req.body.password, 10);
@@ -174,6 +181,7 @@ router.put(
         position: employee.position || "",
         projects: employee.projects || "",
         branch: employee.branch || "",
+        status: employee.status,
         createdAt: employee.createdAt,
       },
     });
