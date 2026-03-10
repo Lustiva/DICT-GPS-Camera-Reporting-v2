@@ -12,6 +12,7 @@ import AdminDesignationsPage from "./pages/admin/AdminDesignationsPage";
 import AdminSettingsPage from "./pages/admin/AdminSettingsPage";
 import EmployeeCameraPage from "./pages/employee/EmployeeCameraPage";
 import EmployeeReportsPage from "./pages/employee/EmployeeReportsPage";
+import EmployeeSettingsPage from "./pages/employee/EmployeeSettingsPage";
 
 function HomeRedirect() {
   const { user, isLoading } = useAuth();
@@ -48,6 +49,7 @@ export default function App() {
         <Route element={<EmployeeLayout />}>
           <Route path="/employee/camera" element={<EmployeeCameraPage />} />
           <Route path="/employee/my-reports" element={<EmployeeReportsPage />} />
+          <Route path="/employee/settings" element={<EmployeeSettingsPage />} />
         </Route>
       </Route>
 

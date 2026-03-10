@@ -7,7 +7,7 @@ export default function EmployeeLayout() {
     <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-slate-50 dark:bg-navy-900">
       <TopNavbar />
 
-      <main className="flex-1 relative overflow-hidden bg-black dark:bg-navy-950">
+      <main className="flex-1 relative overflow-hidden bg-slate-50 dark:bg-navy-950">
         <Outlet />
       </main>
 

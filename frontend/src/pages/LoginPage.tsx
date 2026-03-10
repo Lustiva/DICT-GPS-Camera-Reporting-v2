@@ -24,6 +24,13 @@ export default function LoginPage() {
     return state?.from;
   }, [location.state]);
 
+  // FORCE LIGHT MODE ON LOGIN PAGE
+  // Remove the dark class from document to ensure Login page stays in light mode
+  // This prevents the user's saved dark mode preference from bleeding into the login screen
+  useEffect(() => {
+    document.documentElement.classList.remove("dark");
+  }, []);
+
   useEffect(() => {
     if (user) {
       navigate(roleHome(user.role), { replace: true });

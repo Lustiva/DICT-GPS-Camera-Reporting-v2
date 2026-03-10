@@ -13,7 +13,7 @@ const requireAuth = asyncHandler(async (req, res, next) => {
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(payload.id).select(
-      "_id role employeeNo fullName email cpNumber position projects branch status"
+      "_id role employeeNo fullName email cpNumber position projects branch status theme"
     );
 
     if (!user) {
@@ -35,6 +35,7 @@ const requireAuth = asyncHandler(async (req, res, next) => {
       projects: user.projects || "",
       branch: user.branch || "",
       status: user.status,
+      theme: user.theme || "light",
     };
 
     next();
