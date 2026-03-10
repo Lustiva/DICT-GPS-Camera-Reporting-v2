@@ -108,9 +108,14 @@ export default function AdminEmployeesPage() {
   };
 
   useEffect(() => {
-    if (search === "") {
-      loadEmployees();
-    }
+    loadOptions();
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      loadEmployees(search.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
   }, [search]);
 
   useEffect(() => {
@@ -674,13 +679,7 @@ export default function AdminEmployeesPage() {
               placeholder="Search by name, number, email, CP, position, role"
               className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 md:w-80 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
             />
-            <button
-              type="button"
-              onClick={() => loadEmployees(search.trim())}
-              className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-100 dark:hover:bg-navy-700"
-            >
-              Search
-            </button>
+
           </div>
           <button
             type="button"
