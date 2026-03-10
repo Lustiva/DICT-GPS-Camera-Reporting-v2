@@ -21,6 +21,12 @@ router.post(
     body("email").isEmail().withMessage("Valid email is required"),
     body("cpNumber").isString().trim().notEmpty().withMessage("cpNumber required"),
     body("position").isString().trim().notEmpty().withMessage("position required"),
+    body("projects").optional().isString().trim(),
+    body("branch")
+      .optional()
+      .isString()
+      .trim()
+      .isIn(["", "DICT - SANTIAGO", "DICT - CAUAYAN", "DICT TUGUEGARAO"]),
     body("role").isIn(["ADMIN", "EMPLOYEE"]).withMessage("role is required"),
     body("password")
       .isString()
@@ -53,6 +59,8 @@ router.post(
       email,
       cpNumber: req.body.cpNumber.trim(),
       position: req.body.position.trim(),
+      projects: (req.body.projects || "").trim(),
+      branch: (req.body.branch || "").trim(),
       passwordHash,
     });
 
@@ -65,6 +73,8 @@ router.post(
         email: employee.email,
         cpNumber: employee.cpNumber || "",
         position: employee.position || "",
+        projects: employee.projects || "",
+        branch: employee.branch || "",
         createdAt: employee.createdAt,
       },
     };
@@ -94,7 +104,7 @@ router.get(
     }
 
     const employees = await User.find(filter)
-      .select("_id employeeNo fullName email cpNumber position role createdAt")
+      .select("_id employeeNo fullName email cpNumber position role projects branch createdAt")
       .sort({ createdAt: -1 })
       .limit(200);
 
@@ -111,6 +121,12 @@ router.put(
     body("email").isEmail().withMessage("Valid email is required"),
     body("cpNumber").isString().trim().notEmpty().withMessage("cpNumber required"),
     body("position").isString().trim().notEmpty().withMessage("position required"),
+    body("projects").optional().isString().trim(),
+    body("branch")
+      .optional()
+      .isString()
+      .trim()
+      .isIn(["", "DICT - SANTIAGO", "DICT - CAUAYAN", "DICT TUGUEGARAO"]),
     body("role").isIn(["ADMIN", "EMPLOYEE"]).withMessage("role is required"),
     body("password")
       .optional()
@@ -146,6 +162,8 @@ router.put(
     employee.email = email;
     employee.cpNumber = req.body.cpNumber.trim();
     employee.position = req.body.position.trim();
+    employee.projects = (req.body.projects || "").trim();
+    employee.branch = (req.body.branch || "").trim();
 
     if (req.body.password && req.body.password.trim()) {
       employee.passwordHash = await bcrypt.hash(req.body.password, 10);
@@ -162,6 +180,8 @@ router.put(
         email: employee.email,
         cpNumber: employee.cpNumber || "",
         position: employee.position || "",
+        projects: employee.projects || "",
+        branch: employee.branch || "",
         createdAt: employee.createdAt,
       },
     });
@@ -194,11 +214,12 @@ router.get(
     query("employee").optional().isString(),
     query("from").optional().isISO8601().toDate(),
     query("to").optional().isISO8601().toDate(),
+    query("limit").optional().isInt({ min: 1, max: 50 }),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
     const filter = {};
-    const { eventType, employee, from, to } = req.query;
+    const { eventType, employee, from, to, limit } = req.query;
 
     if (eventType && eventType.trim()) {
       filter.eventType = eventType.trim();
@@ -228,10 +249,15 @@ router.get(
       filter.employee = { $in: matchingEmployees.map((e) => e._id) };
     }
 
-    const reports = await Report.find(filter)
-      .populate("employee", "fullName employeeNo email role")
+    let query = Report.find(filter)
+      .populate("employee", "fullName employeeNo email role branch")
       .sort({ capturedAt: -1, createdAt: -1 });
 
+    if (limit) {
+      query = query.limit(parseInt(limit, 10));
+    }
+
+    const reports = await query;
     res.json({ reports });
   })
 );
@@ -243,7 +269,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const report = await Report.findById(req.params.id).populate(
       "employee",
-      "fullName employeeNo email role"
+      "fullName employeeNo email role branch"
     );
 
     if (!report) {

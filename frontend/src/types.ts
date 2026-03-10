@@ -18,6 +18,8 @@ export interface EmployeeProfile {
   email: string;
   cpNumber?: string;
   position?: string;
+  projects?: string;
+  branch?: string;
   createdAt?: string;
 }
 
