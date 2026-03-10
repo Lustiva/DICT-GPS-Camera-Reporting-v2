@@ -36,12 +36,8 @@ router.post(
   requireRole("EMPLOYEE"),
   upload.single("image"),
   [
-    body("eventType")
-      .isString()
-      .trim()
-      .notEmpty()
-      .withMessage("eventType is required"),
-    body("description").optional().isString().trim().isLength({ max: 1000 }),
+    body("projectId").optional().isString().trim(),
+    body("projectName").optional().isString().trim(),
     body("lat").isFloat({ min: -90, max: 90 }).withMessage("lat is invalid"),
     body("lng")
       .isFloat({ min: -180, max: 180 })
@@ -64,8 +60,8 @@ router.post(
 
     const report = await Report.create({
       employee: req.user.id,
-      eventType: req.body.eventType.trim(),
-      description: req.body.description ? req.body.description.trim() : "",
+      projectId: (req.body.projectId || "").trim(),
+      projectName: (req.body.projectName || "").trim(),
       imageUrl: `/uploads/${req.file.filename}`,
       lat: Number(req.body.lat),
       lng: Number(req.body.lng),

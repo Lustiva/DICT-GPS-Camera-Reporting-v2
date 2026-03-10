@@ -8,13 +8,12 @@ const reportSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
-    eventType: {
+    projectId: {
       type: String,
-      required: true,
       trim: true,
-      index: true,
+      default: "",
     },
-    description: {
+    projectName: {
       type: String,
       trim: true,
       default: "",

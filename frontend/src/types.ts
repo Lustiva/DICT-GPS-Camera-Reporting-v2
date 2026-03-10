@@ -32,8 +32,8 @@ export interface EmployeeProfile {
 export interface Report {
   id: string;
   employee: EmployeeProfile | string;
-  eventType: string;
-  description?: string;
+  projectId?: string;
+  projectName?: string;
   imageUrl: string;
   lat: number;
   lng: number;

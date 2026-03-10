@@ -6,7 +6,7 @@ import { api, getImageUrl } from "../../lib/api";
 import type { EmployeeProfile, Report } from "../../types";
 
 interface ReportFilters {
-  eventType: string;
+  projectName: string;
   employee: string;
   date: string;
 }
@@ -24,7 +24,7 @@ export default function AdminDashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState<ReportFilters>({
-    eventType: "",
+    projectName: "",
     employee: "",
     date: "",
   });
@@ -48,7 +48,7 @@ export default function AdminDashboardPage() {
     setError("");
     try {
       const params: Record<string, string> = {};
-      if (nextFilters.eventType) params.eventType = nextFilters.eventType;
+      if (nextFilters.projectName) params.projectName = nextFilters.projectName;
       if (nextFilters.employee) params.employee = nextFilters.employee;
       if (nextFilters.date) {
         params.from = toUtcDateStart(nextFilters.date);
@@ -73,7 +73,7 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     loadReports(filters);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.eventType, filters.employee, filters.date]);
+  }, [filters.projectName, filters.employee, filters.date]);
 
   useEffect(() => {
     loadRecentReports();
@@ -150,8 +150,8 @@ export default function AdminDashboardPage() {
                               {" "}
                               — Office: {branch}
                             </span>
-                            <span className="mt-0.5 block text-xs text-navy-500 dark:text-navy-400">
-                              {report.eventType} ·{" "}
+                            <span className="mt-0.5 block text-xs text-navy-500">
+                              {report.projectName || 'No Project'} ·{" "}
                               {new Date(report.capturedAt).toLocaleString()}
                             </span>
                           </Link>
@@ -168,13 +168,13 @@ export default function AdminDashboardPage() {
 
       <div className="grid gap-3 rounded-xl border border-navy-200 bg-navy-50 p-3 md:grid-cols-4 dark:border-navy-700 dark:bg-navy-800">
         <select
-          value={filters.eventType}
+          value={filters.projectName}
           onChange={(e) =>
-            setFilters((prev) => ({ ...prev, eventType: e.target.value }))
+            setFilters((prev) => ({ ...prev, projectName: e.target.value }))
           }
           className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
         >
-          <option value="">All Event Types</option>
+          <option value="">All Projects</option>
           <option value="Road Damage">Road Damage</option>
           <option value="Flood">Flood</option>
           <option value="Telecom Outage">Telecom Outage</option>
@@ -222,7 +222,7 @@ export default function AdminDashboardPage() {
             <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
               <tr>
                 <th className="px-3 py-3">Photo</th>
-                <th className="px-3 py-3">Event Type</th>
+                <th className="px-3 py-3">Project</th>
                 <th className="px-3 py-3">Captured At</th>
                 <th className="px-3 py-3">Address</th>
                 <th className="px-3 py-3">Captured By</th>
@@ -241,12 +241,12 @@ export default function AdminDashboardPage() {
                     <td className="px-3 py-3">
                       <img
                         src={getImageUrl(report.imageUrl)}
-                        alt={report.eventType}
+                        alt={report.projectName || 'Report'}
                         className="h-14 w-20 rounded-md object-cover"
                       />
                     </td>
-                    <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">{report.eventType}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
+                    <td className="px-3 py-3 font-medium text-navy-900">{report.projectName || 'No Project'}</td>
+                    <td className="px-3 py-3 text-navy-800">
                       {new Date(report.capturedAt).toLocaleString()}
                     </td>
                     <td className="max-w-xs px-3 py-3 text-navy-800 dark:text-navy-300">{report.address}</td>

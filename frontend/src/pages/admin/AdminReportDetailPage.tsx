@@ -79,13 +79,13 @@ export default function AdminReportDetailPage() {
 
       <div className="grid gap-5 xl:grid-cols-[1.3fr_1fr]">
         <section className="space-y-3">
-          <h1 className="text-xl font-semibold text-navy-950 dark:text-white">
-            {report.eventType} Report
+          <h1 className="text-xl font-semibold text-navy-950">
+            {report.projectName || 'No Project'} Report
           </h1>
           <img
             src={getImageUrl(report.imageUrl)}
-            alt={report.eventType}
-            className="w-full rounded-xl border border-navy-200 dark:border-navy-700"
+            alt={report.projectName || 'Report'}
+            className="w-full rounded-xl border border-navy-200"
           />
         </section>
 
@@ -126,10 +126,10 @@ export default function AdminReportDetailPage() {
                 <span className="font-medium">Captured At:</span>{" "}
                 {new Date(report.capturedAt).toLocaleString()}
               </p>
-              {report.description && (
+              {report.projectName && (
                 <p>
-                  <span className="font-medium">Description:</span>{" "}
-                  {report.description}
+                  <span className="font-medium">Project:</span>{" "}
+                  {report.projectName}
                 </p>
               )}
             </div>

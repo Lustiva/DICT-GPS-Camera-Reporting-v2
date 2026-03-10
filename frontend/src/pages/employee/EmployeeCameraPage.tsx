@@ -4,7 +4,6 @@ import {
   MapPin,
   Repeat,
   RotateCcw,
-  Settings2,
   UploadCloud,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -15,15 +14,6 @@ import { api } from "../../lib/api";
 import { userPinpointIcon } from "../../lib/mapIcons";
 
 type CameraFacing = "environment" | "user";
-
-const eventOptions = [
-  "Road Damage",
-  "Flood",
-  "Telecom Outage",
-  "Power Interruption",
-  "Public Safety Incident",
-  "OTHER",
-];
 
 async function reverseGeocode(lat: number, lng: number) {
   const url = new URL("https://nominatim.openstreetmap.org/reverse");
@@ -56,10 +46,6 @@ export default function EmployeeCameraPage() {
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
-  const [eventType, setEventType] = useState(eventOptions[0]);
-  const [customEventType, setCustomEventType] = useState("");
-  const [description, setDescription] = useState("");
-  const [showDetails, setShowDetails] = useState(false);
   const [captureError, setCaptureError] = useState("");
   const [capturePreview, setCapturePreview] = useState("");
   const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
@@ -67,10 +53,8 @@ export default function EmployeeCameraPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadMessage, setUploadMessage] = useState("");
 
-
-  const resolvedEventType = useMemo(() => {
-    return eventType === "OTHER" ? customEventType.trim() : eventType;
-  }, [eventType, customEventType]);
+  // Get project name from user profile (assigned by admin)
+  const projectName = user?.projects || 'No Active Project';
 
   const videoConstraints = useMemo<MediaTrackConstraints>(() => {
     if (cameraFacing === "environment" && strictRearCamera) {
@@ -153,12 +137,6 @@ export default function EmployeeCameraPage() {
   const handleCapture = async () => {
     setCaptureError("");
     setUploadMessage("");
-
-    if (!resolvedEventType) {
-      setCaptureError("Please select or enter an event type in Details.");
-      setShowDetails(true);
-      return;
-    }
 
     if (lat === null || lng === null) {
       setCaptureError("GPS location is required before capture.");
@@ -548,11 +526,6 @@ export default function EmployeeCameraPage() {
       setCaptureError("Capture an image first.");
       return;
     }
-    if (!resolvedEventType) {
-      setCaptureError("Event type is required.");
-      setShowDetails(true);
-      return;
-    }
     if (lat === null || lng === null) {
       setCaptureError("GPS coordinates are required.");
       return;
@@ -561,8 +534,7 @@ export default function EmployeeCameraPage() {
     setIsUploading(true);
     try {
       const formData = new FormData();
-      formData.append("eventType", resolvedEventType);
-      formData.append("description", description.trim());
+      formData.append("projectName", projectName);
       formData.append("lat", String(lat));
       formData.append("lng", String(lng));
       formData.append("address", address || `${lat.toFixed(6)}, ${lng.toFixed(6)}`);
@@ -580,7 +552,6 @@ export default function EmployeeCameraPage() {
       setCapturedBlob(null);
       setCapturePreview("");
       setCapturedAt("");
-      setDescription("");
     } catch (error) {
       if (axios.isAxiosError(error)) {
         setCaptureError(error.response?.data?.message || "Upload failed.");
@@ -693,8 +664,8 @@ export default function EmployeeCameraPage() {
             /* LIVE CAMERA CONTROLS */
             <div className="space-y-3">
               <div className="text-center text-white">
-                <p className="text-xs uppercase tracking-[0.14em] text-white/80">
-                  {resolvedEventType || "Set event type in details"}
+                <p className="text-xs font-semibold text-yellow-400 uppercase tracking-[0.14em]">
+                  {projectName}
                 </p>
                 <p className="text-xs text-white/70 mt-1">
                   {user?.fullName} ({user?.employeeNo})
@@ -720,14 +691,7 @@ export default function EmployeeCameraPage() {
                   <span className="block h-full w-full rounded-full bg-white" />
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowDetails(true)}
-                  className="rounded-full border border-white/40 bg-black/50 p-3 text-white hover:bg-black/60"
-                  title="Capture details"
-                >
-                  <Settings2 size={20} />
-                </button>
+                <div className="w-11" /> {/* Spacer to balance the layout */}
               </div>
             </div>
           ) : (
@@ -777,8 +741,12 @@ export default function EmployeeCameraPage() {
               {/* Right Side - Data Block */}
               <div className="flex-1 bg-black/60 text-white p-2 rounded-sm backdrop-blur-sm flex flex-col justify-center shadow-md">
                 <div className="whitespace-normal break-words">
+                  {/* Project Name */}
+                  <div className="font-bold text-sm text-yellow-400">
+                    Project: {projectName}
+                  </div>
                   {/* Main Title - City/Region */}
-                  <p className="text-base md:text-lg font-medium leading-tight mb-1">
+                  <p className="text-base md:text-lg font-medium leading-tight mb-1 mt-1">
                     {address ? address.split(',').slice(0, 2).join(', ').trim() : 'Unknown Location'}
                   </p>
                   {/* Full Address */}
@@ -808,8 +776,8 @@ export default function EmployeeCameraPage() {
               </div>
               <div className="space-y-2 text-white/90">
                 <div>
-                  <p className="text-xs text-white/50 uppercase tracking-wider">Event</p>
-                  <p className="font-medium">{resolvedEventType}</p>
+                  <p className="text-xs text-white/50 uppercase tracking-wider">Project</p>
+                  <p className="font-medium text-yellow-400">{projectName}</p>
                 </div>
                 <div>
                   <p className="text-xs text-white/50 uppercase tracking-wider">Location</p>
@@ -856,78 +824,6 @@ export default function EmployeeCameraPage() {
             </div>
           </div>
         </div>
-      )}
-
-      {showDetails && (
-        <section className="space-y-4 rounded-2xl border border-navy-200 bg-white p-4 shadow-soft">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-navy-800">
-              Capture Details
-            </h2>
-            <button
-              type="button"
-              onClick={() => setShowDetails(false)}
-              className="rounded-lg border border-navy-200 px-3 py-1.5 text-xs font-medium text-navy-900"
-            >
-              Done
-            </button>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1 block text-sm font-medium text-navy-900">
-                Event Type
-              </span>
-              <select
-                value={eventType}
-                onChange={(e) => setEventType(e.target.value)}
-                className="w-full rounded-xl border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-              >
-                {eventOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {eventType === "OTHER" && (
-              <label className="block">
-                <span className="mb-1 block text-sm font-medium text-navy-900">
-                  Custom Event
-                </span>
-                <input
-                  value={customEventType}
-                  onChange={(e) => setCustomEventType(e.target.value)}
-                  placeholder="Enter custom event"
-                  className="w-full rounded-xl border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-                />
-              </label>
-            )}
-          </div>
-
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium text-navy-900">
-              Description (Optional)
-            </span>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-              placeholder="Short incident details"
-              className="w-full rounded-xl border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-            />
-          </label>
-
-          <div className="rounded-xl border border-navy-100 bg-navy-50 px-3 py-2 text-xs text-navy-900">
-            <p className="font-medium">Stamp Preview Data</p>
-            <p className="mt-1">Event: {resolvedEventType || "-"}</p>
-            <p className="mt-1">Address: {address || "-"}</p>
-            <p className="mt-1">
-              Lat/Lng: {lat?.toFixed(6) ?? "-"}, {lng?.toFixed(6) ?? "-"}
-            </p>
-          </div>
-        </section>
       )}
 
       {captureError && (
