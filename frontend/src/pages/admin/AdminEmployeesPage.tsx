@@ -46,6 +46,8 @@ export default function AdminEmployeesPage() {
   const [editing, setEditing] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [deletingEmployee, setDeletingEmployee] = useState<EmployeeProfile | null>(null);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [designations, setDesignations] = useState<Designation[]>([]);
 
   const [form, setForm] = useState<CreateEmployeeForm>({
     employeeNo: "",
