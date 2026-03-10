@@ -19,6 +19,7 @@ export default function AdminDesignationsPage() {
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [deletingDesignation, setDeletingDesignation] = useState<Designation | null>(null);
 
   const loadDesignations = async (queryText = "") => {
     setIsLoading(true);
@@ -40,8 +41,10 @@ export default function AdminDesignationsPage() {
   };
 
   useEffect(() => {
-    loadDesignations();
-  }, []);
+    if (search === "") {
+      loadDesignations();
+    }
+  }, [search]);
 
   const handleCreate = async (event: FormEvent) => {
     event.preventDefault();
@@ -100,12 +103,12 @@ export default function AdminDesignationsPage() {
     }
   };
 
-  const handleDelete = async (designation: Designation) => {
-    const ok = window.confirm(`Delete designation "${designation.name}"?`);
-    if (!ok) return;
+  const handleDelete = async () => {
+    if (!deletingDesignation) return;
     setUiError("");
     try {
-      await api.delete(`/admin/designations/${designation.id}`);
+      await api.delete(`/admin/designations/${deletingDesignation.id}`);
+      setDeletingDesignation(null);
       loadDesignations(search.trim());
     } catch (err) {
       if (axios.isAxiosError(err)) {
@@ -114,11 +117,48 @@ export default function AdminDesignationsPage() {
       } else {
         setUiError("Failed to delete designation.");
       }
+      setDeletingDesignation(null);
     }
   };
 
   return (
     <div className="space-y-6">
+      {deletingDesignation && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-navy-950">Delete Designation</h2>
+              <button
+                type="button"
+                onClick={() => setDeletingDesignation(null)}
+                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-sm text-navy-800">
+              Are you sure you want to delete?
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeletingDesignation(null)}
+                className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {editingId && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
           <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft">
@@ -211,6 +251,7 @@ export default function AdminDesignationsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") loadDesignations(search.trim()); }}
             placeholder="Search designations"
             className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 sm:w-80"
           />
@@ -270,7 +311,7 @@ export default function AdminDesignationsPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDelete(designation)}
+                          onClick={() => setDeletingDesignation(designation)}
                           className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50"
                           title="Delete designation"
                         >
