@@ -21,6 +21,7 @@ export default function AdminProjectsPage() {
   const [search, setSearch] = useState("");
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [deletingProject, setDeletingProject] = useState<Project | null>(null);
 
   const loadProjects = async (queryText = "") => {
     setIsLoading(true);
@@ -42,8 +43,10 @@ export default function AdminProjectsPage() {
   };
 
   useEffect(() => {
-    loadProjects();
-  }, []);
+    if (search === "") {
+      loadProjects();
+    }
+  }, [search]);
 
   const handleCreateProject = async (event: FormEvent) => {
     event.preventDefault();
@@ -106,12 +109,12 @@ export default function AdminProjectsPage() {
     }
   };
 
-  const handleDeleteProject = async (project: Project) => {
-    const ok = window.confirm(`Delete project "${project.name}"?`);
-    if (!ok) return;
+  const handleDeleteProject = async () => {
+    if (!deletingProject) return;
     setCreateError("");
     try {
-      await api.delete(`/admin/projects/${project.id}`);
+      await api.delete(`/admin/projects/${deletingProject.id}`);
+      setDeletingProject(null);
       loadProjects(search.trim());
     } catch (err) {
       if (axios.isAxiosError(err)) {
@@ -120,11 +123,48 @@ export default function AdminProjectsPage() {
       } else {
         setCreateError("Failed to delete project.");
       }
+      setDeletingProject(null);
     }
   };
 
   return (
     <div className="space-y-6">
+      {deletingProject && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-navy-950">Delete Project</h2>
+              <button
+                type="button"
+                onClick={() => setDeletingProject(null)}
+                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-sm text-navy-800">
+              Are you sure you want to delete?
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeletingProject(null)}
+                className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteProject}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {editingProjectId && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
           <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft">
@@ -220,6 +260,7 @@ export default function AdminProjectsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") loadProjects(search.trim()); }}
             placeholder="Search projects"
             className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 sm:w-80"
           />
@@ -279,7 +320,7 @@ export default function AdminProjectsPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteProject(project)}
+                          onClick={() => setDeletingProject(project)}
                           className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50"
                           title="Delete project"
                         >

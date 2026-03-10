@@ -43,8 +43,7 @@ export default function AdminEmployeesPage() {
   const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-   const [projects, setProjects] = useState<Project[]>([]);
-   const [designations, setDesignations] = useState<Designation[]>([]);
+  const [deletingEmployee, setDeletingEmployee] = useState<EmployeeProfile | null>(null);
 
   const [form, setForm] = useState<CreateEmployeeForm>({
     employeeNo: "",
@@ -105,9 +104,10 @@ export default function AdminEmployeesPage() {
   };
 
   useEffect(() => {
-    loadEmployees();
-    loadOptions();
-  }, []);
+    if (search === "") {
+      loadEmployees();
+    }
+  }, [search]);
 
   useEffect(() => {
     if (!createSuccess) return;
@@ -174,17 +174,18 @@ export default function AdminEmployeesPage() {
     }
   };
 
-  const handleDeleteEmployee = async (employee: EmployeeProfile) => {
-    const ok = window.confirm(`Delete account for ${employee.fullName}?`);
-    if (!ok) return;
+  const handleDeleteEmployee = async () => {
+    if (!deletingEmployee) return;
 
     setCreateError("");
     try {
-      await api.delete(`/admin/employees/${employee.id}`);
+      await api.delete(`/admin/employees/${deletingEmployee.id}`);
       setCreateSuccess("Employee account deleted.");
+      setDeletingEmployee(null);
       loadEmployees(search.trim());
     } catch (err) {
       setCreateError(getApiErrorMessage(err, "Failed to delete employee."));
+      setDeletingEmployee(null);
     }
   };
 
@@ -242,6 +243,42 @@ export default function AdminEmployeesPage() {
           </div>
         </div>
       )}
+      {deletingEmployee && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-navy-950">Delete Employee</h2>
+              <button
+                type="button"
+                onClick={() => setDeletingEmployee(null)}
+                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-sm text-navy-800">
+              Are you sure you want to delete?
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeletingEmployee(null)}
+                className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteEmployee}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {editingEmployeeId && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
           <div className="w-full max-w-3xl rounded-2xl border border-navy-200 bg-white p-5 shadow-soft">
@@ -625,6 +662,7 @@ export default function AdminEmployeesPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") loadEmployees(search.trim()); }}
               placeholder="Search by name, number, email, CP, position, role"
               className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 md:w-80"
             />
@@ -706,7 +744,7 @@ export default function AdminEmployeesPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteEmployee(employee)}
+                          onClick={() => setDeletingEmployee(employee)}
                           className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50"
                           title="Delete"
                         >
