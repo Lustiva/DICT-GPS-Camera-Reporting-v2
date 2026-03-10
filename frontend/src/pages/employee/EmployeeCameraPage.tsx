@@ -827,17 +827,17 @@ export default function EmployeeCameraPage() {
       )}
 
       {captureError && (
-        <p className="mx-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 sm:mx-0">
+        <p className="mx-4 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/30 px-3 py-2 text-sm text-red-700 dark:text-red-400 sm:mx-0">
           {captureError}
         </p>
       )}
       {uploadMessage && (
-        <p className="mx-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-0">
+        <p className="mx-4 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/30 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-400 sm:mx-0">
           {uploadMessage}
         </p>
       )}
 
-      <p className="mx-4 text-xs text-navy-700 sm:mx-0">
+      <p className="mx-4 text-xs text-navy-700 dark:text-navy-400 sm:mx-0">
         Camera behavior depends on the phone browser and permissions. This mode
         uses native getUserMedia with rear-camera preference for a real-camera
         style experience.

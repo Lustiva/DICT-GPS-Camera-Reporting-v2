@@ -245,8 +245,8 @@ export default function AdminDashboardPage() {
                         className="h-14 w-20 rounded-md object-cover"
                       />
                     </td>
-                    <td className="px-3 py-3 font-medium text-navy-900">{report.projectName || 'No Project'}</td>
-                    <td className="px-3 py-3 text-navy-800">
+                    <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">{report.projectName || 'No Project'}</td>
+                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
                       {new Date(report.capturedAt).toLocaleString()}
                     </td>
                     <td className="max-w-xs px-3 py-3 text-navy-800 dark:text-navy-300">{report.address}</td>
