@@ -2,13 +2,7 @@ import axios from "axios";
 import { CheckCircle2, SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../../lib/api";
-import type { EmployeeProfile } from "../../types";
-
-const BRANCH_OPTIONS = [
-  "DICT - SANTIAGO",
-  "DICT - CAUAYAN",
-  "DICT TUGUEGARAO",
-] as const;
+import type { Designation, EmployeeProfile, Project } from "../../types";
 
 interface CreateEmployeeForm {
   employeeNo: string;
@@ -49,6 +43,8 @@ export default function AdminEmployeesPage() {
   const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+   const [projects, setProjects] = useState<Project[]>([]);
+   const [designations, setDesignations] = useState<Designation[]>([]);
 
   const [form, setForm] = useState<CreateEmployeeForm>({
     employeeNo: "",
@@ -95,8 +91,22 @@ export default function AdminEmployeesPage() {
     }
   };
 
+  const loadOptions = async () => {
+    try {
+      const [projectsRes, designationsRes] = await Promise.all([
+        api.get<{ projects: Project[] }>("/admin/projects"),
+        api.get<{ designations: Designation[] }>("/admin/designations"),
+      ]);
+      setProjects(projectsRes.data.projects);
+      setDesignations(designationsRes.data.designations);
+    } catch {
+      // ignore project/designation load errors
+    }
+  };
+
   useEffect(() => {
     loadEmployees();
+    loadOptions();
   }, []);
 
   useEffect(() => {
@@ -321,16 +331,22 @@ export default function AdminEmployeesPage() {
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
-                  Projects
+                  Project
                 </span>
-                <input
+                <select
                   value={editForm.projects}
                   onChange={(e) =>
                     setEditForm((prev) => ({ ...prev, projects: e.target.value }))
                   }
-                  placeholder="Projects"
                   className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
-                />
+                >
+                  <option value="">Select project</option>
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.name}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
@@ -343,10 +359,10 @@ export default function AdminEmployeesPage() {
                   }
                   className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
                 >
-                  <option value="">Select branch</option>
-                  {BRANCH_OPTIONS.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
+                  <option value="">Select branch / designation</option>
+                  {designations.map((d) => (
+                    <option key={d.id} value={d.name}>
+                      {d.name}
                     </option>
                   ))}
                 </select>
@@ -502,6 +518,25 @@ export default function AdminEmployeesPage() {
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Project
+                </span>
+                <select
+                  value={form.projects}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, projects: e.target.value }))
+                  }
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                >
+                  <option value="">Select project</option>
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.name}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
                   Branch
                 </span>
                 <select
@@ -511,10 +546,10 @@ export default function AdminEmployeesPage() {
                   }
                   className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
                 >
-                  <option value="">Select branch (DICT Region 2)</option>
-                  {BRANCH_OPTIONS.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
+                  <option value="">Select branch / designation</option>
+                  {designations.map((d) => (
+                    <option key={d.id} value={d.name}>
+                      {d.name}
                     </option>
                   ))}
                 </select>
@@ -605,6 +640,7 @@ export default function AdminEmployeesPage() {
             type="button"
             onClick={() => {
               setCreateError("");
+              loadOptions();
               setIsCreateModalOpen(true);
             }}
             className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800"
