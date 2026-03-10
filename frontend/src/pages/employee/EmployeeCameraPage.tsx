@@ -1,6 +1,7 @@
 import axios from "axios";
 import {
   CheckCircle2,
+  Loader2,
   MapPin,
   Repeat,
   RotateCcw,
@@ -10,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, TileLayer } from "react-leaflet";
 import Webcam from "react-webcam";
 import { useAuth } from "../../context/AuthContext";
+import { useTheme } from "../../context/ThemeContext";
 import { api } from "../../lib/api";
 import { userPinpointIcon } from "../../lib/mapIcons";
 
@@ -36,6 +38,7 @@ async function reverseGeocode(lat: number, lng: number) {
 export default function EmployeeCameraPage() {
   const webcamRef = useRef<Webcam | null>(null);
   const { user } = useAuth();
+  const { autoCapture: isAutoCaptureEnabled } = useTheme();
 
   const [cameraFacing, setCameraFacing] = useState<CameraFacing>("environment");
   const [strictRearCamera, setStrictRearCamera] = useState(true);
@@ -52,6 +55,9 @@ export default function EmployeeCameraPage() {
   const [capturedAt, setCapturedAt] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [uploadMessage, setUploadMessage] = useState("");
+  const [autoUploadAttempted, setAutoUploadAttempted] = useState(false);
+  const [isFlashing, setIsFlashing] = useState(false);
+  const [showAutoUploadToast, setShowAutoUploadToast] = useState(false);
 
   // Get project name from user profile (assigned by admin)
   const projectName = user?.projects || 'No Active Project';
@@ -505,6 +511,10 @@ export default function EmployeeCameraPage() {
       return;
     }
 
+    // Trigger camera shutter flash animation
+    setIsFlashing(true);
+    setTimeout(() => setIsFlashing(false), 200);
+
     setCapturedBlob(blob);
     setCapturePreview(canvas.toDataURL("image/jpeg", 0.92));
     setCapturedAt(capturedDate.toISOString());
@@ -516,6 +526,8 @@ export default function EmployeeCameraPage() {
     setCapturedAt("");
     setCaptureError("");
     setUploadMessage("");
+    setAutoUploadAttempted(false);
+    setShowAutoUploadToast(false);
   };
 
   const handleUpload = async () => {
@@ -529,6 +541,11 @@ export default function EmployeeCameraPage() {
     if (lat === null || lng === null) {
       setCaptureError("GPS coordinates are required.");
       return;
+    }
+
+    // Show auto-upload notification toast when upload starts
+    if (isAutoCaptureEnabled && !capturePreview) {
+      setShowAutoUploadToast(true);
     }
 
     setIsUploading(true);
@@ -552,18 +569,31 @@ export default function EmployeeCameraPage() {
       setCapturedBlob(null);
       setCapturePreview("");
       setCapturedAt("");
+      setAutoUploadAttempted(false);
+      setShowAutoUploadToast(false);
     } catch (error) {
       if (axios.isAxiosError(error)) {
         setCaptureError(error.response?.data?.message || "Upload failed.");
       } else {
         setCaptureError("Upload failed.");
       }
+      setShowAutoUploadToast(false);
     } finally {
       setIsUploading(false);
     }
   };
 
   const showMiniMap = !capturePreview && lat !== null && lng !== null;
+
+  // AUTO CAPTURE: Automatically trigger upload when a photo is captured (if enabled)
+  // Uses autoUploadAttempted to prevent infinite loops if upload fails
+  useEffect(() => {
+    if (isAutoCaptureEnabled && capturedBlob && !isUploading && !autoUploadAttempted) {
+      setAutoUploadAttempted(true);
+      handleUpload();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [capturedBlob, isAutoCaptureEnabled, isUploading, autoUploadAttempted]);
 
   // Calculate display address for overlay
   const displayAddress = address || (geoLoading ? "Resolving address..." : lat !== null ? `${lat.toFixed(6)}, ${lng?.toFixed(6)}` : "GPS not ready");
@@ -605,6 +635,23 @@ export default function EmployeeCameraPage() {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/80 via-black/35 to-transparent" />
         {/* Bottom gradient overlay - covers entire camera area */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+
+        {/* Camera Shutter Flash Animation */}
+        <div
+          className={`absolute inset-0 z-50 pointer-events-none bg-white transition-opacity duration-200 ease-in-out ${
+            isFlashing ? "opacity-100" : "opacity-0"
+          }`}
+        />
+
+        {/* Auto-Upload Notification Toast */}
+        {showAutoUploadToast && isAutoCaptureEnabled && (
+          <div className="absolute top-20 left-1/2 -translate-x-1/2 z-40 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="flex items-center gap-2 bg-black/80 backdrop-blur-sm text-white px-4 py-2 rounded-full shadow-lg border border-white/20">
+              <Loader2 size={14} className="animate-spin text-blue-400" />
+              <span className="text-sm font-medium">Photo captured & saving...</span>
+            </div>
+          </div>
+        )}
 
         {/* Top Left Container - Map and Address together */}
         {showMiniMap && lat !== null && lng !== null && (
@@ -802,25 +849,58 @@ export default function EmployeeCameraPage() {
               </div>
             </div>
 
-            {/* Bottom part (Controls) */}
+            {/* Bottom part (Controls) - Conditionally render based on Auto Capture setting */}
             <div className="p-4 mt-auto flex flex-col gap-3 bg-black">
-              <button
-                type="button"
-                onClick={handleRetake}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-gray-800 px-4 py-3 text-sm font-semibold text-white hover:bg-gray-700"
-              >
-                <RotateCcw size={16} />
-                Retake
-              </button>
-              <button
-                type="button"
-                onClick={handleUpload}
-                disabled={isUploading}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <UploadCloud size={16} />
-                {isUploading ? "Uploading..." : "Upload"}
-              </button>
+              {isAutoCaptureEnabled ? (
+                /* FLOW B: AUTO CAPTURE IS ON - Show loading spinner or error recovery */
+                captureError ? (
+                  /* Auto-capture failed - show error with retry option */
+                  <div className="flex flex-col items-center justify-center gap-3 py-4">
+                    <p className="text-sm font-medium text-red-400 text-center">
+                      Upload failed: {captureError}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleRetake}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-gray-800 px-4 py-3 text-sm font-semibold text-white hover:bg-gray-700"
+                    >
+                      <RotateCcw size={16} />
+                      Retake Photo
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-3 py-4">
+                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
+                    <p className="text-sm font-medium text-blue-400">
+                      Uploading automatically...
+                    </p>
+                    <p className="text-xs text-gray-400">
+                      Photo will be uploaded and camera will reset
+                    </p>
+                  </div>
+                )
+              ) : (
+                /* FLOW A: AUTO CAPTURE IS OFF - Show manual Retake and Upload buttons */
+                <>
+                  <button
+                    type="button"
+                    onClick={handleRetake}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-gray-800 px-4 py-3 text-sm font-semibold text-white hover:bg-gray-700"
+                  >
+                    <RotateCcw size={16} />
+                    Retake
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleUpload}
+                    disabled={isUploading}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <UploadCloud size={16} />
+                    {isUploading ? "Uploading..." : "Upload"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
