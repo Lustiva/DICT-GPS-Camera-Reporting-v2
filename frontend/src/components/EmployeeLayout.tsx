@@ -11,7 +11,7 @@ export default function EmployeeLayout() {
         <Outlet />
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 w-full bg-white dark:bg-navy-800 border-t border-gray-200 dark:border-navy-700 flex justify-around items-center h-16 pb-safe z-50">
+      <nav className="fixed bottom-0 left-0 right-0 w-full bg-white dark:bg-navy-800 border-t border-gray-200 dark:border-navy-700 flex justify-around items-center h-12 md:h-14 pb-safe z-50">
         <NavLink
           to="/employee/camera"
           className={({ isActive }) =>
