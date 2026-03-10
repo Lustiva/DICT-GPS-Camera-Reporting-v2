@@ -59,6 +59,7 @@ export default function EmployeeCameraPage() {
   const [address, setAddress] = useState("");
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
+  const [accuracy, setAccuracy] = useState<number | null>(null);
   const [eventType, setEventType] = useState(eventOptions[0]);
   const [customEventType, setCustomEventType] = useState("");
   const [description, setDescription] = useState("");
@@ -108,8 +109,10 @@ export default function EmployeeCameraPage() {
         try {
           const nextLat = position.coords.latitude;
           const nextLng = position.coords.longitude;
+          const nextAccuracy = position.coords.accuracy;
           setLat(nextLat);
           setLng(nextLng);
+          setAccuracy(nextAccuracy);
           const resolvedAddress = await reverseGeocode(nextLat, nextLng);
           setAddress(resolvedAddress);
         } catch (error) {
@@ -220,15 +223,140 @@ export default function EmployeeCameraPage() {
       return;
     }
 
-    const loadStaticMapImage = (latitude: number, longitude: number) =>
-      new Promise<HTMLImageElement>((resolve, reject) => {
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.referrerPolicy = "no-referrer";
-        img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error("Failed to load static map image"));
-        img.src = `https://staticmap.openstreetmap.de/staticmap.php?center=${latitude},${longitude}&zoom=15&size=300x300&maptype=mapnik&markers=${latitude},${longitude},red-pushpin`;
-      });
+    const loadStaticMapImage = async (latitude: number, longitude: number, accuracy?: number): Promise<HTMLImageElement> => {
+      // Get tile coordinates for the center point at zoom 15
+      const zoom = 15;
+      const tileX = Math.floor(((longitude + 180) / 360) * Math.pow(2, zoom));
+      const tileY = Math.floor(
+        ((1 - Math.log(Math.tan((latitude * Math.PI) / 180) + 1 / Math.cos((latitude * Math.PI) / 180)) / Math.PI) / 2) * Math.pow(2, zoom)
+      );
+
+      // Load 3x3 grid of tiles around center
+      const tileSize = 256;
+      const gridSize = 3;
+      const canvas = document.createElement("canvas");
+      canvas.width = tileSize * gridSize;
+      canvas.height = tileSize * gridSize;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas not supported");
+
+      const loadImage = (src: string): Promise<HTMLImageElement> =>
+        new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error("Tile load failed"));
+          img.src = src;
+        });
+
+      // Load all tiles
+      const loadPromises: Promise<void>[] = [];
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const tileUrl = `https://tile.openstreetmap.org/${zoom}/${tileX + dx}/${tileY + dy}.png`;
+          loadPromises.push(
+            loadImage(tileUrl)
+              .then((tileImg) => {
+                ctx.drawImage(
+                  tileImg,
+                  (dx + 1) * tileSize,
+                  (dy + 1) * tileSize,
+                  tileSize,
+                  tileSize
+                );
+              })
+              .catch(() => {
+                // Skip failed tiles
+              })
+          );
+        }
+      }
+
+      await Promise.all(loadPromises);
+
+      const centerX = tileSize * 1.5;
+      const centerY = tileSize * 1.5;
+
+      // Draw GPS accuracy circle (blue semi-transparent ring) - represents live location accuracy
+      if (accuracy && accuracy > 0 && accuracy < 500) {
+        // Convert meters to pixels (approximate at zoom 15)
+        const metersPerPixel = 156543.03392 * Math.cos(latitude * Math.PI / 180) / Math.pow(2, zoom);
+        const radiusPixels = Math.max(15, Math.min(60, accuracy / metersPerPixel));
+        
+        // Outer glow for accuracy
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radiusPixels + 8, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(59, 130, 246, 0.15)";
+        ctx.fill();
+        
+        // Accuracy circle
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radiusPixels, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(59, 130, 246, 0.6)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = "rgba(59, 130, 246, 0.1)";
+        ctx.fill();
+      }
+
+      // Draw pulsing "LIVE" indicator
+      ctx.fillStyle = "#10b981";
+      ctx.beginPath();
+      ctx.arc(centerX - 35, centerY - 35, 10, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Pulsing effect
+      ctx.beginPath();
+      ctx.arc(centerX - 35, centerY - 35, 16, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.5)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Draw main location marker (pin shape)
+      const markerSize = 22;
+      // Pin body
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY - markerSize);
+      ctx.lineTo(centerX + markerSize * 0.7, centerY + markerSize * 0.3);
+      ctx.lineTo(centerX - markerSize * 0.7, centerY + markerSize * 0.3);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Pin white border
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      
+      // Pin center dot (white)
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(centerX, centerY - markerSize * 0.3, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Add "LIVE" text label
+      ctx.font = "bold 14px Arial, sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+      ctx.shadowBlur = 4;
+      ctx.fillText("LIVE", centerX - 17, centerY - 55);
+      ctx.shadowBlur = 0;
+
+      // Add accuracy text if available
+      if (accuracy && accuracy > 0) {
+        const accuracyText = accuracy < 1000 
+          ? `±${Math.round(accuracy)}m` 
+          : `±${(accuracy / 1000).toFixed(1)}km`;
+        ctx.font = "11px Arial, sans-serif";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.fillText(accuracyText, centerX + 25, centerY + 8);
+      }
+
+      // Return as image
+      const resultImg = new Image();
+      resultImg.src = canvas.toDataURL("image/png");
+      return resultImg;
+    };
 
     const formatMainLocation = (fullAddress: string) => {
       const parts = fullAddress
@@ -335,7 +463,7 @@ export default function EmployeeCameraPage() {
     ctx.fillRect(0, overlayY, canvas.width, overlayHeight);
 
     try {
-      const mapImage = await loadStaticMapImage(lat, lng);
+      const mapImage = await loadStaticMapImage(lat, lng, accuracy ?? undefined);
       ctx.drawImage(mapImage, mapX, mapY, mapSize, mapSize);
     } catch {
       ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
