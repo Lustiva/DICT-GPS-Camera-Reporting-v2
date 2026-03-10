@@ -21,6 +21,7 @@ export default function AdminProjectsPage() {
   const [search, setSearch] = useState("");
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [deletingProject, setDeletingProject] = useState<Project | null>(null);
 
   const loadProjects = async (queryText = "") => {
     setIsLoading(true);
@@ -42,8 +43,10 @@ export default function AdminProjectsPage() {
   };
 
   useEffect(() => {
-    loadProjects();
-  }, []);
+    if (search === "") {
+      loadProjects();
+    }
+  }, [search]);
 
   const handleCreateProject = async (event: FormEvent) => {
     event.preventDefault();
@@ -106,12 +109,12 @@ export default function AdminProjectsPage() {
     }
   };
 
-  const handleDeleteProject = async (project: Project) => {
-    const ok = window.confirm(`Delete project "${project.name}"?`);
-    if (!ok) return;
+  const handleDeleteProject = async () => {
+    if (!deletingProject) return;
     setCreateError("");
     try {
-      await api.delete(`/admin/projects/${project.id}`);
+      await api.delete(`/admin/projects/${deletingProject.id}`);
+      setDeletingProject(null);
       loadProjects(search.trim());
     } catch (err) {
       if (axios.isAxiosError(err)) {
@@ -120,35 +123,72 @@ export default function AdminProjectsPage() {
       } else {
         setCreateError("Failed to delete project.");
       }
+      setDeletingProject(null);
     }
   };
 
   return (
     <div className="space-y-6">
+      {deletingProject && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Delete Project</h2>
+              <button
+                type="button"
+                onClick={() => setDeletingProject(null)}
+                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-sm text-navy-800 dark:text-navy-300">
+              Are you sure you want to delete?
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeletingProject(null)}
+                className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteProject}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {editingProjectId && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft">
+          <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-navy-950">Rename Project</h2>
+              <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Rename Project</h2>
               <button
                 type="button"
                 onClick={() => {
                   setEditingProjectId(null);
                   setCreateError("");
                 }}
-                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100"
+                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
               >
                 <X size={18} />
               </button>
             </div>
             <form onSubmit={handleUpdateProject} className="space-y-4">
               {createError && editingProjectId && (
-                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
                   {createError}
                 </p>
               )}
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Project Name
                 </span>
                 <input
@@ -157,7 +197,7 @@ export default function AdminProjectsPage() {
                   onChange={(e) => setEditName(e.target.value)}
                   placeholder="Enter project name"
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
                 />
               </label>
               <div className="flex justify-end gap-2">
@@ -167,14 +207,14 @@ export default function AdminProjectsPage() {
                     setEditingProjectId(null);
                     setCreateError("");
                   }}
-                  className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50"
+                  className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={editing}
-                  className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
                 >
                   {editing ? "Saving..." : "Save"}
                 </button>
@@ -184,8 +224,8 @@ export default function AdminProjectsPage() {
         </div>
       )}
 
-      <section className="rounded-xl border border-navy-200 bg-navy-50 p-4">
-        <h1 className="text-lg font-semibold text-navy-950">Projects</h1>
+      <section className="rounded-xl border border-navy-200 bg-navy-50 p-4 dark:border-navy-700 dark:bg-navy-800">
+        <h1 className="text-lg font-semibold text-navy-950 dark:text-white">Projects</h1>
 
         <form
           onSubmit={handleCreateProject}
@@ -196,19 +236,19 @@ export default function AdminProjectsPage() {
             value={form.name}
             onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
             placeholder="Enter project name"
-            className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+            className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
           />
           <button
             type="submit"
             disabled={creating}
-            className="inline-flex items-center justify-center rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center justify-center rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
           >
             {creating ? "Saving..." : "Add Project"}
           </button>
         </form>
 
         {createError && (
-          <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
             {createError}
           </p>
         )}
@@ -220,49 +260,50 @@ export default function AdminProjectsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") loadProjects(search.trim()); }}
             placeholder="Search projects"
-            className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 sm:w-80"
+            className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 sm:w-80 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
           />
           <button
             type="button"
             onClick={() => loadProjects(search.trim())}
-            className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50"
+            className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-100 dark:hover:bg-navy-700"
           >
             Search
           </button>
         </div>
 
         {error && (
-          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
             {error}
           </p>
         )}
 
         {isLoading ? (
-          <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700">
+          <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
             Loading projects...
           </div>
         ) : projects.length === 0 ? (
-          <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700">
+          <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
             No projects have been created yet.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-navy-200">
-            <table className="min-w-full divide-y divide-navy-200 bg-white text-sm">
-              <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800">
+          <div className="overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
+            <table className="min-w-full divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
+              <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
                 <tr>
                   <th className="px-3 py-3">Project Name</th>
                   <th className="px-3 py-3">Created</th>
                   <th className="px-3 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-navy-100">
+              <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
                 {projects.map((project) => (
                   <tr key={project.id}>
-                    <td className="px-3 py-3 font-medium text-navy-900">
+                    <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">
                       {project.name}
                     </td>
-                    <td className="px-3 py-3 text-navy-800">
+                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
                       {project.createdAt
                         ? new Date(project.createdAt).toLocaleString()
                         : "-"}
@@ -272,15 +313,15 @@ export default function AdminProjectsPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(project)}
-                          className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50"
+                          className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
                           title="Edit project"
                         >
                           <SquarePen size={16} />
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteProject(project)}
-                          className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50"
+                          onClick={() => setDeletingProject(project)}
+                          className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
                           title="Delete project"
                         >
                           <Trash2 size={16} />

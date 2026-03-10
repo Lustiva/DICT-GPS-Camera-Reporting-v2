@@ -39,7 +39,7 @@ export default function AdminReportDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="rounded-xl border border-navy-200 bg-white p-8 text-center text-sm text-navy-700">
+      <div className="rounded-xl border border-navy-200 bg-white p-8 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
         Loading report details...
       </div>
     );
@@ -50,12 +50,12 @@ export default function AdminReportDetailPage() {
       <div className="space-y-4">
         <Link
           to="/admin/dashboard"
-          className="inline-flex items-center gap-2 text-sm font-medium text-navy-900"
+          className="inline-flex items-center gap-2 text-sm font-medium text-navy-900 dark:text-navy-200"
         >
           <ArrowLeft size={14} />
           Back to Dashboard
         </Link>
-        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
           {error || "Report not found."}
         </p>
       </div>
@@ -71,7 +71,7 @@ export default function AdminReportDetailPage() {
     <div className="space-y-6">
       <Link
         to="/admin/dashboard"
-        className="inline-flex items-center gap-2 text-sm font-medium text-navy-900"
+        className="inline-flex items-center gap-2 text-sm font-medium text-navy-900 dark:text-navy-200"
       >
         <ArrowLeft size={14} />
         Back to Dashboard
@@ -90,11 +90,11 @@ export default function AdminReportDetailPage() {
         </section>
 
         <section className="space-y-4">
-          <div className="rounded-xl border border-navy-200 bg-navy-50 p-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800">
+          <div className="rounded-xl border border-navy-200 bg-navy-50 p-4 dark:border-navy-700 dark:bg-navy-800">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
               Employee Profile
             </h2>
-            <div className="mt-2 space-y-1 text-sm text-navy-900">
+            <div className="mt-2 space-y-1 text-sm text-navy-900 dark:text-navy-100">
               <p>
                 <span className="font-medium">Full Name:</span>{" "}
                 {employee?.fullName || "Unknown"}
@@ -110,11 +110,11 @@ export default function AdminReportDetailPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-navy-200 bg-white p-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800">
+          <div className="rounded-xl border border-navy-200 bg-white p-4 dark:border-navy-700 dark:bg-navy-900">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
               Capture Metadata
             </h2>
-            <div className="mt-2 space-y-1 text-sm text-navy-900">
+            <div className="mt-2 space-y-1 text-sm text-navy-900 dark:text-navy-100">
               <p>
                 <span className="font-medium">Address:</span> {report.address}
               </p>
@@ -137,12 +137,12 @@ export default function AdminReportDetailPage() {
         </section>
       </div>
 
-      <section className="rounded-xl border border-navy-200 p-4">
-        <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-navy-900">
+      <section className="rounded-xl border border-navy-200 p-4 dark:border-navy-700">
+        <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-navy-900 dark:text-white">
           <MapPin size={16} />
           Report Location
         </div>
-        <div className="h-80 overflow-hidden rounded-xl border border-navy-200">
+        <div className="h-80 overflow-hidden rounded-xl border border-navy-200 dark:border-navy-700">
           <MapContainer
             center={[Number(report.lat), Number(report.lng)]}
             zoom={16}
