@@ -4,8 +4,10 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
+import axios from "axios";
 import { api } from "../lib/api";
 import type { UserProfile } from "../types";
 
@@ -15,10 +17,12 @@ interface AuthContextValue {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<UserProfile>;
   logout: () => void;
+  refreshProfile: () => Promise<void>;
 }
 
 const TOKEN_KEY = "dict_token";
 const USER_KEY = "dict_profile";
+const PROFILE_POLL_INTERVAL = 30_000;
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -26,6 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const clearAuth = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
@@ -33,6 +38,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(null);
     setUser(null);
   }, []);
+
+  const refreshProfile = useCallback(async () => {
+    try {
+      const res = await api.get<{ profile: UserProfile }>("/auth/me");
+      setUser(res.data.profile);
+      localStorage.setItem(USER_KEY, JSON.stringify(res.data.profile));
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err) && (err.response?.status === 401 || err.response?.status === 403)) {
+        clearAuth();
+      }
+    }
+  }, [clearAuth]);
 
   useEffect(() => {
     const storedToken = localStorage.getItem(TOKEN_KEY);
@@ -66,6 +83,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
   }, [clearAuth]);
 
+  useEffect(() => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+
+    if (token) {
+      pollRef.current = setInterval(refreshProfile, PROFILE_POLL_INTERVAL);
+    }
+
+    return () => {
+      if (pollRef.current) {
+        clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+    };
+  }, [token, refreshProfile]);
+
   const login = useCallback(async (email: string, password: string) => {
     const response = await api.post<{ token: string; profile: UserProfile }>(
       "/auth/login",
@@ -94,8 +129,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isLoading,
       login,
       logout,
+      refreshProfile,
     }),
-    [user, token, isLoading, login, logout]
+    [user, token, isLoading, login, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -9,6 +9,7 @@ import AdminEmployeesPage from "./pages/admin/AdminEmployeesPage";
 import AdminReportDetailPage from "./pages/admin/AdminReportDetailPage";
 import AdminProjectsPage from "./pages/admin/AdminProjectsPage";
 import AdminDesignationsPage from "./pages/admin/AdminDesignationsPage";
+import AdminSettingsPage from "./pages/admin/AdminSettingsPage";
 import EmployeeCameraPage from "./pages/employee/EmployeeCameraPage";
 import EmployeeReportsPage from "./pages/employee/EmployeeReportsPage";
 
@@ -56,6 +57,7 @@ export default function App() {
           <Route path="/admin/employees" element={<AdminEmployeesPage />} />
           <Route path="/admin/projects" element={<AdminProjectsPage />} />
           <Route path="/admin/designations" element={<AdminDesignationsPage />} />
+          <Route path="/admin/settings" element={<AdminSettingsPage />} />
           <Route path="/admin/reports/:id" element={<AdminReportDetailPage />} />
         </Route>
       </Route>

@@ -13,6 +13,7 @@ interface CreateEmployeeForm {
   projects: string;
   branch: string;
   role: "ADMIN" | "EMPLOYEE";
+  status: "ACTIVE" | "INACTIVE";
   password: string;
 }
 
@@ -25,6 +26,7 @@ interface EditEmployeeForm {
   projects: string;
   branch: string;
   role: "ADMIN" | "EMPLOYEE";
+  status: "ACTIVE" | "INACTIVE";
   password: string;
 }
 
@@ -43,8 +45,7 @@ export default function AdminEmployeesPage() {
   const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-   const [projects, setProjects] = useState<Project[]>([]);
-   const [designations, setDesignations] = useState<Designation[]>([]);
+  const [deletingEmployee, setDeletingEmployee] = useState<EmployeeProfile | null>(null);
 
   const [form, setForm] = useState<CreateEmployeeForm>({
     employeeNo: "",
@@ -55,6 +56,7 @@ export default function AdminEmployeesPage() {
     projects: "",
     branch: "",
     role: "EMPLOYEE",
+    status: "ACTIVE",
     password: "",
   });
   const [editForm, setEditForm] = useState<EditEmployeeForm>({
@@ -66,6 +68,7 @@ export default function AdminEmployeesPage() {
     projects: "",
     branch: "",
     role: "EMPLOYEE",
+    status: "ACTIVE",
     password: "",
   });
 
@@ -144,6 +147,7 @@ export default function AdminEmployeesPage() {
       projects: employee.projects || "",
       branch: employee.branch || "",
       role: employee.role,
+      status: employee.status || "ACTIVE",
       password: "",
     });
   };
@@ -164,6 +168,7 @@ export default function AdminEmployeesPage() {
         projects: editForm.projects.trim(),
         branch: editForm.branch.trim(),
         role: editForm.role,
+        status: editForm.status,
       };
       if (editForm.password.trim()) {
         payload.password = editForm.password;
@@ -180,17 +185,18 @@ export default function AdminEmployeesPage() {
     }
   };
 
-  const handleDeleteEmployee = async (employee: EmployeeProfile) => {
-    const ok = window.confirm(`Delete account for ${employee.fullName}?`);
-    if (!ok) return;
+  const handleDeleteEmployee = async () => {
+    if (!deletingEmployee) return;
 
     setCreateError("");
     try {
-      await api.delete(`/admin/employees/${employee.id}`);
+      await api.delete(`/admin/employees/${deletingEmployee.id}`);
       setCreateSuccess("Employee account deleted.");
+      setDeletingEmployee(null);
       loadEmployees(search.trim());
     } catch (err) {
       setCreateError(getApiErrorMessage(err, "Failed to delete employee."));
+      setDeletingEmployee(null);
     }
   };
 
@@ -210,6 +216,7 @@ export default function AdminEmployeesPage() {
         projects: form.projects.trim(),
         branch: form.branch.trim(),
         role: form.role,
+        status: form.status,
         password: form.password,
       };
 
@@ -226,6 +233,7 @@ export default function AdminEmployeesPage() {
         projects: "",
         branch: "",
         role: "EMPLOYEE",
+        status: "ACTIVE",
         password: "",
       });
       loadEmployees(search.trim());
@@ -241,22 +249,58 @@ export default function AdminEmployeesPage() {
     <div className="space-y-6">
       {createSuccess && (
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl border-2 border-emerald-300 bg-white px-8 py-7 text-center shadow-soft">
-            <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-600" />
-            <p className="mt-4 text-2xl font-bold tracking-wide text-emerald-800">SUCCESS</p>
-            <p className="mt-2 text-base text-navy-800">{createSuccess}</p>
+          <div className="w-full max-w-md rounded-2xl border-2 border-emerald-300 bg-white px-8 py-7 text-center shadow-soft dark:border-emerald-600 dark:bg-navy-800">
+            <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-600 dark:text-emerald-400" />
+            <p className="mt-4 text-2xl font-bold tracking-wide text-emerald-800 dark:text-emerald-300">SUCCESS</p>
+            <p className="mt-2 text-base text-navy-800 dark:text-navy-300">{createSuccess}</p>
           </div>
         </div>
       )}
+      {deletingEmployee && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Delete Employee</h2>
+              <button
+                type="button"
+                onClick={() => setDeletingEmployee(null)}
+                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-sm text-navy-800 dark:text-navy-300">
+              Are you sure you want to delete?
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeletingEmployee(null)}
+                className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteEmployee}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {editingEmployeeId && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
-          <div className="w-full max-w-3xl rounded-2xl border border-navy-200 bg-white p-5 shadow-soft">
+          <div className="w-full max-w-3xl rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-navy-950">Edit Account</h2>
+              <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Edit Account</h2>
               <button
                 type="button"
                 onClick={() => setEditingEmployeeId(null)}
-                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100"
+                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
               >
                 <X size={18} />
               </button>
@@ -267,7 +311,7 @@ export default function AdminEmployeesPage() {
               className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
             >
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Employee No *
                 </span>
                 <input
@@ -276,11 +320,11 @@ export default function AdminEmployeesPage() {
                     setEditForm((prev) => ({ ...prev, employeeNo: e.target.value }))
                   }
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Full Name *
                 </span>
                 <input
@@ -292,11 +336,11 @@ export default function AdminEmployeesPage() {
                     }))
                   }
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Email *
                 </span>
                 <input
@@ -306,11 +350,11 @@ export default function AdminEmployeesPage() {
                     setEditForm((prev) => ({ ...prev, email: e.target.value }))
                   }
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   CP Number *
                 </span>
                 <input
@@ -319,11 +363,11 @@ export default function AdminEmployeesPage() {
                     setEditForm((prev) => ({ ...prev, cpNumber: e.target.value }))
                   }
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Position *
                 </span>
                 <input
@@ -332,11 +376,11 @@ export default function AdminEmployeesPage() {
                     setEditForm((prev) => ({ ...prev, position: e.target.value }))
                   }
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Project
                 </span>
                 <select
@@ -344,7 +388,7 @@ export default function AdminEmployeesPage() {
                   onChange={(e) =>
                     setEditForm((prev) => ({ ...prev, projects: e.target.value }))
                   }
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 >
                   <option value="">Select project</option>
                   {projects.map((project) => (
@@ -355,7 +399,7 @@ export default function AdminEmployeesPage() {
                 </select>
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Branch
                 </span>
                 <select
@@ -363,7 +407,7 @@ export default function AdminEmployeesPage() {
                   onChange={(e) =>
                     setEditForm((prev) => ({ ...prev, branch: e.target.value }))
                   }
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 >
                   <option value="">Select branch / designation</option>
                   {designations.map((d) => (
@@ -374,7 +418,7 @@ export default function AdminEmployeesPage() {
                 </select>
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Role *
                 </span>
                 <select
@@ -386,14 +430,14 @@ export default function AdminEmployeesPage() {
                     }))
                   }
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 >
                   <option value="EMPLOYEE">EMPLOYEE</option>
                   <option value="ADMIN">ADMIN</option>
                 </select>
               </label>
               <label className="block md:col-span-2 xl:col-span-2">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   New Password
                 </span>
                 <input
@@ -405,7 +449,7 @@ export default function AdminEmployeesPage() {
                   minLength={8}
                   title="Password must be at least 8 characters"
                   placeholder="Leave blank to keep current password"
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
                 />
               </label>
 
@@ -413,14 +457,14 @@ export default function AdminEmployeesPage() {
                 <button
                   type="button"
                   onClick={() => setEditingEmployeeId(null)}
-                  className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50"
+                  className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={editing}
-                  className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
                 >
                   {editing ? "Saving..." : "Save Changes"}
                 </button>
@@ -432,13 +476,13 @@ export default function AdminEmployeesPage() {
 
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
-          <div className="w-full max-w-3xl rounded-2xl border border-navy-200 bg-white p-5 shadow-soft">
+          <div className="w-full max-w-3xl rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-navy-950">Add Employee Account</h2>
+              <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Add Employee Account</h2>
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(false)}
-                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100"
+                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
               >
                 <X size={18} />
               </button>
@@ -449,7 +493,7 @@ export default function AdminEmployeesPage() {
               className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
             >
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Employee No *
                 </span>
                 <input
@@ -459,11 +503,11 @@ export default function AdminEmployeesPage() {
                   }
                   placeholder="Employee No"
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Full Name *
                 </span>
                 <input
@@ -476,11 +520,11 @@ export default function AdminEmployeesPage() {
                   }
                   placeholder="Full name"
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Email *
                 </span>
                 <input
@@ -491,11 +535,11 @@ export default function AdminEmployeesPage() {
                   }
                   placeholder="Email"
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   CP Number *
                 </span>
                 <input
@@ -505,11 +549,11 @@ export default function AdminEmployeesPage() {
                   }
                   placeholder="CP Number"
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Position *
                 </span>
                 <input
@@ -519,11 +563,11 @@ export default function AdminEmployeesPage() {
                   }
                   placeholder="Position"
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Project
                 </span>
                 <select
@@ -531,7 +575,7 @@ export default function AdminEmployeesPage() {
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, projects: e.target.value }))
                   }
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 >
                   <option value="">Select project</option>
                   {projects.map((project) => (
@@ -542,7 +586,7 @@ export default function AdminEmployeesPage() {
                 </select>
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Branch
                 </span>
                 <select
@@ -550,7 +594,7 @@ export default function AdminEmployeesPage() {
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, branch: e.target.value }))
                   }
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 >
                   <option value="">Select branch / designation</option>
                   {designations.map((d) => (
@@ -561,7 +605,7 @@ export default function AdminEmployeesPage() {
                 </select>
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Role *
                 </span>
                 <select
@@ -573,14 +617,14 @@ export default function AdminEmployeesPage() {
                     }))
                   }
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 >
                   <option value="EMPLOYEE">EMPLOYEE</option>
                   <option value="ADMIN">ADMIN</option>
                 </select>
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Password *
                 </span>
                 <input
@@ -593,7 +637,7 @@ export default function AdminEmployeesPage() {
                   required
                   minLength={8}
                   title="Password must be at least 8 characters"
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
                 />
               </label>
 
@@ -601,14 +645,14 @@ export default function AdminEmployeesPage() {
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50"
+                  className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
                 >
                   {creating ? "Adding..." : "ADD EMPLOYEE ACCOUNT"}
                 </button>
@@ -616,7 +660,7 @@ export default function AdminEmployeesPage() {
             </form>
 
             {createError && (
-              <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
                 {createError}
               </p>
             )}
@@ -631,8 +675,9 @@ export default function AdminEmployeesPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") loadEmployees(search.trim()); }}
               placeholder="Search by name, number, email, CP, position, role"
-              className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 md:w-80"
+              className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 md:w-80 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
             />
 
           </div>
@@ -643,26 +688,26 @@ export default function AdminEmployeesPage() {
               loadOptions();
               setIsCreateModalOpen(true);
             }}
-            className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800"
+            className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 dark:bg-navy-600 dark:hover:bg-navy-500"
           >
             ADD EMPLOYEE ACCOUNT
           </button>
         </div>
 
         {error && (
-          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
             {error}
           </p>
         )}
 
         {isLoading ? (
-          <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700">
+          <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
             Loading employees...
           </div>
         ) : (
-          <div className="w-full overflow-x-auto rounded-xl border border-navy-200">
-            <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white text-sm">
-              <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800">
+          <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
+            <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
+              <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
                 <tr>
                   <th className="px-3 py-3">Employee No</th>
                   <th className="px-3 py-3">Full Name</th>
@@ -672,24 +717,25 @@ export default function AdminEmployeesPage() {
                   <th className="px-3 py-3">Projects</th>
                   <th className="px-3 py-3">Branch</th>
                   <th className="px-3 py-3">Role</th>
+                  <th className="px-3 py-3">Status</th>
                   <th className="px-3 py-3">Created</th>
                   <th className="px-3 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-navy-100">
+              <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
                 {employees.map((employee) => (
                   <tr key={employee.id}>
-                    <td className="px-3 py-3 font-medium text-navy-900">
+                    <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">
                       {employee.employeeNo}
                     </td>
-                    <td className="px-3 py-3 text-navy-900">{employee.fullName}</td>
-                    <td className="px-3 py-3 text-navy-800">{employee.email}</td>
-                    <td className="px-3 py-3 text-navy-800">{employee.cpNumber || "-"}</td>
-                    <td className="px-3 py-3 text-navy-800">{employee.position || "-"}</td>
-                    <td className="px-3 py-3 text-navy-800">{employee.projects || "-"}</td>
-                    <td className="px-3 py-3 text-navy-800">{employee.branch || "-"}</td>
-                    <td className="px-3 py-3 text-navy-800">{employee.role}</td>
-                    <td className="px-3 py-3 text-navy-800">
+                    <td className="px-3 py-3 text-navy-900 dark:text-navy-100">{employee.fullName}</td>
+                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.email}</td>
+                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.cpNumber || "-"}</td>
+                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.position || "-"}</td>
+                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.projects || "-"}</td>
+                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.branch || "-"}</td>
+                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.role}</td>
+                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
                       {employee.createdAt
                         ? new Date(employee.createdAt).toLocaleString()
                         : "-"}
@@ -699,15 +745,15 @@ export default function AdminEmployeesPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(employee)}
-                          className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50"
+                          className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
                           title="Edit"
                         >
                           <SquarePen size={16} />
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteEmployee(employee)}
-                          className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50"
+                          onClick={() => setDeletingEmployee(employee)}
+                          className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
                           title="Delete"
                         >
                           <Trash2 size={16} />

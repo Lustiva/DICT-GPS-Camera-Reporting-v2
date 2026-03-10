@@ -29,14 +29,16 @@ export default function EmployeeReportsPage() {
 
   if (isLoading) {
     return (
-      <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700">
-        Loading your reports...
+      <div className="flex items-center justify-center h-full bg-slate-50">
+        <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700">
+          Loading your reports...
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-4 pb-20 overflow-y-auto h-full bg-slate-50">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold text-navy-950">My Reports</h1>
         <Link
@@ -66,11 +68,11 @@ export default function EmployeeReportsPage() {
             >
               <img
                 src={getImageUrl(report.imageUrl)}
-                alt={report.eventType}
+                alt={report.projectName || 'Report'}
                 className="h-44 w-full object-cover"
               />
               <div className="space-y-2 p-3">
-                <p className="text-sm font-semibold text-navy-900">{report.eventType}</p>
+                <p className="text-sm font-semibold text-navy-900">{report.projectName || 'No Project'}</p>
                 <p className="text-xs text-navy-700">
                   {new Date(report.capturedAt).toLocaleString()}
                 </p>
@@ -78,9 +80,6 @@ export default function EmployeeReportsPage() {
                 <p className="text-xs text-navy-700">
                   {Number(report.lat).toFixed(6)}, {Number(report.lng).toFixed(6)}
                 </p>
-                {report.description && (
-                  <p className="line-clamp-3 text-xs text-navy-800">{report.description}</p>
-                )}
               </div>
             </article>
           ))}
