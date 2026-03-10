@@ -29,14 +29,16 @@ export default function EmployeeReportsPage() {
 
   if (isLoading) {
     return (
-      <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700">
-        Loading your reports...
+      <div className="flex items-center justify-center h-full bg-slate-50">
+        <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700">
+          Loading your reports...
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-4 pb-20 overflow-y-auto h-full bg-slate-50">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold text-navy-950">My Reports</h1>
         <Link

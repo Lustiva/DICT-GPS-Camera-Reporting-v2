@@ -13,6 +13,7 @@ interface CreateEmployeeForm {
   projects: string;
   branch: string;
   role: "ADMIN" | "EMPLOYEE";
+  status: "ACTIVE" | "INACTIVE";
   password: string;
 }
 
@@ -25,6 +26,7 @@ interface EditEmployeeForm {
   projects: string;
   branch: string;
   role: "ADMIN" | "EMPLOYEE";
+  status: "ACTIVE" | "INACTIVE";
   password: string;
 }
 
@@ -55,6 +57,7 @@ export default function AdminEmployeesPage() {
     projects: "",
     branch: "",
     role: "EMPLOYEE",
+    status: "ACTIVE",
     password: "",
   });
   const [editForm, setEditForm] = useState<EditEmployeeForm>({
@@ -66,6 +69,7 @@ export default function AdminEmployeesPage() {
     projects: "",
     branch: "",
     role: "EMPLOYEE",
+    status: "ACTIVE",
     password: "",
   });
 
@@ -138,6 +142,7 @@ export default function AdminEmployeesPage() {
       projects: employee.projects || "",
       branch: employee.branch || "",
       role: employee.role,
+      status: employee.status || "ACTIVE",
       password: "",
     });
   };
@@ -158,6 +163,7 @@ export default function AdminEmployeesPage() {
         projects: editForm.projects.trim(),
         branch: editForm.branch.trim(),
         role: editForm.role,
+        status: editForm.status,
       };
       if (editForm.password.trim()) {
         payload.password = editForm.password;
@@ -204,6 +210,7 @@ export default function AdminEmployeesPage() {
         projects: form.projects.trim(),
         branch: form.branch.trim(),
         role: form.role,
+        status: form.status,
         password: form.password,
       };
 
@@ -220,6 +227,7 @@ export default function AdminEmployeesPage() {
         projects: "",
         branch: "",
         role: "EMPLOYEE",
+        status: "ACTIVE",
         password: "",
       });
       loadEmployees(search.trim());
@@ -386,7 +394,26 @@ export default function AdminEmployeesPage() {
                   <option value="ADMIN">ADMIN</option>
                 </select>
               </label>
-              <label className="block md:col-span-2 xl:col-span-2">
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Status
+                </span>
+                <select
+                  value={editForm.status}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      status: e.target.value as "ACTIVE" | "INACTIVE",
+                    }))
+                  }
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                >
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="INACTIVE">INACTIVE</option>
+                </select>
+              </label>
+              <label className="block md:col-span-2 xl:col-span-1">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
                   New Password
                 </span>
@@ -575,6 +602,25 @@ export default function AdminEmployeesPage() {
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
+                  Status
+                </span>
+                <select
+                  value={form.status}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      status: e.target.value as "ACTIVE" | "INACTIVE",
+                    }))
+                  }
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+                >
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="INACTIVE">INACTIVE</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800">
                   Password *
                 </span>
                 <input
@@ -672,6 +718,7 @@ export default function AdminEmployeesPage() {
                   <th className="px-3 py-3">Projects</th>
                   <th className="px-3 py-3">Branch</th>
                   <th className="px-3 py-3">Role</th>
+                  <th className="px-3 py-3">Status</th>
                   <th className="px-3 py-3">Created</th>
                   <th className="px-3 py-3 text-right">Actions</th>
                 </tr>
@@ -689,6 +736,17 @@ export default function AdminEmployeesPage() {
                     <td className="px-3 py-3 text-navy-800">{employee.projects || "-"}</td>
                     <td className="px-3 py-3 text-navy-800">{employee.branch || "-"}</td>
                     <td className="px-3 py-3 text-navy-800">{employee.role}</td>
+                    <td className="px-3 py-3">
+                      <span
+                        className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          employee.status === "INACTIVE"
+                            ? "bg-red-100 text-red-700"
+                            : "bg-emerald-100 text-emerald-700"
+                        }`}
+                      >
+                        {employee.status || "ACTIVE"}
+                      </span>
+                    </td>
                     <td className="px-3 py-3 text-navy-800">
                       {employee.createdAt
                         ? new Date(employee.createdAt).toLocaleString()
