@@ -1,15 +1,11 @@
 import axios from "axios";
 import {
   CheckCircle2,
-  LocateFixed,
   MapPin,
-  RefreshCw,
   Repeat,
   RotateCcw,
   Settings2,
   UploadCloud,
-  Zap,
-  ZapOff,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, TileLayer } from "react-leaflet";
@@ -59,6 +55,7 @@ export default function EmployeeCameraPage() {
   const [address, setAddress] = useState("");
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
+  const [accuracy, setAccuracy] = useState<number | null>(null);
   const [eventType, setEventType] = useState(eventOptions[0]);
   const [customEventType, setCustomEventType] = useState("");
   const [description, setDescription] = useState("");
@@ -69,8 +66,7 @@ export default function EmployeeCameraPage() {
   const [capturedAt, setCapturedAt] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [uploadMessage, setUploadMessage] = useState("");
-  const [torchSupported, setTorchSupported] = useState(false);
-  const [torchEnabled, setTorchEnabled] = useState(false);
+
 
   const resolvedEventType = useMemo(() => {
     return eventType === "OTHER" ? customEventType.trim() : eventType;
@@ -92,7 +88,7 @@ export default function EmployeeCameraPage() {
     };
   }, [cameraFacing, strictRearCamera]);
 
-  const fetchLocation = () => {
+  const fetchLocation = (_userInitiated: boolean = false) => {
     setGeoError("");
     setGeoLoading(true);
     setUploadMessage("");
@@ -108,8 +104,10 @@ export default function EmployeeCameraPage() {
         try {
           const nextLat = position.coords.latitude;
           const nextLng = position.coords.longitude;
+          const nextAccuracy = position.coords.accuracy;
           setLat(nextLat);
           setLng(nextLng);
+          setAccuracy(nextAccuracy);
           const resolvedAddress = await reverseGeocode(nextLat, nextLng);
           setAddress(resolvedAddress);
         } catch (error) {
@@ -138,50 +136,13 @@ export default function EmployeeCameraPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const inspectTorchSupport = () => {
-    const video = webcamRef.current?.video as HTMLVideoElement | undefined;
-    const stream = video?.srcObject as MediaStream | null;
-    const track = stream?.getVideoTracks()[0];
-
-    if (!track || typeof track.getCapabilities !== "function") {
-      setTorchSupported(false);
-      return;
-    }
-
-    const capabilities = track.getCapabilities() as MediaTrackCapabilities & {
-      torch?: boolean;
-    };
-    setTorchSupported(Boolean(capabilities.torch));
-  };
-
   const handleUserMedia = () => {
     setCameraError("");
-    inspectTorchSupport();
-  };
-
-  const handleToggleTorch = async () => {
-    const video = webcamRef.current?.video as HTMLVideoElement | undefined;
-    const stream = video?.srcObject as MediaStream | null;
-    const track = stream?.getVideoTracks()[0];
-
-    if (!track) {
-      return;
-    }
-
-    try {
-      await track.applyConstraints({
-        advanced: [{ torch: !torchEnabled } as MediaTrackConstraintSet],
-      });
-      setTorchEnabled((prev) => !prev);
-    } catch {
-      setCaptureError("Torch is not available for this camera.");
-    }
   };
 
   const handleSwitchCamera = () => {
     setCaptureError("");
     setCameraError("");
-    setTorchEnabled(false);
     setCameraFacing((prev) => {
       const next = prev === "environment" ? "user" : "environment";
       setStrictRearCamera(next === "environment");
@@ -220,15 +181,142 @@ export default function EmployeeCameraPage() {
       return;
     }
 
-    const loadStaticMapImage = (latitude: number, longitude: number) =>
-      new Promise<HTMLImageElement>((resolve, reject) => {
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.referrerPolicy = "no-referrer";
-        img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error("Failed to load static map image"));
-        img.src = `https://staticmap.openstreetmap.de/staticmap.php?center=${latitude},${longitude}&zoom=15&size=300x300&maptype=mapnik&markers=${latitude},${longitude},red-pushpin`;
+    const loadStaticMapImage = async (latitude: number, longitude: number, accuracy?: number): Promise<HTMLImageElement> => {
+      // Get tile coordinates for the center point at zoom 15
+      const zoom = 15;
+      const tileX = Math.floor(((longitude + 180) / 360) * Math.pow(2, zoom));
+      const tileY = Math.floor(
+        ((1 - Math.log(Math.tan((latitude * Math.PI) / 180) + 1 / Math.cos((latitude * Math.PI) / 180)) / Math.PI) / 2) * Math.pow(2, zoom)
+      );
+
+      // Load 3x3 grid of tiles around center
+      const tileSize = 256;
+      const gridSize = 3;
+      const mapCanvas = document.createElement("canvas");
+      mapCanvas.width = tileSize * gridSize;
+      mapCanvas.height = tileSize * gridSize;
+      const ctx = mapCanvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas not supported");
+
+      const loadImage = (src: string): Promise<HTMLImageElement> =>
+        new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error("Tile load failed"));
+          img.src = src;
+        });
+
+      // Load all tiles
+      const loadPromises: Promise<void>[] = [];
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const tileUrl = `https://tile.openstreetmap.org/${zoom}/${tileX + dx}/${tileY + dy}.png`;
+          loadPromises.push(
+            loadImage(tileUrl)
+              .then((tileImg) => {
+                ctx.drawImage(
+                  tileImg,
+                  (dx + 1) * tileSize,
+                  (dy + 1) * tileSize,
+                  tileSize,
+                  tileSize
+                );
+              })
+              .catch(() => {
+                // Skip failed tiles
+              })
+          );
+        }
+      }
+
+      await Promise.all(loadPromises);
+
+      const centerX = tileSize * 1.5;
+      const centerY = tileSize * 1.5;
+
+      // Draw GPS accuracy circle (blue semi-transparent ring) - represents live location accuracy
+      if (accuracy && accuracy > 0 && accuracy < 500) {
+        // Convert meters to pixels (approximate at zoom 15)
+        const metersPerPixel = 156543.03392 * Math.cos(latitude * Math.PI / 180) / Math.pow(2, zoom);
+        const radiusPixels = Math.max(15, Math.min(60, accuracy / metersPerPixel));
+        
+        // Outer glow for accuracy
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radiusPixels + 8, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(59, 130, 246, 0.15)";
+        ctx.fill();
+        
+        // Accuracy circle
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radiusPixels, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(59, 130, 246, 0.6)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = "rgba(59, 130, 246, 0.1)";
+        ctx.fill();
+      }
+
+      // Draw pulsing "LIVE" indicator
+      ctx.fillStyle = "#10b981";
+      ctx.beginPath();
+      ctx.arc(centerX - 35, centerY - 35, 10, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Pulsing effect
+      ctx.beginPath();
+      ctx.arc(centerX - 35, centerY - 35, 16, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.5)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Draw main location marker (pin shape) - RED PIN
+      const markerSize = 22;
+      // Pin body (red)
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY - markerSize);
+      ctx.lineTo(centerX + markerSize * 0.7, centerY + markerSize * 0.3);
+      ctx.lineTo(centerX - markerSize * 0.7, centerY + markerSize * 0.3);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Pin white border
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      
+      // Pin center dot (white)
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(centerX, centerY - markerSize * 0.3, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Add "LIVE" text label
+      ctx.font = "bold 14px Arial, sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+      ctx.shadowBlur = 4;
+      ctx.fillText("LIVE", centerX - 17, centerY - 55);
+      ctx.shadowBlur = 0;
+
+      // Add accuracy text if available
+      if (accuracy && accuracy > 0) {
+        const accuracyText = accuracy < 1000 
+          ? `±${Math.round(accuracy)}m` 
+          : `±${(accuracy / 1000).toFixed(1)}km`;
+        ctx.font = "11px Arial, sans-serif";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.fillText(accuracyText, centerX + 25, centerY + 8);
+      }
+
+      // Return as image - wait for it to fully load before returning
+      return new Promise<HTMLImageElement>((resolve) => {
+        const resultImg = new Image();
+        resultImg.onload = () => resolve(resultImg);
+        resultImg.src = mapCanvas.toDataURL("image/png");
       });
+    };
 
     const formatMainLocation = (fullAddress: string) => {
       const parts = fullAddress
@@ -335,7 +423,7 @@ export default function EmployeeCameraPage() {
     ctx.fillRect(0, overlayY, canvas.width, overlayHeight);
 
     try {
-      const mapImage = await loadStaticMapImage(lat, lng);
+      const mapImage = await loadStaticMapImage(lat, lng, accuracy ?? undefined);
       ctx.drawImage(mapImage, mapX, mapY, mapSize, mapSize);
     } catch {
       ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
@@ -504,121 +592,69 @@ export default function EmployeeCameraPage() {
     }
   };
 
-  const locationSummary = geoLoading
-    ? "Locating..."
-    : lat !== null && lng !== null
-      ? `${lat.toFixed(6)}, ${lng.toFixed(6)}`
-      : "GPS not ready";
   const showMiniMap = !capturePreview && lat !== null && lng !== null;
 
+  // Calculate display address for overlay
+  const displayAddress = address || (geoLoading ? "Resolving address..." : lat !== null ? `${lat.toFixed(6)}, ${lng?.toFixed(6)}` : "GPS not ready");
+
   return (
-    <div className="-mx-4 space-y-4 sm:mx-0">
-      <section className="overflow-hidden rounded-none border-y border-navy-300 bg-black shadow-soft sm:rounded-2xl sm:border">
-        <div className="relative h-[74vh] min-h-[520px] w-full max-h-[900px] sm:h-[680px]">
-          {!capturePreview ? (
-            <Webcam
-              ref={webcamRef}
-              audio={false}
-              mirrored={cameraFacing === "user"}
-              screenshotFormat="image/jpeg"
-              className="h-full w-full object-cover"
-              videoConstraints={videoConstraints}
-              onUserMedia={handleUserMedia}
-              onUserMediaError={() => {
-                if (cameraFacing === "environment" && strictRearCamera) {
-                  setStrictRearCamera(false);
-                  return;
-                }
-                setCameraError(
-                  "Unable to access camera. Check browser permission settings."
-                );
-              }}
-            />
-          ) : (
-            <img
-              src={capturePreview}
-              alt="Stamped capture preview"
-              className="h-full w-full object-cover"
-            />
-          )}
+    <div className="flex flex-col h-full min-h-0 overflow-hidden bg-slate-50">
+      {/* STATE 1: LIVE CAMERA or STATE 2: CAPTURED PREVIEW */}
+      <div className="flex-1 relative w-full h-full min-h-0 bg-black flex items-center justify-center">
+        {!capturePreview ? (
+          /* LIVE CAMERA */
+          <Webcam
+            ref={webcamRef}
+            audio={false}
+            mirrored={cameraFacing === "user"}
+            screenshotFormat="image/jpeg"
+            className="w-full h-full object-cover md:object-contain md:max-h-full"
+            videoConstraints={videoConstraints}
+            onUserMedia={handleUserMedia}
+            onUserMediaError={() => {
+              if (cameraFacing === "environment" && strictRearCamera) {
+                setStrictRearCamera(false);
+                return;
+              }
+              setCameraError(
+                "Unable to access camera. Check browser permission settings."
+              );
+            }}
+          />
+        ) : (
+          /* CAPTURED PREVIEW - TOP SECTION (The Photo) */
+          <img
+            src={capturePreview}
+            alt="Stamped capture preview"
+            className="max-h-full w-auto object-contain"
+          />
+        )}
 
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/80 via-black/35 to-transparent" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+        {/* Top gradient overlay - covers entire camera area */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/80 via-black/35 to-transparent" />
+        {/* Bottom gradient overlay - covers entire camera area */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
 
-          <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 text-white">
-            <div
-              className={`max-w-[72%] rounded-full bg-black/50 px-3 py-1 text-[11px] font-medium ${
-                showMiniMap ? "ml-44 sm:ml-52" : ""
-              }`}
-            >
-              <div className="flex items-center gap-1.5">
-                <LocateFixed size={12} />
-                {locationSummary}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={fetchLocation}
-                className="rounded-full border border-white/40 bg-black/45 p-2 text-white"
-                title="Refresh GPS"
-              >
-                <RefreshCw size={14} />
-              </button>
-              {torchSupported && !capturePreview && (
-                <button
-                  type="button"
-                  onClick={handleToggleTorch}
-                  className="rounded-full border border-white/40 bg-black/45 p-2 text-white"
-                  title="Torch"
-                >
-                  {torchEnabled ? <ZapOff size={14} /> : <Zap size={14} />}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowDetails((prev) => !prev)}
-                className="rounded-full border border-white/40 bg-black/45 p-2 text-white"
-                title="Details"
-              >
-                <Settings2 size={14} />
-              </button>
-            </div>
-          </div>
-
-          <div
-            className={`absolute inset-x-0 top-12 px-3 ${
-              showMiniMap ? "pl-44 sm:pl-52" : ""
-            }`}
-          >
-            <p className="rounded-lg bg-black/45 px-3 py-1.5 text-[11px] text-white/90">
-              {address || "Resolving address..."}
-            </p>
-            {(geoError || cameraError) && (
-              <p className="mt-2 rounded-lg bg-red-600/85 px-3 py-1.5 text-[11px] text-white">
-                {geoError || cameraError}
-              </p>
-            )}
-          </div>
-
-          {showMiniMap && (
-            <div className="absolute left-3 top-3 z-10 w-40 overflow-hidden rounded-xl border border-white/40 bg-white/20 opacity-80 shadow-lg backdrop-blur-[2px] sm:w-48">
-              <div className="flex items-center gap-1.5 bg-black/45 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
-                <MapPin size={11} />
+        {/* Top Left Container - Map and Address together */}
+        {showMiniMap && lat !== null && lng !== null && (
+          <div className="absolute top-4 left-4 z-10 flex items-start gap-2">
+            {/* Live Mini Map - Left side */}
+            <div className="w-32 h-24 rounded-lg overflow-hidden border border-white/30 shadow-lg bg-black/50">
+              <div className="flex items-center gap-1 bg-black/45 px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.1em] text-white">
+                <MapPin size={9} />
                 Live Map
               </div>
-              <div className="h-24 sm:h-28">
+              <div className="h-20 sm:h-24">
                 <MapContainer
                   key={`${lat}-${lng}`}
                   center={[lat, lng]}
                   zoom={16}
-                  scrollWheelZoom
-                  doubleClickZoom
-                  keyboard
-                  dragging
-                  touchZoom
-                  zoomControl
+                  scrollWheelZoom={false}
+                  doubleClickZoom={false}
+                  keyboard={false}
+                  dragging={false}
+                  touchZoom={false}
+                  zoomControl={false}
                   attributionControl={false}
                   className="h-full w-full"
                 >
@@ -627,80 +663,200 @@ export default function EmployeeCameraPage() {
                 </MapContainer>
               </div>
             </div>
+
+            {/* Address Display - Right of map (lat, long, time, date, address) */}
+            <div className="bg-black/70 text-white px-3 py-2 rounded-lg text-[10px] backdrop-blur-sm shadow-lg max-w-[50%]">
+              {/* Latitude & Longitude */}
+              <p className="font-mono text-[9px] text-blue-300">
+                Lat {lat?.toFixed(6)}° Long {lng?.toFixed(6)}°
+              </p>
+              {/* Time & Date */}
+              <p className="text-[9px] text-gray-300 mt-0.5">
+                {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} - {new Date().toLocaleDateString('en-GB')}
+              </p>
+              {/* Full Address */}
+              <p className="truncate font-medium text-white text-xs mt-1">
+                {displayAddress}
+              </p>
+              {(geoError || cameraError) && (
+                <p className="mt-1 rounded bg-red-600/85 px-2 py-1 text-[9px] text-white">
+                  {geoError || cameraError}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Bottom Controls - Shows different UI for Live vs Captured */}
+        <div className="absolute inset-x-0 bottom-0 px-4 pb-4 pt-16 z-10">
+          {!capturePreview ? (
+            /* LIVE CAMERA CONTROLS */
+            <div className="space-y-3">
+              <div className="text-center text-white">
+                <p className="text-xs uppercase tracking-[0.14em] text-white/80">
+                  {resolvedEventType || "Set event type in details"}
+                </p>
+                <p className="text-xs text-white/70 mt-1">
+                  {user?.fullName} ({user?.employeeNo})
+                </p>
+              </div>
+
+              <div className="flex items-center justify-center gap-8">
+                <button
+                  type="button"
+                  onClick={handleSwitchCamera}
+                  className="rounded-full border border-white/40 bg-black/50 p-3 text-white hover:bg-black/60"
+                  title="Switch camera"
+                >
+                  <Repeat size={20} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCapture}
+                  className="h-20 w-20 rounded-full border-4 border-white bg-white/20 p-1 shadow-lg"
+                  title="Capture photo"
+                >
+                  <span className="block h-full w-full rounded-full bg-white" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowDetails(true)}
+                  className="rounded-full border border-white/40 bg-black/50 p-3 text-white hover:bg-black/60"
+                  title="Capture details"
+                >
+                  <Settings2 size={20} />
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* CAPTURED PREVIEW CONTROLS - Already showing the photo above */
+            null
           )}
+        </div>
+      </div>
 
-          <div className="absolute inset-x-0 bottom-0 px-4 pb-5 pt-20">
-            {!capturePreview ? (
-              <>
-                <div className="mb-3 text-center text-white">
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-white/80">
-                    {resolvedEventType || "Set event type in details"}
+      {/* STATE 2: CAPTURED PREVIEW - FULL ORIENTATION-AWARE LAYOUT */}
+      {capturePreview && (
+        /* Main Preview Wrapper - stacks vertical by default, side-by-side in landscape/md */
+        <div className="w-full h-full bg-black overflow-hidden flex flex-col landscape:flex-row md:flex-row">
+          {/* Image Container (Top / Left) */}
+          <div className="flex-1 min-h-0 min-w-0 flex items-center justify-center bg-gray-900 relative">
+            <img
+              src={capturePreview}
+              alt="Stamped capture preview"
+              className="max-w-full max-h-full object-contain"
+            />
+            
+            {/* Watermark Stamp Overlay - positioned at bottom of image */}
+            <div className="absolute bottom-2 left-2 right-2 flex items-stretch gap-2 z-20">
+              {/* Left Side - Map Inset */}
+              <div className="w-24 h-24 shrink-0 overflow-hidden rounded-sm border-[1px] border-white/40 shadow-md bg-black">
+                {lat !== null && lng !== null && (
+                  <div className="relative w-full h-full">
+                    <img
+                      src={`https://tile.openstreetmap.org/15/${Math.floor(((lng + 180) / 360) * Math.pow(2, 15))}/${Math.floor(((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * Math.pow(2, 15))}.png`}
+                      alt="Map preview"
+                      className="w-full h-full object-cover"
+                      crossOrigin="anonymous"
+                    />
+                    {/* Red Location Pin */}
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                      <div className="relative">
+                        {/* Pin body */}
+                        <div className="w-4 h-4 rounded-full bg-red-500 border-2 border-white shadow-md" />
+                        {/* Pin center dot */}
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-white" />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              {/* Right Side - Data Block */}
+              <div className="flex-1 bg-black/60 text-white p-2 rounded-sm backdrop-blur-sm flex flex-col justify-center shadow-md">
+                <div className="whitespace-normal break-words">
+                  {/* Main Title - City/Region */}
+                  <p className="text-base md:text-lg font-medium leading-tight mb-1">
+                    {address ? address.split(',').slice(0, 2).join(', ').trim() : 'Unknown Location'}
                   </p>
-                  <p className="text-xs text-white/80">
-                    {user?.fullName} ({user?.employeeNo})
+                  {/* Full Address */}
+                  <p className="text-[10px] md:text-xs text-gray-200 leading-tight">
+                    {address || 'No address available'}
                   </p>
-                </div>
-
-                <div className="flex items-center justify-center gap-8">
-                  <button
-                    type="button"
-                    onClick={handleSwitchCamera}
-                    className="rounded-full border border-white/40 bg-black/50 p-3 text-white"
-                    title="Switch camera"
-                  >
-                    <Repeat size={18} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleCapture}
-                    className="h-20 w-20 rounded-full border-4 border-white bg-white/20 p-1"
-                    title="Capture photo"
-                  >
-                    <span className="block h-full w-full rounded-full bg-white" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowDetails((prev) => !prev)}
-                    className="rounded-full border border-white/40 bg-black/50 p-3 text-white"
-                    title="Capture details"
-                  >
-                    <Settings2 size={18} />
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="space-y-3">
-                <div className="flex items-center justify-center gap-2 text-sm text-white">
-                  <CheckCircle2 size={16} className="text-emerald-300" />
-                  Stamped photo ready
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={handleRetake}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/35 bg-black/45 px-4 py-2.5 text-sm font-semibold text-white"
-                  >
-                    <RotateCcw size={15} />
-                    Retake
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleUpload}
-                    disabled={isUploading}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-navy-900 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <UploadCloud size={15} />
-                    {isUploading ? "Uploading..." : "Upload"}
-                  </button>
+                  {/* Coordinates */}
+                  <p className="text-[10px] md:text-xs text-gray-200 leading-tight mt-1">
+                    Lat {lat?.toFixed(6)}° Long {lng?.toFixed(6)}°
+                  </p>
+                  {/* Timestamp */}
+                  <p className="text-[10px] md:text-xs text-gray-200 leading-tight">
+                    {capturedAt ? new Date(capturedAt).toLocaleString() : ''}
+                  </p>
                 </div>
               </div>
-            )}
+            </div>
+          </div>
+
+          {/* Side/Bottom Panel (Stamp + Controls) - bottom in portrait, right in landscape */}
+          <div className="shrink-0 flex flex-col bg-gray-900 w-full landscape:w-80 md:w-96 border-t landscape:border-t-0 landscape:border-l border-gray-700 overflow-y-auto max-h-full">
+            {/* Top part (Data) */}
+            <div className="p-4 text-sm text-white">
+              <div className="flex items-center gap-2 mb-3">
+                <CheckCircle2 size={16} className="text-emerald-400" />
+                <span className="font-medium text-emerald-300">Stamped photo ready</span>
+              </div>
+              <div className="space-y-2 text-white/90">
+                <div>
+                  <p className="text-xs text-white/50 uppercase tracking-wider">Event</p>
+                  <p className="font-medium">{resolvedEventType}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-white/50 uppercase tracking-wider">Location</p>
+                  <p className="text-xs">{address || `${lat?.toFixed(6)}, ${lng?.toFixed(6)}`}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <p className="text-xs text-white/50 uppercase tracking-wider">Latitude</p>
+                    <p className="text-xs font-mono">{lat?.toFixed(6)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-white/50 uppercase tracking-wider">Longitude</p>
+                    <p className="text-xs font-mono">{lng?.toFixed(6)}</p>
+                  </div>
+                </div>
+                {capturedAt && (
+                  <div>
+                    <p className="text-xs text-white/50 uppercase tracking-wider">Captured</p>
+                    <p className="text-xs">{new Date(capturedAt).toLocaleString()}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Bottom part (Controls) */}
+            <div className="p-4 mt-auto flex flex-col gap-3 bg-black">
+              <button
+                type="button"
+                onClick={handleRetake}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-gray-800 px-4 py-3 text-sm font-semibold text-white hover:bg-gray-700"
+              >
+                <RotateCcw size={16} />
+                Retake
+              </button>
+              <button
+                type="button"
+                onClick={handleUpload}
+                disabled={isUploading}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <UploadCloud size={16} />
+                {isUploading ? "Uploading..." : "Upload"}
+              </button>
+            </div>
           </div>
         </div>
-      </section>
+      )}
 
       {showDetails && (
         <section className="space-y-4 rounded-2xl border border-navy-200 bg-white p-4 shadow-soft">
