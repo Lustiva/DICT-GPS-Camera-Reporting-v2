@@ -1,5 +1,7 @@
 export type Role = "ADMIN" | "EMPLOYEE";
 
+export type UserStatus = "ACTIVE" | "INACTIVE";
+
 export interface UserProfile {
   id: string;
   role: Role;
@@ -8,6 +10,9 @@ export interface UserProfile {
   email: string;
   cpNumber?: string;
   position?: string;
+  projects?: string;
+  branch?: string;
+  status?: UserStatus;
 }
 
 export interface EmployeeProfile {
@@ -20,6 +25,7 @@ export interface EmployeeProfile {
   position?: string;
   projects?: string;
   branch?: string;
+  status?: UserStatus;
   createdAt?: string;
 }
 

@@ -48,6 +48,13 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    status: {
+      type: String,
+      enum: ["ACTIVE", "INACTIVE"],
+      default: "ACTIVE",
+      required: true,
+      index: true,
+    },
     passwordHash: {
       type: String,
       required: true,
