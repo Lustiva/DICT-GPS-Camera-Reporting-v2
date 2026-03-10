@@ -97,12 +97,12 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-navy-950">Report Dashboard</h1>
+        <h1 className="text-xl font-semibold text-navy-950 dark:text-white">Report Dashboard</h1>
         <div className="relative" ref={notificationRef}>
           <button
             type="button"
             onClick={() => setNotificationOpen((o) => !o)}
-            className="relative rounded-lg border border-navy-200 bg-white p-2.5 text-navy-800 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-navy-300"
+            className="relative rounded-lg border border-navy-200 bg-white p-2.5 text-navy-800 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-navy-300 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
             aria-label="Notifications"
           >
             <Bell size={20} />
@@ -113,22 +113,22 @@ export default function AdminDashboardPage() {
             )}
           </button>
           {notificationOpen && (
-            <div className="absolute right-0 top-full z-50 mt-1 w-80 overflow-hidden rounded-xl border border-navy-200 bg-white shadow-lg">
-              <div className="border-b border-navy-100 bg-navy-50 px-3 py-2">
-                <h3 className="text-sm font-semibold text-navy-900">
+            <div className="absolute right-0 top-full z-50 mt-1 w-80 overflow-hidden rounded-xl border border-navy-200 bg-white shadow-lg dark:border-navy-700 dark:bg-navy-800">
+              <div className="border-b border-navy-100 bg-navy-50 px-3 py-2 dark:border-navy-700 dark:bg-navy-900">
+                <h3 className="text-sm font-semibold text-navy-900 dark:text-white">
                   New reports
                 </h3>
-                <p className="text-xs text-navy-600">
+                <p className="text-xs text-navy-600 dark:text-navy-400">
                   Employee and office (branch) for each report
                 </p>
               </div>
               <div className="max-h-72 overflow-y-auto">
                 {recentReports.length === 0 ? (
-                  <p className="px-3 py-4 text-center text-sm text-navy-600">
+                  <p className="px-3 py-4 text-center text-sm text-navy-600 dark:text-navy-400">
                     No recent reports
                   </p>
                 ) : (
-                  <ul className="divide-y divide-navy-100">
+                  <ul className="divide-y divide-navy-100 dark:divide-navy-700">
                     {recentReports.map((report) => {
                       const emp =
                         typeof report.employee === "string"
@@ -141,16 +141,16 @@ export default function AdminDashboardPage() {
                           <Link
                             to={`/admin/reports/${report.id}`}
                             onClick={() => setNotificationOpen(false)}
-                            className="block px-3 py-2.5 text-left text-sm hover:bg-navy-50"
+                            className="block px-3 py-2.5 text-left text-sm hover:bg-navy-50 dark:hover:bg-navy-700"
                           >
-                            <span className="font-medium text-navy-900">
+                            <span className="font-medium text-navy-900 dark:text-white">
                               {name}
                             </span>
-                            <span className="text-navy-600">
+                            <span className="text-navy-600 dark:text-navy-400">
                               {" "}
                               — Office: {branch}
                             </span>
-                            <span className="mt-0.5 block text-xs text-navy-500">
+                            <span className="mt-0.5 block text-xs text-navy-500 dark:text-navy-400">
                               {report.eventType} ·{" "}
                               {new Date(report.capturedAt).toLocaleString()}
                             </span>
@@ -166,13 +166,13 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      <div className="grid gap-3 rounded-xl border border-navy-200 bg-navy-50 p-3 md:grid-cols-4">
+      <div className="grid gap-3 rounded-xl border border-navy-200 bg-navy-50 p-3 md:grid-cols-4 dark:border-navy-700 dark:bg-navy-800">
         <select
           value={filters.eventType}
           onChange={(e) =>
             setFilters((prev) => ({ ...prev, eventType: e.target.value }))
           }
-          className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+          className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
         >
           <option value="">All Event Types</option>
           <option value="Road Damage">Road Damage</option>
@@ -188,7 +188,7 @@ export default function AdminDashboardPage() {
           onChange={(e) =>
             setFilters((prev) => ({ ...prev, date: e.target.value }))
           }
-          className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+          className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
         />
 
         <input
@@ -198,28 +198,28 @@ export default function AdminDashboardPage() {
           onChange={(e) =>
             setFilters((prev) => ({ ...prev, employee: e.target.value }))
           }
-          className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400"
+          className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
         />
       </div>
 
       {error && (
-        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
           {error}
         </p>
       )}
 
       {isLoading ? (
-        <div className="rounded-xl border border-navy-200 bg-white p-8 text-center text-sm text-navy-700">
+        <div className="rounded-xl border border-navy-200 bg-white p-8 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
           Loading reports...
         </div>
       ) : !reports.length ? (
-        <div className="rounded-xl border border-navy-200 bg-white p-8 text-center text-sm text-navy-700">
+        <div className="rounded-xl border border-navy-200 bg-white p-8 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
           No reports found for the current filters.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-navy-200">
-          <table className="min-w-full divide-y divide-navy-200 bg-white text-sm">
-            <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800">
+        <div className="overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
+          <table className="min-w-full divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
+            <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
               <tr>
                 <th className="px-3 py-3">Photo</th>
                 <th className="px-3 py-3">Event Type</th>
@@ -229,7 +229,7 @@ export default function AdminDashboardPage() {
                 <th className="px-3 py-3">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-navy-100">
+            <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
               {reports.map((report) => {
                 const employee =
                   typeof report.employee === "string"
@@ -245,19 +245,19 @@ export default function AdminDashboardPage() {
                         className="h-14 w-20 rounded-md object-cover"
                       />
                     </td>
-                    <td className="px-3 py-3 font-medium text-navy-900">{report.eventType}</td>
-                    <td className="px-3 py-3 text-navy-800">
+                    <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">{report.eventType}</td>
+                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
                       {new Date(report.capturedAt).toLocaleString()}
                     </td>
-                    <td className="max-w-xs px-3 py-3 text-navy-800">{report.address}</td>
-                    <td className="px-3 py-3 text-navy-800">
+                    <td className="max-w-xs px-3 py-3 text-navy-800 dark:text-navy-300">{report.address}</td>
+                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
                       Captured by: {employee?.fullName || "Unknown"} (
                       {employee?.employeeNo || "N/A"})
                     </td>
                     <td className="px-3 py-3">
                       <Link
                         to={`/admin/reports/${report.id}`}
-                        className="rounded-lg bg-navy-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-800"
+                        className="rounded-lg bg-navy-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-800 dark:bg-navy-600 dark:hover:bg-navy-500"
                       >
                         View
                       </Link>
