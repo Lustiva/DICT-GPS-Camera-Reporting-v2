@@ -706,7 +706,7 @@ export default function EmployeeCameraPage() {
         )}
 
         {/* Bottom Controls - Shows different UI for Live vs Captured */}
-        <div className="absolute inset-x-0 bottom-0 px-4 pb-4 pt-16 z-10">
+        <div className="absolute inset-x-0 bottom-12 md:bottom-14 px-4 pb-4 pt-16 z-10">
           {!capturePreview ? (
             /* LIVE CAMERA CONTROLS */
             <div className="space-y-3">
@@ -916,12 +916,6 @@ export default function EmployeeCameraPage() {
           {uploadMessage}
         </p>
       )}
-
-      <p className="mx-4 text-xs text-navy-700 dark:text-navy-400 sm:mx-0">
-        Camera behavior depends on the phone browser and permissions. This mode
-        uses native getUserMedia with rear-camera preference for a real-camera
-        style experience.
-      </p>
     </div>
   );
 }
