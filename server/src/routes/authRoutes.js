@@ -202,7 +202,33 @@ router.post(
       to: newEmail,
       subject: "Email Verification Code - DICT Reporting",
       text: `Your verification code is: ${code}\n\nThis code expires in 15 minutes.`,
-      html: `<p>Your verification code is: <strong>${code}</strong></p><p>This code expires in 15 minutes.</p>`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;">
+          <div style="background-color: #1e293b; padding: 20px; text-align: center;">
+            <h1 style="color: #ffffff; margin: 0; font-size: 24px;">DICT GPS Camera</h1>
+          </div>
+          <div style="padding: 30px; background-color: #ffffff;">
+            <h2 style="color: #334155; margin-top: 0;">Verify your new email address</h2>
+            <p style="color: #64748b; font-size: 16px; line-height: 1.5;">
+              You requested to change your email address. Please use the verification code below to complete the process.
+            </p>
+            <div style="background-color: #f1f5f9; border-radius: 6px; padding: 20px; text-align: center; margin: 25px 0;">
+              <span style="font-family: 'Courier New', monospace; font-size: 32px; font-weight: bold; letter-spacing: 4px; color: #0f172a;">${code}</span>
+            </div>
+            <p style="color: #64748b; font-size: 14px;">
+              This code will expire in <strong>15 minutes</strong>.
+            </p>
+            <p style="color: #64748b; font-size: 14px; margin-top: 20px;">
+              If you didn't request this change, you can safely ignore this email.
+            </p>
+          </div>
+          <div style="background-color: #f8fafc; padding: 15px; text-align: center; border-top: 1px solid #e0e0e0;">
+            <p style="color: #94a3b8; font-size: 12px; margin: 0;">
+              &copy; ${new Date().getFullYear()} DICT GPS Camera Reporting System
+            </p>
+          </div>
+        </div>
+      `,
     });
 
     return res.json({ message: "Verification code sent to your new email" });

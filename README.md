@@ -1,166 +1,89 @@
-# DICT GPS Camera Reporting
+# DICT GPS Camera Reporting System
 
-Full-stack monorepo for authenticated GPS camera reporting with role-based admin and employee views.
+A full-stack application for capturing and reporting GPS-tagged photos.
 
-## Stack
+## Tech Stack
+- **Frontend**: React (Vite) + Tailwind CSS
+- **Backend**: Node.js + Express
+- **Database**: MySQL (via XAMPP)
 
-- Frontend: React (Vite) + TypeScript + Tailwind CSS
-- Backend: Node.js + Express
-- Database: MongoDB + Mongoose
-- Storage: local disk uploads (`server/uploads`) served via Express static files
+## Prerequisites
+1. **Node.js** (v18 or higher)
+2. **XAMPP** (for MySQL & Apache)
+3. **Git**
 
-## Monorepo Structure
+---
 
-- `server` - Express API, auth, role protection, report uploads, seed script
-- `frontend` - React web app (mobile-first employee camera + desktop admin dashboard)
+## 🚀 Setup Guide (Step-by-Step)
 
-## Features Delivered
+### 1. Database Setup
+1. Start **Apache** and **MySQL** in XAMPP Control Panel.
+2. Open **phpMyAdmin** (usually http://localhost/phpmyadmin).
+3. Create a new database named **`gps_camera_db`**.
+   - Collation: `utf8mb4_unicode_ci`
+4. Select the new database.
+5. Go to the **Import** tab.
+6. Choose the file **`database.sql`** from the root of this project.
+7. Click **Go** to create the tables.
 
-- JWT authentication + bcrypt password hashing
-- Roles: `ADMIN`, `EMPLOYEE`
-- Admin can create/list employees
-- Employee login required before camera/report usage
-- GPS capture via `navigator.geolocation`
-- Reverse geocoding via OpenStreetMap Nominatim (free API)
-- Canvas-stamped image generation client-side
-- Employee report upload (`multipart/form-data`) with server-enforced employee identity from JWT
-- Admin report listing with filters:
-  - event type
-  - date range
-  - employee search (name/employeeNo/email)
-- Admin report detail includes:
-  - full stamped image
-  - employee profile fields
-  - coordinates + timestamp
-  - React Leaflet map centered to report coordinates
-- Logout button with icon in employee/admin UI
+### 2. Backend Setup
+1. Open a terminal in the `server` folder:
+   ```bash
+   cd server
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Configure environment variables:
+   - Copy `.env.example` to a new file named `.env`:
+     ```bash
+     cp .env.example .env
+     ```
+   - Open `.env` and update the values if needed (e.g., if you have a MySQL password).
+   - **Important**: For email features to work, add your Gmail App Password in `SMTP_PASS`.
 
-## Setup
+4. Seed the database (creates Admin & Employee accounts):
+   ```bash
+   npm run seed
+   ```
+5. Start the backend server:
+   ```bash
+   npm run dev
+   ```
+   - Server runs on: `http://localhost:4000`
 
-### 1) Backend
+### 3. Frontend Setup
+1. Open a new terminal in the `frontend` folder:
+   ```bash
+   cd frontend
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Start the React app:
+   ```bash
+   npm run dev
+   ```
+   - App runs on: `http://localhost:5173`
 
-```bash
-cd server
-cp .env.example .env
-npm install
-```
+---
 
-Edit `server/.env` as needed:
+## 🔑 Default Login Credentials
 
-- `MONGODB_URI` (default: `mongodb://127.0.0.1:27017/dict-gps-camera-reporting`)
-- `JWT_SECRET` (replace with strong value)
-- `FRONTEND_ORIGIN` (single allowed frontend origin)
-- `FRONTEND_ORIGINS` (comma-separated allowed origins)
-- `FRONTEND_ORIGIN_PATTERNS` (wildcard patterns, e.g. `https://*.ngrok-free.app`)
-- `ALLOW_TUNNEL_ORIGINS=true` to allow common tunnel hosts in dev
+**Admin Account:**
+- Email: `admin@dict.local`
+- Password: `Admin123!`
 
-Seed admin + sample employee:
+**Employee Account:**
+- Email: `employee@dict.local`
+- Password: `Employee123!`
 
-```bash
-node scripts/seedAdmin.js
-```
+---
 
-Run backend:
+## 🛠 Troubleshooting
 
-```bash
-npm run dev
-```
-
-API base URL: `http://localhost:4000`
-
-### 2) Frontend
-
-```bash
-cd frontend
-cp .env.example .env
-npm install
-npm run dev
-```
-
-Frontend URL: `http://localhost:5173`
-
-Logo asset:
-
-- The DICT logo is configured at `frontend/public/dict-logo.png`.
-- It is displayed in login, employee, and admin headers.
-
-## Sample Credentials
-
-Seed defaults (from `server/.env.example`):
-
-- Admin
-  - Email: `admin@dict.local`
-  - Password: `Admin123!`
-  - Employee No: `ADM-001`
-- Employee
-  - Email: `employee@dict.local`
-  - Password: `Employee123!`
-  - Employee No: `EMP-001`
-
-## Key Routes
-
-### Frontend
-
-- `/login`
-- `/employee/camera`
-- `/employee/my-reports`
-- `/admin/dashboard`
-- `/admin/reports/:id`
-- `/admin/employees`
-
-### Backend
-
-Auth:
-
-- `POST /auth/login`
-- `GET /auth/me`
-
-Employee:
-
-- `POST /reports` (EMPLOYEE only, multipart: `image` + metadata)
-- `GET /reports/mine` (EMPLOYEE only)
-
-Admin:
-
-- `POST /admin/employees`
-- `GET /admin/employees`
-- `GET /admin/reports`
-- `GET /admin/reports/:id`
-
-## Troubleshooting
-
-### Camera permission issues
-
-- In browser site settings, allow camera for the frontend origin (for local dev, `http://localhost:5173`).
-- If rear camera is not available, app falls back from strict `facingMode: { exact: "environment" }` to `ideal`.
-- On desktop with no camera, capture will fail until a camera device is available.
-
-### Geolocation issues (HTTP vs HTTPS)
-
-- `navigator.geolocation` works on:
-  - `http://localhost` (local development)
-  - HTTPS origins
-- It does not work on non-localhost plain HTTP domains.
-- If location is denied by the user/browser, reports cannot be captured because GPS is required.
-- For physical phone testing, use HTTPS tunnel URLs for frontend/backend and set:
-  - `frontend/.env` -> `VITE_API_BASE_URL=https://<your-backend-tunnel>`
-  - `server/.env` -> include your frontend tunnel in `FRONTEND_ORIGINS` (or matching wildcard in `FRONTEND_ORIGIN_PATTERNS`)
-
-### OpenStreetMap Nominatim limits
-
-- Reverse geocoding uses free OSM Nominatim endpoint.
-- If rate-limited or temporarily unavailable, app still keeps coordinates and uses coordinate fallback as address text.
-
-## Scripts
-
-Backend (`server`):
-
-- `npm run dev` - start API with nodemon
-- `npm start` - start API with node
-- `npm run seed` - run `scripts/seedAdmin.js`
-
-Frontend (`frontend`):
-
-- `npm run dev` - start Vite dev server
-- `npm run build` - type-check + production build
-- `npm run preview` - preview production build
+- **Database Connection Error**: Check `server/.env` and ensure `DB_USER` and `DB_PASSWORD` match your XAMPP MySQL settings (default is `root` with no password).
+- **Email Sending Failed**: Ensure you are using a **Gmail App Password** (not your login password) in `SMTP_PASS`.
+- **CORS Errors**: Ensure the frontend URL (`http://localhost:5173`) is listed in `FRONTEND_ORIGINS` in `server/.env`.
