@@ -38,7 +38,7 @@ async function reverseGeocode(lat: number, lng: number) {
 export default function EmployeeCameraPage() {
   const webcamRef = useRef<Webcam | null>(null);
   const { user } = useAuth();
-  const { autoCapture: isAutoCaptureEnabled } = useTheme();
+  const { autoSendReport: isAutoSendReportEnabled } = useTheme();
 
   const [cameraFacing, setCameraFacing] = useState<CameraFacing>("environment");
   const [strictRearCamera, setStrictRearCamera] = useState(true);
@@ -544,7 +544,7 @@ export default function EmployeeCameraPage() {
     }
 
     // Show auto-upload notification toast when upload starts
-    if (isAutoCaptureEnabled && !capturePreview) {
+    if (isAutoSendReportEnabled && !capturePreview) {
       setShowAutoUploadToast(true);
     }
 
@@ -585,10 +585,10 @@ export default function EmployeeCameraPage() {
 
   const showMiniMap = !capturePreview && lat !== null && lng !== null;
 
-  // AUTO CAPTURE: Automatically trigger upload when a photo is captured (if enabled)
+  // AUTO SEND REPORT: Automatically trigger upload when a photo is captured (if enabled)
   // Uses autoUploadAttempted to prevent infinite loops if upload fails
   useEffect(() => {
-    if (isAutoCaptureEnabled && capturedBlob && !isUploading && !autoUploadAttempted) {
+    if (isAutoSendReportEnabled && capturedBlob && !isUploading && !autoUploadAttempted) {
       setAutoUploadAttempted(true);
       handleUpload();
     }
@@ -644,7 +644,7 @@ export default function EmployeeCameraPage() {
         />
 
         {/* Auto-Upload Notification Toast */}
-        {showAutoUploadToast && isAutoCaptureEnabled && (
+        {showAutoUploadToast && isAutoSendReportEnabled && (
           <div className="absolute top-20 left-1/2 -translate-x-1/2 z-40 animate-in fade-in slide-in-from-top-2 duration-300">
             <div className="flex items-center gap-2 bg-black/80 backdrop-blur-sm text-white px-4 py-2 rounded-full shadow-lg border border-white/20">
               <Loader2 size={14} className="animate-spin text-blue-400" />
@@ -851,8 +851,8 @@ export default function EmployeeCameraPage() {
 
             {/* Bottom part (Controls) - Conditionally render based on Auto Capture setting */}
             <div className="p-4 mt-auto flex flex-col gap-3 bg-black">
-              {isAutoCaptureEnabled ? (
-                /* FLOW B: AUTO CAPTURE IS ON - Show loading spinner or error recovery */
+              {isAutoSendReportEnabled ? (
+                /* FLOW B: AUTO SEND REPORT IS ON - Show loading spinner or error recovery */
                 captureError ? (
                   /* Auto-capture failed - show error with retry option */
                   <div className="flex flex-col items-center justify-center gap-3 py-4">
@@ -880,7 +880,7 @@ export default function EmployeeCameraPage() {
                   </div>
                 )
               ) : (
-                /* FLOW A: AUTO CAPTURE IS OFF - Show manual Retake and Upload buttons */
+                /* FLOW A: AUTO SEND REPORT IS OFF - Show manual Retake and Upload buttons */
                 <>
                   <button
                     type="button"
