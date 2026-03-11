@@ -40,6 +40,7 @@ export interface Report {
   address: string;
   capturedAt: string;
   createdAt?: string;
+  viewedBy?: string[];
 }
 
 export interface Project {

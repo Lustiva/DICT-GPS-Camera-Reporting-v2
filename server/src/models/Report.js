@@ -41,6 +41,12 @@ const reportSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    viewedBy: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

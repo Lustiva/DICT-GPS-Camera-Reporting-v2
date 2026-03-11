@@ -215,11 +215,12 @@ router.get(
     query("from").optional().isISO8601().toDate(),
     query("to").optional().isISO8601().toDate(),
     query("limit").optional().isInt({ min: 1, max: 50 }),
+    query("unviewed").optional().isString(),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
     const filter = {};
-    const { eventType, employee, from, to, limit } = req.query;
+    const { eventType, employee, from, to, limit, unviewed } = req.query;
 
     if (eventType && eventType.trim()) {
       filter.eventType = eventType.trim();
@@ -233,6 +234,10 @@ router.get(
       if (to) {
         filter.capturedAt.$lte = new Date(to);
       }
+    }
+
+    if (unviewed === "true") {
+      filter.viewedBy = { $ne: req.user.id };
     }
 
     if (employee && employee.trim()) {
@@ -259,6 +264,25 @@ router.get(
 
     const reports = await query;
     res.json({ reports });
+  })
+);
+
+router.patch(
+  "/reports/:id/view",
+  [param("id").isMongoId().withMessage("Invalid report id")],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const report = await Report.findById(req.params.id);
+    if (!report) {
+      return res.status(404).json({ message: "Report not found" });
+    }
+
+    if (!report.viewedBy.some((uid) => uid.toString() === req.user.id)) {
+      report.viewedBy.push(req.user.id);
+      await report.save();
+    }
+
+    res.json({ message: "Report marked as viewed" });
   })
 );
 

@@ -1,9 +1,10 @@
 import axios from "axios";
 import { useRef, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell } from "lucide-react";
+import { Bell, X, Download, Printer } from "lucide-react";
+import * as XLSX from "xlsx";
 import { api, getImageUrl } from "../../lib/api";
-import type { EmployeeProfile, Report } from "../../types";
+import type { EmployeeProfile, Project, Report } from "../../types";
 
 interface ReportFilters {
   projectName: string;
@@ -21,6 +22,7 @@ function toUtcDateEnd(dateText: string) {
 
 export default function AdminDashboardPage() {
   const [reports, setReports] = useState<Report[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState<ReportFilters>({
@@ -35,11 +37,86 @@ export default function AdminDashboardPage() {
   const loadRecentReports = async () => {
     try {
       const response = await api.get<{ reports: Report[] }>("/admin/reports", {
-        params: { limit: "15" },
+        params: { limit: "15", unviewed: "true" },
       });
       setRecentReports(response.data.reports);
     } catch {
       // ignore notification load errors
+    }
+  };
+
+  const exportToExcel = () => {
+    const rows = reports.map((report) => {
+      const emp =
+        typeof report.employee === "string"
+          ? null
+          : (report.employee as EmployeeProfile);
+      return {
+        "Project": report.projectName || "No Project",
+        "Captured At": new Date(report.capturedAt).toLocaleString(),
+        "Address": report.address,
+        "Latitude": report.lat,
+        "Longitude": report.lng,
+        "Employee Name": emp?.fullName || "Unknown",
+        "Employee No": emp?.employeeNo || "N/A",
+        "Email": emp?.email || "N/A",
+        "Branch": emp?.branch || "N/A",
+      };
+    });
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const colWidths = [
+      { wch: 20 }, { wch: 22 }, { wch: 40 }, { wch: 12 },
+      { wch: 12 }, { wch: 22 }, { wch: 14 }, { wch: 26 }, { wch: 18 },
+    ];
+    ws["!cols"] = colWidths;
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Reports");
+    XLSX.writeFile(wb, `Reports_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  const printReports = () => {
+    const rows = reports.map((report) => {
+      const emp =
+        typeof report.employee === "string"
+          ? null
+          : (report.employee as EmployeeProfile);
+      return {
+        project: report.projectName || "No Project",
+        capturedAt: new Date(report.capturedAt).toLocaleString(),
+        address: report.address,
+        lat: report.lat,
+        lng: report.lng,
+        name: emp?.fullName || "Unknown",
+        empNo: emp?.employeeNo || "N/A",
+        email: emp?.email || "N/A",
+        branch: emp?.branch || "N/A",
+      };
+    });
+
+    const tableRows = rows
+      .map(
+        (r) =>
+          `<tr><td>${r.project}</td><td>${r.capturedAt}</td><td>${r.address}</td><td>${r.lat}</td><td>${r.lng}</td><td>${r.name}</td><td>${r.empNo}</td><td>${r.email}</td><td>${r.branch}</td></tr>`
+      )
+      .join("");
+
+    const html = `<!DOCTYPE html><html><head><title>Reports</title><style>body{font-family:Arial,sans-serif;padding:20px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}th{background:#1e3a5f;color:#fff}tr:nth-child(even){background:#f4f6f8}h1{font-size:18px;margin-bottom:12px}</style></head><body><h1>Reports — ${new Date().toLocaleDateString()}</h1><table><thead><tr><th>Project</th><th>Captured At</th><th>Address</th><th>Lat</th><th>Lng</th><th>Employee</th><th>Emp No</th><th>Email</th><th>Branch</th></tr></thead><tbody>${tableRows}</tbody></table><script>window.print();window.onafterprint=function(){window.close()};<\/script></body></html>`;
+
+    const w = window.open("", "_blank");
+    if (w) {
+      w.document.write(html);
+      w.document.close();
+    }
+  };
+
+  const markAsViewed = async (reportId: string) => {
+    try {
+      await api.patch(`/admin/reports/${reportId}/view`);
+      setRecentReports((prev) => prev.filter((r) => r.id !== reportId));
+    } catch {
+      // ignore
     }
   };
 
@@ -76,6 +153,15 @@ export default function AdminDashboardPage() {
   }, [filters.projectName, filters.employee, filters.date]);
 
   useEffect(() => {
+    const loadProjects = async () => {
+      try {
+        const res = await api.get<{ projects: Project[] }>("/admin/projects");
+        setProjects(res.data.projects);
+      } catch {
+        // ignore
+      }
+    };
+    loadProjects();
     loadRecentReports();
     const interval = setInterval(loadRecentReports, 30000);
     return () => clearInterval(interval);
@@ -97,7 +183,29 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-navy-950 dark:text-white">Report Dashboard</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-semibold text-navy-950 dark:text-white">Report Dashboard</h1>
+          {reports.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={exportToExcel}
+                className="ml-3 inline-flex items-center gap-1.5 rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+              >
+                <Download size={14} />
+                Excel
+              </button>
+              <button
+                type="button"
+                onClick={printReports}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+              >
+                <Printer size={14} />
+                Print
+              </button>
+            </>
+          )}
+        </div>
         <div className="relative" ref={notificationRef}>
           <button
             type="button"
@@ -137,11 +245,11 @@ export default function AdminDashboardPage() {
                       const branch = emp?.branch || "—";
                       const name = emp?.fullName || "Unknown";
                       return (
-                        <li key={report.id}>
+                        <li key={report.id} className="relative flex items-start">
                           <Link
                             to={`/admin/reports/${report.id}`}
                             onClick={() => setNotificationOpen(false)}
-                            className="block px-3 py-2.5 text-left text-sm hover:bg-navy-50 dark:hover:bg-navy-700"
+                            className="block flex-1 px-3 py-2.5 text-left text-sm hover:bg-navy-50 dark:hover:bg-navy-700"
                           >
                             <span className="font-medium text-navy-900 dark:text-white">
                               {name}
@@ -155,6 +263,17 @@ export default function AdminDashboardPage() {
                               {new Date(report.capturedAt).toLocaleString()}
                             </span>
                           </Link>
+                          <button
+                            type="button"
+                            title="Mark as viewed"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              markAsViewed(report.id);
+                            }}
+                            className="mr-2 mt-2.5 flex-shrink-0 rounded p-1 text-navy-400 hover:bg-navy-100 hover:text-navy-700 dark:text-navy-500 dark:hover:bg-navy-700 dark:hover:text-navy-200"
+                          >
+                            <X size={14} />
+                          </button>
                         </li>
                       );
                     })}
@@ -175,11 +294,9 @@ export default function AdminDashboardPage() {
           className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
         >
           <option value="">All Projects</option>
-          <option value="Road Damage">Road Damage</option>
-          <option value="Flood">Flood</option>
-          <option value="Telecom Outage">Telecom Outage</option>
-          <option value="Power Interruption">Power Interruption</option>
-          <option value="Public Safety Incident">Public Safety Incident</option>
+          {projects.map((p) => (
+            <option key={p.id} value={p.name}>{p.name}</option>
+          ))}
         </select>
 
         <input
