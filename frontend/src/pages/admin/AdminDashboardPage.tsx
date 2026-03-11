@@ -190,7 +190,7 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={exportToExcel}
-                className="ml-3 inline-flex items-center gap-1.5 rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                className="ml-3 inline-flex items-center gap-1.5 rounded-lg bg-yellow-400 px-3 py-1.5 text-xs font-medium text-white hover:bg-yellow-500 dark:bg-yellow-500 dark:hover:bg-yellow-600"
               >
                 <Download size={14} />
                 Excel
@@ -198,7 +198,7 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={printReports}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700"
               >
                 <Printer size={14} />
                 Print
@@ -210,12 +210,12 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setNotificationOpen((o) => !o)}
-            className="relative rounded-lg border border-navy-200 bg-white p-2.5 text-navy-800 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-navy-300 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+            className="relative rounded-lg bg-orange-400 p-2.5 text-white hover:bg-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-300 dark:bg-orange-500 dark:hover:bg-orange-600"
             aria-label="Notifications"
           >
             <Bell size={20} />
             {recentReports.length > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-orange-500">
                 {recentReports.length > 15 ? "15+" : recentReports.length}
               </span>
             )}
