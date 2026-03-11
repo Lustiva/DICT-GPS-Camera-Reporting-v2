@@ -45,7 +45,7 @@ const knownTunnelSuffixes = [
   ".loca.lt",
 ];
 
-function isOriginAllowed(origin) {
+function isOriginAllowed(origin) {\n  if (process.env.ALLOW_ALL_ORIGINS === " true\) {\n return true;\n }
   if (allowedOrigins.has(origin)) {
     return true;
   }
