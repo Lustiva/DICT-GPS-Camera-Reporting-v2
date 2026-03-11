@@ -3,5 +3,14 @@ dist
 .env
 *.log
 
+# Uploaded images (keep folder structure)
 server/uploads/*
 !server/uploads/.gitkeep
+
+# IDE
+.vscode
+.idea
+
+# OS
+.DS_Store
+Thumbs.db
