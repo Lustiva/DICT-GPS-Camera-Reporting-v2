@@ -112,7 +112,7 @@ router.get(
   requireRole("EMPLOYEE"),
   asyncHandler(async (req, res) => {
     const [rows] = await db.execute(
-      "SELECT * FROM captures WHERE employeeId = ? ORDER BY createdAt DESC LIMIT 500",
+      "SELECT * FROM captures WHERE employeeId = ? ORDER BY createdAt DESC",
       [req.user.id]
     );
 
