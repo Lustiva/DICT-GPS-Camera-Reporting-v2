@@ -14,12 +14,12 @@ interface ThemeContextValue {
   theme: Theme;
   isThemeLoading: boolean;
   toggleTheme: () => Promise<void>;
-  autoCapture: boolean;
-  toggleAutoCapture: () => void;
+  autoSendReport: boolean;
+  toggleAutoSendReport: () => void;
 }
 
 const THEME_KEY = "dict_theme";
-const AUTO_CAPTURE_KEY = "dict_auto_capture";
+const AUTO_SEND_REPORT_KEY = "dict_auto_send_report";
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
@@ -34,8 +34,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   
   const [isThemeLoading, setIsThemeLoading] = useState(false);
 
-  const [autoCapture, setAutoCapture] = useState<boolean>(() => {
-    const stored = localStorage.getItem(AUTO_CAPTURE_KEY);
+  const [autoSendReport, setAutoSendReport] = useState<boolean>(() => {
+    const stored = localStorage.getItem(AUTO_SEND_REPORT_KEY);
     return stored === "true";
   });
 
@@ -95,17 +95,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }, [theme, refreshProfile, isAdmin]);
 
-  const toggleAutoCapture = useCallback(() => {
-    setAutoCapture((prev) => {
+  const toggleAutoSendReport = useCallback(() => {
+    setAutoSendReport((prev) => {
       const next = !prev;
-      localStorage.setItem(AUTO_CAPTURE_KEY, String(next));
+      localStorage.setItem(AUTO_SEND_REPORT_KEY, String(next));
       return next;
     });
   }, []);
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ theme, isThemeLoading, toggleTheme, autoCapture, toggleAutoCapture }),
-    [theme, isThemeLoading, toggleTheme, autoCapture, toggleAutoCapture]
+    () => ({ theme, isThemeLoading, toggleTheme, autoSendReport, toggleAutoSendReport }),
+    [theme, isThemeLoading, toggleTheme, autoSendReport, toggleAutoSendReport]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

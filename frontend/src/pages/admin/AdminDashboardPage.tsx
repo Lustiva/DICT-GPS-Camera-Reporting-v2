@@ -29,6 +29,15 @@ export default function AdminDashboardPage() {
     date: "",
   });
   const [recentReports, setRecentReports] = useState<Report[]>([]);
+  const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const stored = localStorage.getItem("dict_admin_dismissed_reports");
+      return stored ? (JSON.parse(stored) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [notificationOpen, setNotificationOpen] = useState(false);
   const notificationRef = useRef<HTMLDivElement>(null);
 
@@ -82,6 +91,17 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(
+        "dict_admin_dismissed_reports",
+        JSON.stringify(dismissedNotificationIds),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [dismissedNotificationIds]);
+
+  useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
         notificationRef.current &&
@@ -94,75 +114,221 @@ export default function AdminDashboardPage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const handleDownloadExcel = () => {
+    if (!reports.length) return;
+
+    const header = [
+      "Project",
+      "Captured At",
+      "Address",
+      "Employee Name",
+      "Employee No.",
+    ];
+
+    const rows = reports.map((report) => {
+      const employee =
+        typeof report.employee === "string"
+          ? null
+          : (report.employee as EmployeeProfile);
+
+      return [
+        report.projectName || "No Project",
+        new Date(report.capturedAt).toLocaleString(),
+        report.address,
+        employee?.fullName || "Unknown",
+        employee?.employeeNo || "N/A",
+      ];
+    });
+
+    const csvContent = [header, ...rows]
+      .map((row) =>
+        row
+          .map((value) => `"${String(value).replace(/"/g, '""')}"`)
+          .join(","),
+      )
+      .join("\n");
+
+    const blob = new Blob([csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", "reports.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handlePrint = () => {
+    if (!reports.length) return;
+
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) return;
+
+    const rowsHtml = reports
+      .map((report) => {
+        const employee =
+          typeof report.employee === "string"
+            ? null
+            : (report.employee as EmployeeProfile);
+
+        return `
+          <tr>
+            <td>${report.projectName || "No Project"}</td>
+            <td>${new Date(report.capturedAt).toLocaleString()}</td>
+            <td>${report.address}</td>
+            <td>${employee?.fullName || "Unknown"}</td>
+            <td>${employee?.employeeNo || "N/A"}</td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    const html = `
+      <html>
+        <head>
+          <title>Reports</title>
+          <style>
+            body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 16px; }
+            table { width: 100%; border-collapse: collapse; }
+            th, td { border: 1px solid #e2e8f0; padding: 8px; font-size: 12px; text-align: left; }
+            th { background-color: #f1f5f9; }
+          </style>
+        </head>
+        <body>
+          <h2>Reports</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Captured At</th>
+                <th>Address</th>
+                <th>Employee Name</th>
+                <th>Employee No.</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </body>
+      </html>
+    `;
+
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+  };
+
+  const visibleNotifications = recentReports.filter(
+    (report) => !dismissedNotificationIds.includes(report.id),
+  );
+
+  const markReportAsViewed = (reportId: string) => {
+    setDismissedNotificationIds((prev) =>
+      prev.includes(reportId) ? prev : [...prev, reportId],
+    );
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-navy-950 dark:text-white">Report Dashboard</h1>
-        <div className="relative" ref={notificationRef}>
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setNotificationOpen((o) => !o)}
-            className="relative rounded-lg border border-navy-200 bg-white p-2.5 text-navy-800 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-navy-300 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
-            aria-label="Notifications"
+            onClick={handleDownloadExcel}
+            className="rounded-lg bg-yellow-500 px-3 py-2 text-xs font-semibold text-white hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-300 dark:bg-yellow-400 dark:hover:bg-yellow-500 dark:focus:ring-yellow-500"
           >
-            <Bell size={20} />
-            {recentReports.length > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
-                {recentReports.length > 15 ? "15+" : recentReports.length}
-              </span>
-            )}
+            Download Excel
           </button>
-          {notificationOpen && (
-            <div className="absolute right-0 top-full z-50 mt-1 w-80 overflow-hidden rounded-xl border border-navy-200 bg-white shadow-lg dark:border-navy-700 dark:bg-navy-800">
-              <div className="border-b border-navy-100 bg-navy-50 px-3 py-2 dark:border-navy-700 dark:bg-navy-900">
-                <h3 className="text-sm font-semibold text-navy-900 dark:text-white">
-                  New reports
-                </h3>
-                <p className="text-xs text-navy-600 dark:text-navy-400">
-                  Employee and office (branch) for each report
-                </p>
-              </div>
-              <div className="max-h-72 overflow-y-auto">
-                {recentReports.length === 0 ? (
-                  <p className="px-3 py-4 text-center text-sm text-navy-600 dark:text-navy-400">
-                    No recent reports
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="rounded-lg bg-blue-500 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:bg-blue-500 dark:hover:bg-blue-600 dark:focus:ring-blue-600"
+          >
+            Print
+          </button>
+          <div className="relative" ref={notificationRef}>
+            <button
+              type="button"
+              onClick={() => setNotificationOpen((o) => !o)}
+              className="relative rounded-lg bg-red-500 p-2.5 text-xs font-semibold text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-300 dark:bg-red-500 dark:hover:bg-red-600 dark:focus:ring-red-600"
+              aria-label="Notifications"
+            >
+              <Bell size={20} />
+            {visibleNotifications.length > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-700 px-1 text-[10px] font-bold text-white">
+                {visibleNotifications.length > 15 ? "15+" : visibleNotifications.length}
+                </span>
+              )}
+            </button>
+            {notificationOpen && (
+              <div className="absolute right-0 top-full z-50 mt-1 w-80 overflow-hidden rounded-xl border border-navy-200 bg-white shadow-lg dark:border-navy-700 dark:bg-navy-800">
+                <div className="border-b border-navy-100 bg-navy-50 px-3 py-2 dark:border-navy-700 dark:bg-navy-900">
+                  <h3 className="text-sm font-semibold text-navy-900 dark:text-white">
+                    New reports
+                  </h3>
+                  <p className="text-xs text-navy-600 dark:text-navy-400">
+                    Employee and office (branch) for each report
                   </p>
-                ) : (
-                  <ul className="divide-y divide-navy-100 dark:divide-navy-700">
-                    {recentReports.map((report) => {
-                      const emp =
-                        typeof report.employee === "string"
-                          ? null
-                          : (report.employee as EmployeeProfile);
-                      const branch = emp?.branch || "—";
-                      const name = emp?.fullName || "Unknown";
-                      return (
-                        <li key={report.id}>
-                          <Link
-                            to={`/admin/reports/${report.id}`}
-                            onClick={() => setNotificationOpen(false)}
+                </div>
+                <div className="max-h-72 overflow-y-auto">
+                {visibleNotifications.length === 0 ? (
+                    <p className="px-3 py-4 text-center text-sm text-navy-600 dark:text-navy-400">
+                      No recent reports
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-navy-100 dark:divide-navy-700">
+                    {visibleNotifications.map((report) => {
+                        const emp =
+                          typeof report.employee === "string"
+                            ? null
+                            : (report.employee as EmployeeProfile);
+                        const branch = emp?.branch || "—";
+                        const name = emp?.fullName || "Unknown";
+                        return (
+                          <li key={report.id}>
+                            <Link
+                              to={`/admin/reports/${report.id}`}
+                            onClick={() => {
+                              setNotificationOpen(false);
+                              markReportAsViewed(report.id);
+                            }}
                             className="block px-3 py-2.5 text-left text-sm hover:bg-navy-50 dark:hover:bg-navy-700"
+                            >
+                              <span className="font-medium text-navy-900 dark:text-white">
+                                {name}
+                              </span>
+                              <span className="text-navy-600 dark:text-navy-400">
+                                {" "}
+                                — Office: {branch}
+                              </span>
+                              <span className="mt-0.5 block text-xs text-navy-500">
+                                {report.projectName || 'No Project'} ·{" "}
+                                {new Date(report.capturedAt).toLocaleString()}
+                              </span>
+                            </Link>
+                          <button
+                            type="button"
+                            onClick={() => markReportAsViewed(report.id)}
+                            className="w-full px-3 pb-2 text-right text-[11px] font-medium text-navy-600 hover:text-navy-800 dark:text-navy-400 dark:hover:text-navy-200"
                           >
-                            <span className="font-medium text-navy-900 dark:text-white">
-                              {name}
-                            </span>
-                            <span className="text-navy-600 dark:text-navy-400">
-                              {" "}
-                              — Office: {branch}
-                            </span>
-                            <span className="mt-0.5 block text-xs text-navy-500">
-                              {report.projectName || 'No Project'} ·{" "}
-                              {new Date(report.capturedAt).toLocaleString()}
-                            </span>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
+                            Mark as viewed
+                          </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
 

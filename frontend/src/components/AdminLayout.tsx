@@ -89,8 +89,8 @@ export default function AdminLayout() {
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) => navLinkClass(isActive)}
             >
-              <ChevronRight size={16} className="opacity-70" />
-              Designation
+              <MapPin size={16} />
+              Designations
             </NavLink>
             <NavLink
               to="/admin/settings"
