@@ -2,7 +2,7 @@ const express = require("express");
 const path = require("path");
 const multer = require("multer");
 const { body } = require("express-validator");
-const Report = require("../models/Report");
+const db = require("../config/db");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
@@ -58,8 +58,8 @@ router.post(
       return res.status(400).json({ message: "Image file is required" });
     }
 
-    const report = await Report.create({
-      employee: req.user.id,
+    const payload = {
+      employeeId: req.user.id,
       projectId: (req.body.projectId || "").trim(),
       projectName: (req.body.projectName || "").trim(),
       imageUrl: `/uploads/${req.file.filename}`,
@@ -67,7 +67,40 @@ router.post(
       lng: Number(req.body.lng),
       address: req.body.address.trim(),
       capturedAt: new Date(req.body.capturedAt),
-    });
+    };
+
+    const [result] = await db.execute(
+      "INSERT INTO captures (employeeId, projectId, projectName, imageUrl, lat, lng, address, capturedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [
+        payload.employeeId,
+        payload.projectId,
+        payload.projectName,
+        payload.imageUrl,
+        payload.lat,
+        payload.lng,
+        payload.address,
+        payload.capturedAt,
+      ]
+    );
+
+    const reportId = result.insertId;
+    const [rows] = await db.execute("SELECT * FROM captures WHERE id = ? LIMIT 1", [
+      reportId,
+    ]);
+    const row = rows[0];
+
+    const report = {
+      id: row.id,
+      employee: row.employeeId,
+      projectId: row.projectId || "",
+      projectName: row.projectName || "",
+      imageUrl: row.imageUrl,
+      lat: Number(row.lat),
+      lng: Number(row.lng),
+      address: row.address,
+      capturedAt: row.capturedAt,
+      createdAt: row.createdAt,
+    };
 
     res.status(201).json({ report });
   })
@@ -78,9 +111,24 @@ router.get(
   requireAuth,
   requireRole("EMPLOYEE"),
   asyncHandler(async (req, res) => {
-    const reports = await Report.find({ employee: req.user.id }).sort({
-      createdAt: -1,
-    });
+    const [rows] = await db.execute(
+      "SELECT * FROM captures WHERE employeeId = ? ORDER BY createdAt DESC LIMIT 500",
+      [req.user.id]
+    );
+
+    const reports = rows.map((row) => ({
+      id: row.id,
+      employee: row.employeeId,
+      projectId: row.projectId || "",
+      projectName: row.projectName || "",
+      imageUrl: row.imageUrl,
+      lat: Number(row.lat),
+      lng: Number(row.lng),
+      address: row.address,
+      capturedAt: row.capturedAt,
+      createdAt: row.createdAt,
+    }));
+
     res.json({ reports });
   })
 );
