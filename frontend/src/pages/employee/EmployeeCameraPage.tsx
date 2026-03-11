@@ -167,7 +167,7 @@ export default function EmployeeCameraPage() {
 
     const loadStaticMapImage = async (latitude: number, longitude: number, accuracy?: number): Promise<HTMLImageElement> => {
       // Get tile coordinates for the center point at zoom 15
-      const zoom = 15;
+      const zoom = 19;
       const n = Math.pow(2, zoom);
       const xTileExact = ((longitude + 180) / 360) * n;
       const latRad = (latitude * Math.PI) / 180;
@@ -440,7 +440,7 @@ export default function EmployeeCameraPage() {
     const verticalPad = overlayHeight * 0.09;
     const mapSize = Math.min(
       overlayHeight - verticalPad * 2,
-      canvas.width * 0.24
+      canvas.width * 0.30
     );
     const mapX = horizontalPad;
     const mapY = overlayY + verticalPad;
@@ -705,22 +705,24 @@ export default function EmployeeCameraPage() {
                 Live Map
               </div>
               <div className="h-20 sm:h-24">
-                <MapContainer
-                  key={`${lat}-${lng}`}
-                  center={[lat, lng]}
-                  zoom={16}
-                  scrollWheelZoom={false}
-                  doubleClickZoom={false}
-                  keyboard={false}
-                  dragging={false}
-                  touchZoom={false}
-                  zoomControl={false}
-                  attributionControl={false}
-                  className="h-full w-full"
-                >
-                  <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                  <Marker position={[lat, lng]} icon={userPinpointIcon} />
-                </MapContainer>
+              <MapContainer
+                key={`${lat}-${lng}`}
+                center={[lat, lng]}
+                zoom={17}
+                minZoom={13}
+                maxZoom={19}
+                scrollWheelZoom={true}
+                doubleClickZoom={true}
+                keyboard={true}
+                dragging={true}
+                touchZoom={true}
+                zoomControl={false}
+                attributionControl={false}
+                className="h-full w-full"
+              >
+                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                <Marker position={[lat, lng]} icon={userPinpointIcon} />
+              </MapContainer>
               </div>
             </div>
 
@@ -805,11 +807,11 @@ export default function EmployeeCameraPage() {
             {/* Watermark Stamp Overlay - positioned at bottom of image */}
             <div className="absolute bottom-2 left-2 right-2 flex items-stretch gap-2 z-20">
               {/* Left Side - Map Inset */}
-              <div className="w-24 h-24 shrink-0 overflow-hidden rounded-sm border-[1px] border-white/40 shadow-md bg-black">
+              <div className="w-[200px] h-[200px] shrink-0 overflow-hidden rounded-sm border-[1px] border-white/40 shadow-md bg-black">
                 {lat !== null && lng !== null && (
                   <div className="relative w-full h-full">
                     <img
-                      src={`https://tile.openstreetmap.org/15/${Math.floor(((lng + 180) / 360) * Math.pow(2, 15))}/${Math.floor(((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * Math.pow(2, 15))}.png`}
+                      src={`https://tile.openstreetmap.org/19/${Math.floor(((lng + 180) / 360) * Math.pow(2, 19))}/${Math.floor(((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * Math.pow(2, 19))}.png`}
                       alt="Map preview"
                       className="w-full h-full object-cover"
                       crossOrigin="anonymous"
@@ -818,9 +820,9 @@ export default function EmployeeCameraPage() {
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
                       <div className="relative">
                         {/* Pin body */}
-                        <div className="w-4 h-4 rounded-full bg-red-500 border-2 border-white shadow-md" />
+                        <div className="w-6 h-6 rounded-full bg-red-500 border-2 border-white shadow-md" />
                         {/* Pin center dot */}
-                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-white" />
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-white" />
                       </div>
                     </div>
                   </div>

@@ -1,21 +1,44 @@
-import { LayoutDashboard, Users, FolderKanban, MapPin, Settings } from "lucide-react";
+import { LayoutDashboard, Users, FolderKanban, ChevronRight, Settings, Menu, X } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
+import { useState } from "react";
 import LogoutButton from "./LogoutButton";
 import { useAuth } from "../context/AuthContext";
 import AppLogo from "./AppLogo";
 
 export default function AdminLayout() {
   const { user } = useAuth();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const navLinkClass = (isActive: boolean) =>
+    `flex items-center gap-2 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium whitespace-nowrap ${
+      isActive
+        ? "bg-navy-900 text-white dark:bg-navy-600"
+        : "text-navy-900 hover:bg-navy-50 dark:text-navy-200 dark:hover:bg-navy-800"
+    }`;
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-gradient-to-br from-navy-50 via-white to-navy-100 dark:from-navy-950 dark:via-navy-950 dark:to-navy-900">
+      {/* Top bar */}
       <header className="flex-none h-14 shrink-0 whitespace-nowrap border-b border-navy-200 bg-white/90 backdrop-blur dark:border-navy-700 dark:bg-navy-900/90">
-        <div className="flex h-full w-full items-center justify-between px-4">
-          <Link to="/admin/dashboard" className="flex items-center gap-2">
-            <AppLogo imageClassName="h-8" labelClassName="leading-tight" />
-          </Link>
+        <div className="flex h-full w-full items-center justify-between px-3 sm:px-4">
           <div className="flex items-center gap-2">
-            <div className="text-right">
+            {/* Mobile menu button */}
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((o) => !o)}
+              className="mr-1 inline-flex items-center justify-center rounded-lg border border-navy-200 bg-white p-1.5 text-navy-800 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-navy-300 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700 md:hidden"
+              aria-label="Toggle admin menu"
+            >
+              {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+
+            <Link to="/admin/dashboard" className="flex items-center gap-2">
+              <AppLogo imageClassName="h-8" labelClassName="leading-tight" />
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="hidden sm:block text-right">
               <p className="text-sm font-semibold text-navy-900 dark:text-white">{user?.fullName}</p>
               <p className="text-xs text-navy-700 dark:text-navy-400">{user?.email}</p>
             </div>
@@ -24,60 +47,55 @@ export default function AdminLayout() {
         </div>
       </header>
 
+      {/* Body: sidebar + content */}
       <div className="flex flex-1 overflow-hidden">
-        <aside className="flex w-64 flex-col h-full shrink-0 border-r border-navy-200 bg-white p-3 dark:border-navy-700 dark:bg-navy-900">
+        {/* Sidebar */}
+        <aside
+          className={`
+            fixed inset-y-14 left-0 z-40 w-64 transform bg-white p-3 shadow-lg
+            border-r border-navy-200 dark:border-navy-700 dark:bg-navy-900
+            transition-transform duration-200 ease-out
+            md:static md:h-full md:translate-x-0 md:shadow-none
+            ${mobileNavOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
+          `}
+        >
           <nav className="space-y-2">
             <NavLink
               to="/admin/dashboard"
-              className={({ isActive }) =>
-                `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive ? "bg-navy-900 text-white dark:bg-navy-600" : "text-navy-900 hover:bg-navy-50 dark:text-navy-200 dark:hover:bg-navy-800"
-                }`
-              }
+              onClick={() => setMobileNavOpen(false)}
+              className={({ isActive }) => navLinkClass(isActive)}
             >
               <LayoutDashboard size={16} />
               Dashboard
             </NavLink>
             <NavLink
               to="/admin/employees"
-              className={({ isActive }) =>
-                `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive ? "bg-navy-900 text-white dark:bg-navy-600" : "text-navy-900 hover:bg-navy-50 dark:text-navy-200 dark:hover:bg-navy-800"
-                }`
-              }
+              onClick={() => setMobileNavOpen(false)}
+              className={({ isActive }) => navLinkClass(isActive)}
             >
               <Users size={16} />
               Employees
             </NavLink>
             <NavLink
               to="/admin/projects"
-              className={({ isActive }) =>
-                `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive ? "bg-navy-900 text-white dark:bg-navy-600" : "text-navy-900 hover:bg-navy-50 dark:text-navy-200 dark:hover:bg-navy-800"
-                }`
-              }
+              onClick={() => setMobileNavOpen(false)}
+              className={({ isActive }) => navLinkClass(isActive)}
             >
               <FolderKanban size={16} />
               Projects
             </NavLink>
             <NavLink
               to="/admin/designations"
-              className={({ isActive }) =>
-                `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive ? "bg-navy-900 text-white dark:bg-navy-600" : "text-navy-900 hover:bg-navy-50 dark:text-navy-200 dark:hover:bg-navy-800"
-                }`
-              }
+              onClick={() => setMobileNavOpen(false)}
+              className={({ isActive }) => navLinkClass(isActive)}
             >
               <MapPin size={16} />
               Designations
             </NavLink>
             <NavLink
               to="/admin/settings"
-              className={({ isActive }) =>
-                `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive ? "bg-navy-900 text-white dark:bg-navy-600" : "text-navy-900 hover:bg-navy-50 dark:text-navy-200 dark:hover:bg-navy-800"
-                }`
-              }
+              onClick={() => setMobileNavOpen(false)}
+              className={({ isActive }) => navLinkClass(isActive)}
             >
               <Settings size={16} />
               Settings
@@ -85,7 +103,16 @@ export default function AdminLayout() {
           </nav>
         </aside>
 
-        <main className="flex-1 flex h-full min-w-0 flex-col overflow-hidden bg-white p-4 lg:p-6 dark:bg-navy-950">
+        {/* Backdrop for mobile when menu open */}
+        {mobileNavOpen && (
+          <div
+            className="fixed inset-14 z-30 bg-black/40 md:hidden"
+            onClick={() => setMobileNavOpen(false)}
+          />
+        )}
+
+        {/* Main content */}
+        <main className="flex-1 flex h-full min-w-0 flex-col overflow-hidden bg-white p-3 sm:p-4 lg:p-6 dark:bg-navy-950">
           <div className="w-full h-full overflow-y-auto">
             <Outlet />
           </div>
