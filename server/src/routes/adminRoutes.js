@@ -30,9 +30,21 @@ router.post(
   "/employees",
   [
     body("employeeNo").isString().trim().notEmpty().withMessage("employeeNo required"),
-    body("fullName").isString().trim().notEmpty().withMessage("fullName required"),
+    body("fullName")
+      .isString()
+      .trim()
+      .notEmpty()
+      .withMessage("fullName required")
+      .matches(/^[A-Za-z\s]+$/)
+      .withMessage("fullName must contain letters and spaces only"),
     body("email").isEmail().withMessage("Valid email is required"),
-    body("cpNumber").isString().trim().notEmpty().withMessage("cpNumber required"),
+    body("cpNumber")
+      .isString()
+      .trim()
+      .notEmpty()
+      .withMessage("cpNumber required")
+      .matches(/^09[0-9]{9}$/)
+      .withMessage("cpNumber must start with 09 and be exactly 11 digits"),
     body("position").isString().trim().notEmpty().withMessage("position required"),
     body("projects").optional().isString().trim(),
     body("branch").optional().isString().trim(),
@@ -123,9 +135,21 @@ router.put(
   [
     param("id").isInt({ min: 1 }).withMessage("Invalid employee id"),
     body("employeeNo").isString().trim().notEmpty().withMessage("employeeNo required"),
-    body("fullName").isString().trim().notEmpty().withMessage("fullName required"),
+    body("fullName")
+      .isString()
+      .trim()
+      .notEmpty()
+      .withMessage("fullName required")
+      .matches(/^[A-Za-z\s]+$/)
+      .withMessage("fullName must contain letters and spaces only"),
     body("email").isEmail().withMessage("Valid email is required"),
-    body("cpNumber").isString().trim().notEmpty().withMessage("cpNumber required"),
+    body("cpNumber")
+      .isString()
+      .trim()
+      .notEmpty()
+      .withMessage("cpNumber required")
+      .matches(/^09[0-9]{9}$/)
+      .withMessage("cpNumber must start with 09 and be exactly 11 digits"),
     body("position").isString().trim().notEmpty().withMessage("position required"),
     body("projects").optional().isString().trim(),
     body("branch").optional().isString().trim(),
