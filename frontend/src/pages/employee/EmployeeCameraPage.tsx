@@ -168,13 +168,20 @@ export default function EmployeeCameraPage() {
     const loadStaticMapImage = async (latitude: number, longitude: number, accuracy?: number): Promise<HTMLImageElement> => {
       // Get tile coordinates for the center point at zoom 15
       const zoom = 15;
-      const tileX = Math.floor(((longitude + 180) / 360) * Math.pow(2, zoom));
-      const tileY = Math.floor(
-        ((1 - Math.log(Math.tan((latitude * Math.PI) / 180) + 1 / Math.cos((latitude * Math.PI) / 180)) / Math.PI) / 2) * Math.pow(2, zoom)
-      );
+      const n = Math.pow(2, zoom);
+      const xTileExact = ((longitude + 180) / 360) * n;
+      const latRad = (latitude * Math.PI) / 180;
+      const yTileExact = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+
+      const tileX = Math.floor(xTileExact);
+      const tileY = Math.floor(yTileExact);
+
+      // Calculate exact pixel offset within the center tile (256x256)
+      const tileSize = 256;
+      const offsetX = (xTileExact - tileX) * tileSize;
+      const offsetY = (yTileExact - tileY) * tileSize;
 
       // Load 3x3 grid of tiles around center
-      const tileSize = 256;
       const gridSize = 3;
       const mapCanvas = document.createElement("canvas");
       mapCanvas.width = tileSize * gridSize;
@@ -216,8 +223,11 @@ export default function EmployeeCameraPage() {
 
       await Promise.all(loadPromises);
 
-      const centerX = tileSize * 1.5;
-      const centerY = tileSize * 1.5;
+      // The center tile is at (tileSize, tileSize) in the canvas (grid index 1,1)
+      // So the exact user position relative to the canvas origin is:
+      // (1 * tileSize) + offsetX
+      const centerX = tileSize + offsetX;
+      const centerY = tileSize + offsetY;
 
       // Draw GPS accuracy circle (blue semi-transparent ring) - represents live location accuracy
       if (accuracy && accuracy > 0 && accuracy < 500) {
@@ -241,57 +251,89 @@ export default function EmployeeCameraPage() {
         ctx.fill();
       }
 
-      // Draw pulsing "LIVE" indicator
-      ctx.fillStyle = "#10b981";
-      ctx.beginPath();
-      ctx.arc(centerX - 35, centerY - 35, 10, 0, Math.PI * 2);
-      ctx.fill();
+      // --- MAP MARKER IMPLEMENTATION ---
+      // Drawing a high-contrast red pinpoint with white border
       
-      // Pulsing effect
-      ctx.beginPath();
-      ctx.arc(centerX - 35, centerY - 35, 16, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(16, 185, 129, 0.5)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      // 1. Drop shadow for better lift
+      ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 3;
 
-      // Draw main location marker (pin shape) - RED PIN
-      const markerSize = 22;
-      // Pin body (red)
-      ctx.fillStyle = "#ef4444";
+      // 2. The Pin Shape (Teardrop)
+      const pinSize = 40; // Height of the pin
+      const pinWidth = 26; // Width of the top circle
+      
+      // Save context state before transformations
+      ctx.save();
+      // Move origin to the exact location
+      ctx.translate(centerX, centerY);
+      
+      // Draw the main pin body (Teardrop shape pointing down to 0,0)
       ctx.beginPath();
-      ctx.moveTo(centerX, centerY - markerSize);
-      ctx.lineTo(centerX + markerSize * 0.7, centerY + markerSize * 0.3);
-      ctx.lineTo(centerX - markerSize * 0.7, centerY + markerSize * 0.3);
+      // Start at the tip (bottom)
+      ctx.moveTo(0, 0); 
+      // Curve up to the left
+      ctx.quadraticCurveTo(-pinWidth/2, -pinSize * 0.5, -pinWidth/2, -pinSize * 0.75);
+      // Arc for the top circle
+      ctx.arc(0, -pinSize * 0.75, pinWidth/2, Math.PI, 0); 
+      // Curve down to the right back to tip
+      ctx.quadraticCurveTo(pinWidth/2, -pinSize * 0.5, 0, 0);
       ctx.closePath();
+      
+      // Fill with bright red
+      ctx.fillStyle = "#FF4444"; 
       ctx.fill();
       
-      // Pin white border
-      ctx.strokeStyle = "#ffffff";
+      // White border (stroke)
+      ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 3;
       ctx.stroke();
       
-      // Pin center dot (white)
-      ctx.fillStyle = "#ffffff";
+      // 3. Inner white circle (donut hole effect)
       ctx.beginPath();
-      ctx.arc(centerX, centerY - markerSize * 0.3, 5, 0, Math.PI * 2);
+      ctx.arc(0, -pinSize * 0.75, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFFFFF";
       ctx.fill();
-
-      // Add "LIVE" text label
-      ctx.font = "bold 14px Arial, sans-serif";
-      ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
-      ctx.shadowBlur = 4;
-      ctx.fillText("LIVE", centerX - 17, centerY - 55);
+      
+      // Restore context to remove translation
+      ctx.restore();
+      
+      // Reset shadow
+      ctx.shadowColor = "transparent";
       ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
 
       // Add accuracy text if available
       if (accuracy && accuracy > 0) {
         const accuracyText = accuracy < 1000 
           ? `±${Math.round(accuracy)}m` 
           : `±${(accuracy / 1000).toFixed(1)}km`;
-        ctx.font = "11px Arial, sans-serif";
-        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-        ctx.fillText(accuracyText, centerX + 25, centerY + 8);
+        
+        // Text background for readability
+        ctx.font = "bold 12px Arial, sans-serif";
+        const textMetrics = ctx.measureText(accuracyText);
+        const textW = textMetrics.width;
+        
+        ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+        ctx.beginPath();
+        // Use rect if roundRect is not supported in some environments, but roundRect is standard now
+        if (ctx.roundRect) {
+            ctx.roundRect(centerX - textW/2 - 6, centerY + 10, textW + 12, 20, 4);
+        } else {
+            ctx.rect(centerX - textW/2 - 6, centerY + 10, textW + 12, 20);
+        }
+        ctx.fill();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(accuracyText, centerX, centerY + 20);
+        
+        // Reset text alignment
+        ctx.textAlign = "start";
+        ctx.textBaseline = "alphabetic";
       }
 
       // Return as image - wait for it to fully load before returning
