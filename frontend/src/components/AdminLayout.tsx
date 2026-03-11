@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, FolderKanban, ChevronRight, Settings } from "lucide-react";
+import { LayoutDashboard, Users, FolderKanban, MapPin, Settings } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import LogoutButton from "./LogoutButton";
 import { useAuth } from "../context/AuthContext";
@@ -68,8 +68,8 @@ export default function AdminLayout() {
                 }`
               }
             >
-              <ChevronRight size={16} className="opacity-70" />
-              Designation
+              <MapPin size={16} />
+              Designations
             </NavLink>
             <NavLink
               to="/admin/settings"
