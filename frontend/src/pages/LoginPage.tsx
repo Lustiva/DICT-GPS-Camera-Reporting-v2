@@ -47,7 +47,14 @@ export default function LoginPage() {
       navigate(fromPath || roleHome(profile.role), { replace: true });
     } catch (err) {
       if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || "Login failed.");
+        const msg = err.response?.data?.message;
+        if (msg) {
+          setError(msg);
+        } else if (err.code === "ERR_NETWORK" || !err.response) {
+          setError("Cannot connect to server. Ensure the backend is running (e.g. npm run dev in the server folder) and MySQL is started.");
+        } else {
+          setError("Login failed.");
+        }
       } else {
         setError("Login failed.");
       }

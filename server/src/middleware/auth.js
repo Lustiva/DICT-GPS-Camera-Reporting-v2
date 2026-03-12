@@ -26,9 +26,10 @@ const requireAuth = asyncHandler(async (req, res, next) => {
       return res.status(403).json({ message: "Account deactivated" });
     }
 
+    const role = (user.role && String(user.role).toUpperCase()) === "ADMIN" ? "ADMIN" : "EMPLOYEE";
     req.user = {
       id: user.id,
-      role: user.role,
+      role,
       employeeNo: user.employeeNo,
       fullName: user.fullName,
       email: user.email,

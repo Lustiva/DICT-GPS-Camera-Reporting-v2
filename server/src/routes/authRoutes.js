@@ -51,10 +51,11 @@ router.post(
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    const token = signToken(user);
+    const role = (user.role && String(user.role).toUpperCase()) === "ADMIN" ? "ADMIN" : "EMPLOYEE";
+    const token = signToken({ ...user, role });
     return res.json({
       token,
-      role: user.role,
+      role,
       profile: {
         id: user.id,
         employeeNo: user.employeeNo,
@@ -65,7 +66,7 @@ router.post(
         projects: user.projects || "",
         branch: user.branch || "",
         status: user.status || "ACTIVE",
-        role: user.role,
+        role,
         theme: user.theme || "light",
       },
     });
@@ -76,6 +77,7 @@ router.get(
   "/me",
   requireAuth,
   asyncHandler(async (req, res) => {
+    const role = (req.user.role && String(req.user.role).toUpperCase()) === "ADMIN" ? "ADMIN" : "EMPLOYEE";
     res.json({
       profile: {
         id: req.user.id,
@@ -87,7 +89,7 @@ router.get(
         projects: req.user.projects || "",
         branch: req.user.branch || "",
         status: req.user.status || "ACTIVE",
-        role: req.user.role,
+        role,
         theme: req.user.theme || "light",
       },
     });
