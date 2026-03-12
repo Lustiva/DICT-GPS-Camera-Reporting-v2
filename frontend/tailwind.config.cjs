@@ -27,9 +27,14 @@ module.exports = {
           "0%, 100%": { transform: "translateY(0)" },
           "50%": { transform: "translateY(-4px)" },
         },
+        laserScan: {
+          "0%": { top: "-20%" },
+          "100%": { top: "100%" },
+        },
       },
       animation: {
         matrixFloat: "matrixFloat 4s ease-in-out infinite",
+        laserScan: "laserScan 2.5s ease-in-out infinite",
       },
     }
   },

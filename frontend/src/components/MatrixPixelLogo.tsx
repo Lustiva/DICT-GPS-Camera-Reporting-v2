@@ -7,7 +7,7 @@ interface MatrixPixelLogoProps {
 }
 
 const PIXEL_SIZE = 4;
-const BUILD_DURATION_MS = 2500;
+const BUILD_DURATION_MS = 500;
 const BATCH_INTERVAL_MS = 30;
 
 export default function MatrixPixelLogo({

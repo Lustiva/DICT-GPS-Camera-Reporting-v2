@@ -789,7 +789,7 @@ export default function EmployeeCameraPage() {
                   <span className="block h-full w-full rounded-full bg-white" />
                 </button>
 
-                <div className="w-11" /> {/* Spacer to balance the layout */}
+                <div className="hidden w-11 md:block" /> {/* Spacer to balance layout on desktop only */}
               </div>
             </div>
           </div>
