@@ -517,6 +517,25 @@ export default function AdminEmployeesPage() {
                   <option value="ADMIN">ADMIN</option>
                 </select>
               </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                  Status *
+                </span>
+                <select
+                  value={editForm.status}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      status: e.target.value as "ACTIVE" | "INACTIVE",
+                    }))
+                  }
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                >
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                </select>
+              </label>
               <label className="block md:col-span-2 xl:col-span-2">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   New Password
@@ -839,40 +858,63 @@ export default function AdminEmployeesPage() {
         ) : (
           <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
             <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
-              <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
+              <thead className="bg-navy-50 text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
                 <tr>
-                  <th className="px-3 py-3">Employee No</th>
-                  <th className="px-3 py-3">Full Name</th>
-                  <th className="px-3 py-3">Email</th>
-                  <th className="px-3 py-3">CP Number</th>
-                  <th className="px-3 py-3">Position</th>
-                  <th className="px-3 py-3">Projects</th>
-                  <th className="px-3 py-3">Branch</th>
-                  <th className="px-3 py-3">Role</th>
-                  <th className="px-3 py-3">Status</th>
-                  <th className="px-3 py-3">Created</th>
+                  <th className="px-3 py-3 text-left">Employee No</th>
+                  <th className="px-3 py-3 text-left">Full Name</th>
+                  <th className="px-3 py-3 text-left">Email</th>
+                  <th className="px-3 py-3 text-left">CP Number</th>
+                  <th className="px-3 py-3 text-left">Position</th>
+                  <th className="px-3 py-3 text-left">Projects</th>
+                  <th className="px-3 py-3 text-left">Branch</th>
+                  <th className="px-3 py-3 text-left">Role</th>
+                  <th className="px-3 py-3 text-left">Status</th>
+                  <th className="px-3 py-3 text-left">Created</th>
                   <th className="px-3 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
                 {employees.map((employee) => (
                   <tr key={employee.id}>
-                    <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">
+                    <td className="px-3 py-3 text-left font-medium text-navy-900 dark:text-white">
                       {employee.employeeNo}
                     </td>
-                    <td className="px-3 py-3 text-navy-900 dark:text-navy-100">{employee.fullName}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.email}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.cpNumber || "-"}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.position || "-"}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.projects || "-"}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.branch || "-"}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.role}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
+                    <td className="px-3 py-3 text-left text-navy-900 dark:text-navy-100">{employee.fullName}</td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.email}</td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.cpNumber || "-"}</td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.position || "-"}</td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.projects || "-"}</td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.branch || "-"}</td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.role}</td>
+                    <td className="px-3 py-3 text-left">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-sm ${
+                          employee.status === "ACTIVE"
+                            ? "border-green-200 bg-green-50 text-green-800 dark:border-green-700/50 dark:bg-green-500/15 dark:text-green-300"
+                            : employee.status === "INACTIVE"
+                              ? "border-red-200 bg-red-50 text-red-800 dark:border-red-700/50 dark:bg-red-500/15 dark:text-red-300"
+                              : "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-600 dark:bg-navy-700/50 dark:text-navy-300"
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                            employee.status === "ACTIVE"
+                              ? "bg-green-500 dark:bg-green-400"
+                              : employee.status === "INACTIVE"
+                                ? "bg-red-500 dark:bg-red-400"
+                                : "bg-navy-400"
+                          }`}
+                          aria-hidden
+                        />
+                        {employee.status || "-"}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">
                       {employee.createdAt
                         ? new Date(employee.createdAt).toLocaleString()
                         : "-"}
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-3 py-3 text-right">
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
