@@ -268,6 +268,7 @@ router.get(
   "/reports",
   [
     query("eventType").optional().isString(),
+    query("projectName").optional().isString(),
     query("employee").optional().isString(),
     query("from").optional().isISO8601().toDate(),
     query("to").optional().isISO8601().toDate(),
@@ -275,7 +276,7 @@ router.get(
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
-    const { eventType, employee, from, to, limit } = req.query;
+    const { eventType, projectName, employee, from, to, limit } = req.query;
 
     const whereParts = [];
     const params = [];
@@ -289,6 +290,10 @@ router.get(
     if (to) {
       whereParts.push("c.capturedAt <= ?");
       params.push(new Date(to));
+    }
+    if (projectName && projectName.trim()) {
+      whereParts.push("c.projectName = ?");
+      params.push(projectName.trim());
     }
     if (employee && employee.trim()) {
       const like = `%${employee.trim()}%`;

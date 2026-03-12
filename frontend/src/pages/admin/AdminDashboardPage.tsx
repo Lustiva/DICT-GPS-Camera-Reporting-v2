@@ -3,7 +3,7 @@ import { useRef, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell } from "lucide-react";
 import { api, getImageUrl } from "../../lib/api";
-import type { EmployeeProfile, Report } from "../../types";
+import type { EmployeeProfile, Project, Report } from "../../types";
 
 interface ReportFilters {
   projectName: string;
@@ -28,6 +28,7 @@ export default function AdminDashboardPage() {
     employee: "",
     date: "",
   });
+  const [projects, setProjects] = useState<Project[]>([]);
   const [recentReports, setRecentReports] = useState<Report[]>([]);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>(() => {
     if (typeof window === "undefined") return [];
@@ -83,6 +84,18 @@ export default function AdminDashboardPage() {
     loadReports(filters);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.projectName, filters.employee, filters.date]);
+
+  useEffect(() => {
+    const loadProjects = async () => {
+      try {
+        const response = await api.get<{ projects: Project[] }>("/admin/projects");
+        setProjects(response.data.projects);
+      } catch {
+        // ignore project load errors on dashboard
+      }
+    };
+    loadProjects();
+  }, []);
 
   useEffect(() => {
     loadRecentReports();
@@ -341,11 +354,11 @@ export default function AdminDashboardPage() {
           className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
         >
           <option value="">All Projects</option>
-          <option value="Road Damage">Road Damage</option>
-          <option value="Flood">Flood</option>
-          <option value="Telecom Outage">Telecom Outage</option>
-          <option value="Power Interruption">Power Interruption</option>
-          <option value="Public Safety Incident">Public Safety Incident</option>
+          {projects.map((project) => (
+            <option key={project.id} value={project.name}>
+              {project.name}
+            </option>
+          ))}
         </select>
 
         <input
