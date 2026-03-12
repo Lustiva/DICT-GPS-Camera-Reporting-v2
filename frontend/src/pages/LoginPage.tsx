@@ -3,7 +3,7 @@ import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import AppLogo from "../components/AppLogo";
+import MatrixPixelLogo from "../components/MatrixPixelLogo";
 
 function roleHome(role: "ADMIN" | "EMPLOYEE") {
   return role === "ADMIN" ? "/admin/dashboard" : "/employee/camera";
@@ -23,6 +23,12 @@ export default function LoginPage() {
     const state = location.state as { from?: string } | null;
     return state?.from;
   }, [location.state]);
+
+  // Always start with a clean form when visiting the login page
+  useEffect(() => {
+    setEmail("");
+    setPassword("");
+  }, []);
 
   // FORCE LIGHT MODE ON LOGIN PAGE
   // Remove the dark class from document to ensure Login page stays in light mode
@@ -69,17 +75,22 @@ export default function LoginPage() {
       <div className="pointer-events-none absolute bottom-[-120px] right-[-100px] h-80 w-80 rounded-full bg-white/20 blur-3xl" />
 
       <div className="relative grid w-full max-w-5xl overflow-hidden rounded-2xl border border-white/20 bg-white shadow-soft lg:grid-cols-[1.1fr_1fr]">
-        <section className="hidden bg-navy-900 p-10 text-white lg:flex lg:flex-col lg:justify-between">
+        <section className="hidden bg-navy-900 p-10 text-white lg:flex lg:flex-col lg:justify-start">
           <div>
-            <AppLogo
-              className="text-white"
-              imageClassName="h-12 w-12 border border-white/30"
-              labelClassName="text-white"
-            />
-            <p className="inline-flex rounded-full border border-white/30 px-3 py-1 text-xs uppercase tracking-wider text-white/90">
+            <div className="flex items-center gap-5">
+              <MatrixPixelLogo src="/dict-logo.png" size={112} />
+              <div className="text-base font-semibold leading-snug text-white">
+                <p>
+                  <span className="font-bold"></span>Department of Information
+                </p>
+                <p>and Communications Technology</p>
+              </div>
+            </div>
+
+            <p className="mt-4 inline-flex rounded-full border border-white/30 px-3 py-1 text-xs uppercase tracking-wider text-white/90">
               DICT Operations
             </p>
-            <h1 className="mt-6 text-4xl font-semibold leading-tight">
+            <h1 className="mt-6 text-2xl font-semibold leading-tight">
               GPS Camera Reporting
             </h1>
             <p className="mt-4 max-w-md text-sm text-navy-100">
@@ -87,17 +98,11 @@ export default function LoginPage() {
               photo evidence.
             </p>
           </div>
-          <p className="text-sm text-navy-100">
-            Admin and Employee accounts are role-based and JWT-protected.
-          </p>
         </section>
 
         <section className="p-6 sm:p-8 lg:p-10">
-          <AppLogo showLabel={false} imageClassName="h-12 w-12" className="mb-4" />
           <h2 className="text-2xl font-semibold text-navy-950">Sign In</h2>
-          <p className="mt-2 text-sm text-navy-700">
-            Use your DICT account credentials to continue.
-          </p>
+          <p className="mt-2 text-sm text-navy-700">Use your DICT account credentials to continue.</p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <label className="block">
@@ -110,6 +115,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   type="email"
+                  autoComplete="off"
                   required
                   className="w-full rounded-xl border-0 px-3 py-3 text-sm text-navy-950 outline-none"
                   placeholder="name@dict.local"

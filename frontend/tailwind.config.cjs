@@ -21,7 +21,16 @@ module.exports = {
       },
       boxShadow: {
         soft: "0 10px 30px rgba(17, 27, 61, 0.12)"
-      }
+      },
+      keyframes: {
+        matrixFloat: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-4px)" },
+        },
+      },
+      animation: {
+        matrixFloat: "matrixFloat 4s ease-in-out infinite",
+      },
     }
   },
   plugins: []
