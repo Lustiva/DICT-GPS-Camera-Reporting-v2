@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, FolderKanban, ChevronRight, Settings, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, FolderKanban, MapPin, Settings, Menu, X } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useState } from "react";
 import LogoutButton from "./LogoutButton";
