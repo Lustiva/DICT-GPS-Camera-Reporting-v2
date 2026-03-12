@@ -797,24 +797,21 @@ export default function EmployeeCameraPage() {
 
       {/* STATE 2: CAPTURED PREVIEW - FULL ORIENTATION-AWARE LAYOUT */}
       {capturePreview && (
-        /* Main Preview Wrapper - stops above bottom nav via parent pb-12/md:pb-14 */
-        <div className="flex flex-1 w-full flex-col overflow-hidden bg-black landscape:flex-row md:flex-row">
-          {/* Image Container (Top / Left) - constrained so watermark sits above nav */}
-          <div className="flex min-h-0 flex-1 min-w-0 items-center justify-center bg-gray-900 relative">
+        /* Main Preview Wrapper — on mobile: image top (thinner), panel below; buttons at bottom with thin gap */
+        <div className="flex flex-1 w-full min-h-0 flex-col overflow-hidden bg-black landscape:flex-row md:flex-row">
+          {/* Image: thinner min height on mobile so less big space; photo still visible */}
+          <div className="flex min-h-[28vh] min-w-0 flex-1 items-center justify-center bg-gray-900 relative py-1 md:min-h-0 md:py-0">
             <img
               src={capturePreview}
               alt="Stamped capture preview"
-              className="max-h-full max-w-full object-contain"
+              className="h-full w-full object-contain"
             />
-            
-            {/* Watermark Stamp Overlay - REMOVED because it's already burned into the image */}
-            {/* The canvas drawing logic now includes the Project Name, so we don't need this HTML overlay */}
           </div>
 
-          {/* Side/Bottom Panel - details at top, buttons pinned to bottom with mt-auto */}
-          <div className="flex h-full w-full shrink-0 flex-col overflow-hidden border-t border-gray-700 bg-gray-900 pb-24 landscape:w-80 landscape:border-t-0 landscape:border-l md:w-96">
-            {/* Top group: Project, Location, Lat/Long, Captured — only takes needed space */}
-            <div className="min-h-0 shrink-0 overflow-y-auto p-4 text-sm text-white">
+          {/* Panel: scrollable details + buttons; minimal bottom padding (page root already reserves nav space) */}
+          <div className="flex max-h-[55vh] min-h-0 w-full shrink-0 flex-col overflow-hidden border-t border-gray-700 bg-gray-900 pb-2 landscape:max-h-none landscape:w-80 landscape:border-t-0 landscape:border-l md:max-h-none md:w-96">
+            {/* Scrollable details — flex-1 overflow-y-auto so PROJECT/LOCATION never hidden by buttons */}
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm text-white">
               <div className="flex items-center gap-2 mb-3">
                 <CheckCircle2 size={16} className="text-emerald-400" />
                 <span className="font-medium text-emerald-300">Stamped photo ready</span>
@@ -847,8 +844,8 @@ export default function EmployeeCameraPage() {
               </div>
             </div>
 
-            {/* Bottom group: Retake / Upload — mt-auto pins to bottom of panel above nav */}
-            <div className="mt-auto shrink-0 flex flex-col gap-3 bg-black p-4 pb-8">
+            {/* Retake / Upload — at bottom with thin space only above nav */}
+            <div className="mt-auto shrink-0 flex flex-col gap-3 border-t border-gray-700 bg-gray-900 p-4 pb-2">
               {isAutoSendReportEnabled ? (
                 /* FLOW B: AUTO SEND REPORT IS ON - Show loading spinner or error recovery */
                 captureError ? (
