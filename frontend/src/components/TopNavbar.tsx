@@ -13,8 +13,8 @@ export default function TopNavbar() {
         <Link to="/employee/camera" className="shrink-0">
           <AppLogo
             showLabel={true}
-            imageClassName="h-8 w-8"
-            className="gap-0"
+            imageClassName="h-9 w-9"
+            className="gap-1"
           />
         </Link>
 

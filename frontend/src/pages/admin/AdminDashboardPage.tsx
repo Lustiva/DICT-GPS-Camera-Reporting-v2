@@ -21,6 +21,7 @@ function toUtcDateEnd(dateText: string) {
 
 export default function AdminDashboardPage() {
   const [reports, setReports] = useState<Report[]>([]);
+  const [selectedReportIds, setSelectedReportIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState<ReportFilters>({
@@ -128,7 +129,12 @@ export default function AdminDashboardPage() {
   }, []);
 
   const handleDownloadExcel = () => {
-    if (!reports.length) return;
+    const sourceReports =
+      selectedReportIds.length > 0
+        ? reports.filter((r) => selectedReportIds.includes(r.id))
+        : reports;
+
+    if (!sourceReports.length) return;
 
     const header = [
       "Project",
@@ -138,7 +144,7 @@ export default function AdminDashboardPage() {
       "Employee No.",
     ];
 
-    const rows = reports.map((report) => {
+    const rows = sourceReports.map((report) => {
       const employee =
         typeof report.employee === "string"
           ? null
@@ -175,12 +181,17 @@ export default function AdminDashboardPage() {
   };
 
   const handlePrint = () => {
-    if (!reports.length) return;
+    const sourceReports =
+      selectedReportIds.length > 0
+        ? reports.filter((r) => selectedReportIds.includes(r.id))
+        : reports;
+
+    if (!sourceReports.length) return;
 
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
-    const rowsHtml = reports
+    const rowsHtml = sourceReports
       .map((report) => {
         const employee =
           typeof report.employee === "string"
@@ -244,6 +255,26 @@ export default function AdminDashboardPage() {
   const markReportAsViewed = (reportId: string) => {
     setDismissedNotificationIds((prev) =>
       prev.includes(reportId) ? prev : [...prev, reportId],
+    );
+  };
+
+  const allVisibleSelected =
+    reports.length > 0 &&
+    reports.every((report) => selectedReportIds.includes(report.id));
+
+  const toggleSelectAll = () => {
+    if (allVisibleSelected) {
+      setSelectedReportIds([]);
+    } else {
+      setSelectedReportIds(reports.map((r) => r.id));
+    }
+  };
+
+  const toggleSelectReport = (reportId: string) => {
+    setSelectedReportIds((prev) =>
+      prev.includes(reportId)
+        ? prev.filter((id) => id !== reportId)
+        : [...prev, reportId],
     );
   };
 
@@ -400,6 +431,14 @@ export default function AdminDashboardPage() {
           <table className="min-w-full divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
             <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
               <tr>
+                <th className="px-3 py-3">
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={toggleSelectAll}
+                    className="h-4 w-4 rounded border-navy-300 text-navy-900 focus:ring-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                  />
+                </th>
                 <th className="px-3 py-3">Photo</th>
                 <th className="px-3 py-3">Project</th>
                 <th className="px-3 py-3">Captured At</th>
@@ -417,6 +456,14 @@ export default function AdminDashboardPage() {
 
                 return (
                   <tr key={report.id} className="align-top">
+                    <td className="px-3 py-3">
+                      <input
+                        type="checkbox"
+                        checked={selectedReportIds.includes(report.id)}
+                        onChange={() => toggleSelectReport(report.id)}
+                        className="h-4 w-4 rounded border-navy-300 text-navy-900 focus:ring-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                      />
+                    </td>
                     <td className="px-3 py-3">
                       <img
                         src={getImageUrl(report.imageUrl)}

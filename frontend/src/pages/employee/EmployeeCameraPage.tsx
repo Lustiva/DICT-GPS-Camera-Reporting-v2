@@ -658,7 +658,7 @@ export default function EmployeeCameraPage() {
   const displayAddress = address || (geoLoading ? "Resolving address..." : lat !== null ? `${lat.toFixed(6)}, ${lng?.toFixed(6)}` : "GPS not ready");
 
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-hidden bg-slate-50 pb-12 md:pb-14">
+    <div className="flex flex-col h-full min-h-0 overflow-hidden bg-slate-50 dark:bg-navy-950 pb-12 md:pb-14">
       {/* STATE 1: LIVE CAMERA - Only render when NOT in preview mode */}
       {!capturePreview && (
         <div className="flex-1 relative w-full min-h-0 bg-black flex items-center justify-center">
@@ -667,7 +667,7 @@ export default function EmployeeCameraPage() {
             audio={false}
             mirrored={cameraFacing === "user"}
             screenshotFormat="image/jpeg"
-            className="w-full h-full object-cover md:object-contain md:max-h-full"
+            className="h-full w-full object-cover"
             videoConstraints={videoConstraints}
             onUserMedia={handleUserMedia}
             onUserMediaError={() => {
@@ -757,8 +757,8 @@ export default function EmployeeCameraPage() {
             </div>
           )}
 
-          {/* Bottom Controls - Shows different UI for Live vs Captured */}
-          <div className="absolute inset-x-0 bottom-12 md:bottom-14 px-4 pb-4 pt-16 z-10">
+          {/* Bottom Controls - moved lower, thin gap above bottom nav */}
+          <div className="absolute inset-x-0 bottom-4 md:bottom-6 px-4 pb-2 pt-12 z-10">
             <div className="space-y-3">
               <div className="text-center text-white">
                 <p className="text-xs font-semibold text-yellow-400 uppercase tracking-[0.14em]">
@@ -770,10 +770,11 @@ export default function EmployeeCameraPage() {
               </div>
 
               <div className="flex items-center justify-center gap-8">
+                {/* On mobile/tablet we always use the back camera, so hide the switch UI; show only on md+ */}
                 <button
                   type="button"
                   onClick={handleSwitchCamera}
-                  className="rounded-full border border-white/40 bg-black/50 p-3 text-white hover:bg-black/60"
+                  className="hidden md:inline-flex rounded-full border border-white/40 bg-black/50 p-3 text-white hover:bg-black/60"
                   title="Switch camera"
                 >
                   <Repeat size={20} />
@@ -788,7 +789,7 @@ export default function EmployeeCameraPage() {
                   <span className="block h-full w-full rounded-full bg-white" />
                 </button>
 
-                <div className="w-11" /> {/* Spacer to balance the layout */}
+                <div className="hidden w-11 md:block" /> {/* Spacer to balance layout on desktop only */}
               </div>
             </div>
           </div>
@@ -797,7 +798,7 @@ export default function EmployeeCameraPage() {
 
       {/* STATE 2: CAPTURED PREVIEW - FULL ORIENTATION-AWARE LAYOUT */}
       {capturePreview && (
-        /* Main Preview Wrapper — on mobile: image top (thinner), panel below; buttons at bottom with thin gap */
+        /* Main Preview Wrapper — full-bleed inside the page, no margins */
         <div className="flex flex-1 w-full min-h-0 flex-col overflow-hidden bg-black landscape:flex-row md:flex-row">
           {/* Image: thinner min height on mobile so less big space; photo still visible */}
           <div className="flex min-h-[28vh] min-w-0 flex-1 items-center justify-center bg-gray-900 relative py-1 md:min-h-0 md:py-0">
