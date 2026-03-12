@@ -163,7 +163,8 @@ export default function EmployeeSettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 p-4 bg-slate-50 dark:bg-navy-950 min-h-full overflow-y-auto">
+    <div className="h-full min-h-0 overflow-y-auto bg-slate-50 dark:bg-navy-950 pb-16">
+      <div className="mx-auto max-w-2xl space-y-6 p-4">
       <h1 className="text-2xl font-bold text-navy-950 dark:text-white">Settings</h1>
 
       <div className="rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
@@ -479,6 +480,7 @@ export default function EmployeeSettingsPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
