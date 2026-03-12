@@ -247,7 +247,7 @@ router.get(
     query("employee").optional().isString(),
     query("from").optional().isISO8601().toDate(),
     query("to").optional().isISO8601().toDate(),
-    query("limit").optional().isInt({ min: 1, max: 50 }),
+    query("limit").optional().isInt({ min: 1, max: 5000 }),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
@@ -275,7 +275,7 @@ router.get(
     }
 
     const whereSql = whereParts.length ? `WHERE ${whereParts.join(" AND ")}` : "";
-    const rowLimit = limit ? Math.min(parseInt(limit, 10), 50) : 50;
+    const rowLimit = limit ? Math.min(parseInt(limit, 10), 5000) : 2000;
 
     const [rows] = await db.execute(
       `SELECT
