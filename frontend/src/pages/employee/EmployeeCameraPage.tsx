@@ -635,7 +635,7 @@ export default function EmployeeCameraPage() {
       handleUpload();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [capturedBlob, isAutoCaptureEnabled, isUploading, autoUploadAttempted]);
+  }, [capturedBlob, isAutoSendReportEnabled, isUploading, autoUploadAttempted]);
 
   // Calculate display address for overlay
   const displayAddress = address || (geoLoading ? "Resolving address..." : lat !== null ? `${lat.toFixed(6)}, ${lng?.toFixed(6)}` : "GPS not ready");
@@ -695,11 +695,11 @@ export default function EmployeeCameraPage() {
           </div>
         )}
 
-        {/* Top Left Container - Map and Address together */}
+        {/* Top Left Container - Map and Address side by side */}
         {showMiniMap && lat !== null && lng !== null && (
-          <div className="absolute top-4 left-4 z-10 flex items-start gap-2">
+          <div className="absolute top-3 left-3 right-3 z-10 flex flex-row items-start gap-2 sm:top-4 sm:left-4 sm:right-auto">
             {/* Live Mini Map - Left side */}
-            <div className="w-32 h-24 rounded-lg overflow-hidden border border-white/30 shadow-lg bg-black/50">
+            <div className="w-32 h-24 shrink-0 rounded-lg overflow-hidden border border-white/30 shadow-lg bg-black/50">
               <div className="flex items-center gap-1 bg-black/45 px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.1em] text-white">
                 <MapPin size={9} />
                 Live Map
@@ -726,8 +726,8 @@ export default function EmployeeCameraPage() {
               </div>
             </div>
 
-            {/* Address Display - Right of map (lat, long, time, date, address) */}
-            <div className="bg-black/70 text-white px-3 py-2 rounded-lg text-[10px] backdrop-blur-sm shadow-lg max-w-[50%]">
+            {/* Address Display - right of map */}
+            <div className="min-w-0 flex-1 bg-black/70 text-white px-3 py-2 rounded-lg text-[10px] backdrop-blur-sm shadow-lg">
               {/* Latitude & Longitude */}
               <p className="font-mono text-[9px] text-blue-300">
                 Lat {lat?.toFixed(6)}° Long {lng?.toFixed(6)}°
@@ -736,8 +736,8 @@ export default function EmployeeCameraPage() {
               <p className="text-[9px] text-gray-300 mt-0.5">
                 {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} - {new Date().toLocaleDateString('en-GB')}
               </p>
-              {/* Full Address */}
-              <p className="truncate font-medium text-white text-xs mt-1">
+              {/* Full Address - wraps within panel */}
+              <p className="break-words font-medium text-white text-xs mt-1">
                 {displayAddress}
               </p>
               {(geoError || cameraError) && (
