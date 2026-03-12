@@ -33,7 +33,7 @@ export default function AdminLayout() {
             </button>
 
             <Link to="/admin/dashboard" className="flex items-center gap-2">
-              <AppLogo imageClassName="h-8" labelClassName="leading-tight" />
+              <AppLogo imageClassName="h-9" labelClassName="leading-tight" />
             </Link>
           </div>
 
