@@ -29,6 +29,7 @@ export default function AdminDashboardPage() {
     employee: "",
     date: "",
   });
+  const [totalReports, setTotalReports] = useState(0);
   const [projects, setProjects] = useState<Project[]>([]);
   const [recentReports, setRecentReports] = useState<Report[]>([]);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>(() => {
@@ -95,7 +96,19 @@ export default function AdminDashboardPage() {
         // ignore project load errors on dashboard
       }
     };
+    const loadOverallReportCount = async () => {
+      try {
+        const response = await api.get<{ reports: Report[] }>("/admin/reports", {
+          params: { limit: "5000" },
+        });
+        setTotalReports(response.data.reports.length);
+      } catch {
+        // ignore count load errors
+      }
+    };
+
     loadProjects();
+    loadOverallReportCount();
   }, []);
 
   useEffect(() => {
@@ -258,6 +271,15 @@ export default function AdminDashboardPage() {
     );
   };
 
+  const projectStats = projects.map((project) => {
+    const count = reports.filter(
+      (report) => (report.projectName || "") === project.name,
+    ).length;
+    return { id: project.id, name: project.name, count };
+  });
+
+  const totalReportsLabel = totalReports || reports.length;
+
   const allVisibleSelected =
     reports.length > 0 &&
     reports.every((report) => selectedReportIds.includes(report.id));
@@ -279,10 +301,10 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-semibold text-navy-950 dark:text-white">Report Dashboard</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={handleDownloadExcel}
@@ -375,6 +397,73 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      {projectStats.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-2 pt-1">
+          <button
+            type="button"
+            onClick={() =>
+              setFilters((prev) => ({
+                ...prev,
+                projectName: "",
+              }))
+            }
+            className={`flex min-w-[160px] flex-col items-start justify-between rounded-xl bg-gradient-to-br from-slate-700 to-slate-500 px-3 py-3 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)] transition hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(15,23,42,0.6)] ${
+              !filters.projectName
+                ? "ring-2 ring-offset-2 ring-offset-slate-50 ring-navy-900 dark:ring-offset-navy-900"
+                : ""
+            }`}
+          >
+            <span className="text-xs font-semibold uppercase tracking-wide opacity-90">
+              All Projects
+            </span>
+            <p className="mt-1 text-xs font-semibold">All reports</p>
+            <p className="mt-2 text-xl font-bold">{totalReportsLabel}</p>
+            <p className="mt-1 text-[11px] opacity-90">
+              total report{totalReportsLabel === 1 ? "" : "s"}
+            </p>
+          </button>
+          {projectStats.map((stat, index) => {
+            const colors = [
+              "from-blue-500 to-sky-400",
+              "from-emerald-500 to-lime-400",
+              "from-amber-500 to-orange-400",
+              "from-fuchsia-500 to-pink-400",
+            ];
+            const bg = colors[index % colors.length];
+            const isActive = filters.projectName === stat.name;
+
+            return (
+              <button
+                key={stat.id}
+                type="button"
+                onClick={() =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    projectName: prev.projectName === stat.name ? "" : stat.name,
+                  }))
+                }
+                className={`flex min-w-[160px] flex-col items-start justify-between rounded-xl bg-gradient-to-br ${bg} px-3 py-3 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)] transition hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(15,23,42,0.6)] ${
+                  isActive
+                    ? "ring-2 ring-offset-2 ring-offset-slate-50 ring-navy-900 dark:ring-offset-navy-900"
+                    : ""
+                }`}
+              >
+                <span className="text-xs font-semibold uppercase tracking-wide opacity-90">
+                  Project
+                </span>
+                <p className="mt-1 line-clamp-2 text-xs font-semibold">
+                  {stat.name || "No Project"}
+                </p>
+                <p className="mt-2 text-xl font-bold">{stat.count}</p>
+                <p className="mt-1 text-[11px] opacity-90">
+                  report{stat.count === 1 ? "" : "s"} in this project
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="grid gap-3 rounded-xl border border-navy-200 bg-navy-50 p-3 md:grid-cols-4 dark:border-navy-700 dark:bg-navy-800">
         <select
