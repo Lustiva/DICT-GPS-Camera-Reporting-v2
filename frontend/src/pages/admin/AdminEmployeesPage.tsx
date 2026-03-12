@@ -48,6 +48,10 @@ export default function AdminEmployeesPage() {
   const [deletingEmployee, setDeletingEmployee] = useState<EmployeeProfile | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [designations, setDesignations] = useState<Designation[]>([]);
+  const [fullNameErrorCreate, setFullNameErrorCreate] = useState("");
+  const [fullNameErrorEdit, setFullNameErrorEdit] = useState("");
+  const [cpErrorCreate, setCpErrorCreate] = useState("");
+  const [cpErrorEdit, setCpErrorEdit] = useState("");
 
   const [form, setForm] = useState<CreateEmployeeForm>({
     employeeNo: "",
@@ -159,6 +163,17 @@ export default function AdminEmployeesPage() {
     if (!editingEmployeeId) return;
 
     setCreateError("");
+
+    const fullNamePattern = /^[A-Za-z\s]+$/;
+    if (!fullNamePattern.test(editForm.fullName.trim())) {
+      setCreateError("Full Name must not contain special characters (letters and spaces only).");
+      return;
+    }
+    const cpPattern = /^09[0-9]{9}$/;
+    if (!cpPattern.test(editForm.cpNumber.trim())) {
+      setCreateError("CP Number must start with 09 and be exactly 11 digits.");
+      return;
+    }
     setEditing(true);
     try {
       const payload: Record<string, string> = {
@@ -207,6 +222,19 @@ export default function AdminEmployeesPage() {
     setCreateError("");
     setCreateSuccess("");
     setCreating(true);
+
+    const fullNamePattern = /^[A-Za-z\s]+$/;
+    if (!fullNamePattern.test(form.fullName.trim())) {
+      setCreating(false);
+      setCreateError("Full Name must not contain special characters (letters and spaces only).");
+      return;
+    }
+    const cpPattern = /^09[0-9]{9}$/;
+    if (!cpPattern.test(form.cpNumber.trim())) {
+      setCreating(false);
+      setCreateError("CP Number must start with 09 and be exactly 11 digits.");
+      return;
+    }
 
     try {
       const payload: Record<string, string> = {
@@ -331,15 +359,33 @@ export default function AdminEmployeesPage() {
                 </span>
                 <input
                   value={editForm.fullName}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const value = e.target.value;
                     setEditForm((prev) => ({
                       ...prev,
-                      fullName: formatNameInput(e.target.value),
-                    }))
-                  }
+                      fullName: formatNameInput(value),
+                    }));
+                    const fullNamePattern = /^[A-Za-z\s]+$/;
+                    if (value && !fullNamePattern.test(value.trim())) {
+                      setFullNameErrorEdit(
+                        "Full Name must not contain special characters (letters and spaces only)."
+                      );
+                    } else {
+                      setFullNameErrorEdit("");
+                    }
+                  }}
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                  className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 ${
+                    fullNameErrorEdit
+                      ? "border-red-500 focus:border-red-500"
+                      : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
+                  }`}
                 />
+                {fullNameErrorEdit && (
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                    {fullNameErrorEdit}
+                  </p>
+                )}
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
@@ -361,12 +407,45 @@ export default function AdminEmployeesPage() {
                 </span>
                 <input
                   value={editForm.cpNumber}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, cpNumber: e.target.value }))
-                  }
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, "").slice(0, 11);
+                    setEditForm((prev) => ({
+                      ...prev,
+                      cpNumber: value,
+                    }));
+                    const fullPattern = /^09[0-9]{9}$/;
+                    if (!value) {
+                      setCpErrorEdit("");
+                      return;
+                    }
+                    if (!value.startsWith("0")) {
+                      setCpErrorEdit("CP Number must start with 09 and be exactly 11 digits.");
+                      return;
+                    }
+                    if (value.length >= 2 && !value.startsWith("09")) {
+                      setCpErrorEdit("CP Number must start with 09 and be exactly 11 digits.");
+                      return;
+                    }
+                    if (value.length === 11 && !fullPattern.test(value)) {
+                      setCpErrorEdit("CP Number must start with 09 and be exactly 11 digits.");
+                      return;
+                    }
+                    setCpErrorEdit("");
+                  }}
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                  maxLength={11}
+                  pattern="^09[0-9]{9}$"
+                  inputMode="numeric"
+                  title="CP Number must start with 09 and be exactly 11 digits"
+                  className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 ${
+                    cpErrorEdit
+                      ? "border-red-500 focus:border-red-500"
+                      : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
+                  }`}
                 />
+                {cpErrorEdit && (
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{cpErrorEdit}</p>
+                )}
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
@@ -436,6 +515,25 @@ export default function AdminEmployeesPage() {
                 >
                   <option value="EMPLOYEE">EMPLOYEE</option>
                   <option value="ADMIN">ADMIN</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                  Status *
+                </span>
+                <select
+                  value={editForm.status}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      status: e.target.value as "ACTIVE" | "INACTIVE",
+                    }))
+                  }
+                  required
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                >
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
                 </select>
               </label>
               <label className="block md:col-span-2 xl:col-span-2">
@@ -514,16 +612,34 @@ export default function AdminEmployeesPage() {
                 </span>
                 <input
                   value={form.fullName}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const value = e.target.value;
                     setForm((prev) => ({
                       ...prev,
-                      fullName: formatNameInput(e.target.value),
-                    }))
-                  }
+                      fullName: formatNameInput(value),
+                    }));
+                    const fullNamePattern = /^[A-Za-z\s]+$/;
+                    if (value && !fullNamePattern.test(value.trim())) {
+                      setFullNameErrorCreate(
+                        "Full Name must not contain special characters (letters and spaces only)."
+                      );
+                    } else {
+                      setFullNameErrorCreate("");
+                    }
+                  }}
                   placeholder="Full name"
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
+                  className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500 ${
+                    fullNameErrorCreate
+                      ? "border-red-500 focus:border-red-500"
+                      : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
+                  }`}
                 />
+                {fullNameErrorCreate && (
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                    {fullNameErrorCreate}
+                  </p>
+                )}
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
@@ -546,13 +662,46 @@ export default function AdminEmployeesPage() {
                 </span>
                 <input
                   value={form.cpNumber}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, cpNumber: e.target.value }))
-                  }
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, "").slice(0, 11);
+                    setForm((prev) => ({
+                      ...prev,
+                      cpNumber: value,
+                    }));
+                    const fullPattern = /^09[0-9]{9}$/;
+                    if (!value) {
+                      setCpErrorCreate("");
+                      return;
+                    }
+                    if (!value.startsWith("0")) {
+                      setCpErrorCreate("CP Number must start with 09 and be exactly 11 digits.");
+                      return;
+                    }
+                    if (value.length >= 2 && !value.startsWith("09")) {
+                      setCpErrorCreate("CP Number must start with 09 and be exactly 11 digits.");
+                      return;
+                    }
+                    if (value.length === 11 && !fullPattern.test(value)) {
+                      setCpErrorCreate("CP Number must start with 09 and be exactly 11 digits.");
+                      return;
+                    }
+                    setCpErrorCreate("");
+                  }}
                   placeholder="CP Number"
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
+                  maxLength={11}
+                  pattern="^09[0-9]{9}$"
+                  inputMode="numeric"
+                  title="CP Number must start with 09 and be exactly 11 digits"
+                  className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500 ${
+                    cpErrorCreate
+                      ? "border-red-500 focus:border-red-500"
+                      : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
+                  }`}
                 />
+                {cpErrorCreate && (
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{cpErrorCreate}</p>
+                )}
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
@@ -709,40 +858,63 @@ export default function AdminEmployeesPage() {
         ) : (
           <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
             <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
-              <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
+              <thead className="bg-navy-50 text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
                 <tr>
-                  <th className="px-3 py-3">Employee No</th>
-                  <th className="px-3 py-3">Full Name</th>
-                  <th className="px-3 py-3">Email</th>
-                  <th className="px-3 py-3">CP Number</th>
-                  <th className="px-3 py-3">Position</th>
-                  <th className="px-3 py-3">Projects</th>
-                  <th className="px-3 py-3">Branch</th>
-                  <th className="px-3 py-3">Role</th>
-                  <th className="px-3 py-3">Status</th>
-                  <th className="px-3 py-3">Created</th>
+                  <th className="px-3 py-3 text-left">Employee No</th>
+                  <th className="px-3 py-3 text-left">Full Name</th>
+                  <th className="px-3 py-3 text-left">Email</th>
+                  <th className="px-3 py-3 text-left">CP Number</th>
+                  <th className="px-3 py-3 text-left">Position</th>
+                  <th className="px-3 py-3 text-left">Projects</th>
+                  <th className="px-3 py-3 text-left">Branch</th>
+                  <th className="px-3 py-3 text-left">Role</th>
+                  <th className="px-3 py-3 text-left">Status</th>
+                  <th className="px-3 py-3 text-left">Created</th>
                   <th className="px-3 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
                 {employees.map((employee) => (
                   <tr key={employee.id}>
-                    <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">
+                    <td className="px-3 py-3 text-left font-medium text-navy-900 dark:text-white">
                       {employee.employeeNo}
                     </td>
-                    <td className="px-3 py-3 text-navy-900 dark:text-navy-100">{employee.fullName}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.email}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.cpNumber || "-"}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.position || "-"}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.projects || "-"}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.branch || "-"}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">{employee.role}</td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
+                    <td className="px-3 py-3 text-left text-navy-900 dark:text-navy-100">{employee.fullName}</td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.email}</td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.cpNumber || "-"}</td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.position || "-"}</td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.projects || "-"}</td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.branch || "-"}</td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.role}</td>
+                    <td className="px-3 py-3 text-left">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-sm ${
+                          employee.status === "ACTIVE"
+                            ? "border-green-200 bg-green-50 text-green-800 dark:border-green-700/50 dark:bg-green-500/15 dark:text-green-300"
+                            : employee.status === "INACTIVE"
+                              ? "border-red-200 bg-red-50 text-red-800 dark:border-red-700/50 dark:bg-red-500/15 dark:text-red-300"
+                              : "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-600 dark:bg-navy-700/50 dark:text-navy-300"
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                            employee.status === "ACTIVE"
+                              ? "bg-green-500 dark:bg-green-400"
+                              : employee.status === "INACTIVE"
+                                ? "bg-red-500 dark:bg-red-400"
+                                : "bg-navy-400"
+                          }`}
+                          aria-hidden
+                        />
+                        {employee.status || "-"}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">
                       {employee.createdAt
                         ? new Date(employee.createdAt).toLocaleString()
                         : "-"}
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-3 py-3 text-right">
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"

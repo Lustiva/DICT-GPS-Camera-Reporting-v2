@@ -38,7 +38,7 @@ async function reverseGeocode(lat: number, lng: number) {
 export default function EmployeeCameraPage() {
   const webcamRef = useRef<Webcam | null>(null);
   const { user } = useAuth();
-  const { autoCapture: isAutoCaptureEnabled } = useTheme();
+  const { autoSendReport: isAutoSendReportEnabled } = useTheme();
 
   const [cameraFacing, setCameraFacing] = useState<CameraFacing>("environment");
   const [strictRearCamera, setStrictRearCamera] = useState(true);
@@ -167,7 +167,7 @@ export default function EmployeeCameraPage() {
 
     const loadStaticMapImage = async (latitude: number, longitude: number, accuracy?: number): Promise<HTMLImageElement> => {
       // Get tile coordinates for the center point at zoom 15
-      const zoom = 15;
+      const zoom = 19;
       const n = Math.pow(2, zoom);
       const xTileExact = ((longitude + 180) / 360) * n;
       const latRad = (latitude * Math.PI) / 180;
@@ -440,7 +440,7 @@ export default function EmployeeCameraPage() {
     const verticalPad = overlayHeight * 0.09;
     const mapSize = Math.min(
       overlayHeight - verticalPad * 2,
-      canvas.width * 0.24
+      canvas.width * 0.30
     );
     const mapX = horizontalPad;
     const mapY = overlayY + verticalPad;
@@ -474,13 +474,14 @@ export default function EmployeeCameraPage() {
     const textTop = overlayY + verticalPad;
     const textHeight = overlayHeight - verticalPad * 2;
 
-    const bodyLineHeight = textHeight / 7;
+    const bodyLineHeight = textHeight / 8;
     const mainLineHeight = bodyLineHeight * 1.35;
     const gap = bodyLineHeight * 0.12;
     const mainFontSize = mainLineHeight * 0.8;
     const bodyFontSize = bodyLineHeight * 0.78;
 
     const mainLocation = formatMainLocation(fullAddress);
+    const projectLine = `Project: ${projectName}`;
     const coordsLine = `Lat ${lat.toFixed(6)}° Long ${lng.toFixed(6)}°`;
     const timestampLine = formatTimestamp(capturedDate);
     const employeeLine = `Captured by: ${user?.fullName || "Unknown"} (${user?.employeeNo || "-"})`;
@@ -489,6 +490,22 @@ export default function EmployeeCameraPage() {
     ctx.textBaseline = "top";
 
     let y = textTop;
+
+    // Draw Project Name
+    ctx.fillStyle = "#FACC15";
+    y = drawWrappedTextBlock({
+      text: projectLine,
+      x: textX,
+      y,
+      maxWidth: textWidth,
+      maxLines: 1,
+      fontSize: bodyFontSize,
+      fontWeight: 700,
+      lineHeight: bodyLineHeight,
+    });
+    y += gap;
+    ctx.fillStyle = "#ffffff";
+
     y = drawWrappedTextBlock({
       text: mainLocation,
       x: textX,
@@ -586,7 +603,7 @@ export default function EmployeeCameraPage() {
     }
 
     // Show auto-upload notification toast when upload starts
-    if (isAutoCaptureEnabled && !capturePreview) {
+    if (isAutoSendReportEnabled && !capturePreview) {
       setShowAutoUploadToast(true);
     }
 
@@ -627,25 +644,24 @@ export default function EmployeeCameraPage() {
 
   const showMiniMap = !capturePreview && lat !== null && lng !== null;
 
-  // AUTO CAPTURE: Automatically trigger upload when a photo is captured (if enabled)
+  // AUTO SEND REPORT: Automatically trigger upload when a photo is captured (if enabled)
   // Uses autoUploadAttempted to prevent infinite loops if upload fails
   useEffect(() => {
-    if (isAutoCaptureEnabled && capturedBlob && !isUploading && !autoUploadAttempted) {
+    if (isAutoSendReportEnabled && capturedBlob && !isUploading && !autoUploadAttempted) {
       setAutoUploadAttempted(true);
       handleUpload();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [capturedBlob, isAutoCaptureEnabled, isUploading, autoUploadAttempted]);
+  }, [capturedBlob, isAutoSendReportEnabled, isUploading, autoUploadAttempted]);
 
   // Calculate display address for overlay
   const displayAddress = address || (geoLoading ? "Resolving address..." : lat !== null ? `${lat.toFixed(6)}, ${lng?.toFixed(6)}` : "GPS not ready");
 
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-hidden bg-slate-50">
-      {/* STATE 1: LIVE CAMERA or STATE 2: CAPTURED PREVIEW */}
-      <div className="flex-1 relative w-full h-full min-h-0 bg-black flex items-center justify-center">
-        {!capturePreview ? (
-          /* LIVE CAMERA */
+    <div className="flex flex-col h-full min-h-0 overflow-hidden bg-slate-50 pb-12 md:pb-14">
+      {/* STATE 1: LIVE CAMERA - Only render when NOT in preview mode */}
+      {!capturePreview && (
+        <div className="flex-1 relative w-full min-h-0 bg-black flex items-center justify-center">
           <Webcam
             ref={webcamRef}
             audio={false}
@@ -664,56 +680,50 @@ export default function EmployeeCameraPage() {
               );
             }}
           />
-        ) : (
-          /* CAPTURED PREVIEW - TOP SECTION (The Photo) */
-          <img
-            src={capturePreview}
-            alt="Stamped capture preview"
-            className="max-h-full w-auto object-contain"
+
+          {/* Top gradient overlay - covers entire camera area */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/80 via-black/35 to-transparent" />
+          {/* Bottom gradient overlay - covers entire camera area */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+
+          {/* Camera Shutter Flash Animation */}
+          <div
+            className={`absolute inset-0 z-50 pointer-events-none bg-white transition-opacity duration-200 ease-in-out ${
+              isFlashing ? "opacity-100" : "opacity-0"
+            }`}
           />
-        )}
 
-        {/* Top gradient overlay - covers entire camera area */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/80 via-black/35 to-transparent" />
-        {/* Bottom gradient overlay - covers entire camera area */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
-
-        {/* Camera Shutter Flash Animation */}
-        <div
-          className={`absolute inset-0 z-50 pointer-events-none bg-white transition-opacity duration-200 ease-in-out ${
-            isFlashing ? "opacity-100" : "opacity-0"
-          }`}
-        />
-
-        {/* Auto-Upload Notification Toast */}
-        {showAutoUploadToast && isAutoCaptureEnabled && (
-          <div className="absolute top-20 left-1/2 -translate-x-1/2 z-40 animate-in fade-in slide-in-from-top-2 duration-300">
-            <div className="flex items-center gap-2 bg-black/80 backdrop-blur-sm text-white px-4 py-2 rounded-full shadow-lg border border-white/20">
-              <Loader2 size={14} className="animate-spin text-blue-400" />
-              <span className="text-sm font-medium">Photo captured & saving...</span>
-            </div>
-          </div>
-        )}
-
-        {/* Top Left Container - Map and Address together */}
-        {showMiniMap && lat !== null && lng !== null && (
-          <div className="absolute top-4 left-4 z-10 flex items-start gap-2">
-            {/* Live Mini Map - Left side */}
-            <div className="w-32 h-24 rounded-lg overflow-hidden border border-white/30 shadow-lg bg-black/50">
-              <div className="flex items-center gap-1 bg-black/45 px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.1em] text-white">
-                <MapPin size={9} />
-                Live Map
+          {/* Auto-Upload Notification Toast */}
+          {showAutoUploadToast && isAutoSendReportEnabled && (
+            <div className="absolute top-20 left-1/2 -translate-x-1/2 z-40 animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="flex items-center gap-2 bg-black/80 backdrop-blur-sm text-white px-4 py-2 rounded-full shadow-lg border border-white/20">
+                <Loader2 size={14} className="animate-spin text-blue-400" />
+                <span className="text-sm font-medium">Photo captured & saving...</span>
               </div>
-              <div className="h-20 sm:h-24">
+            </div>
+          )}
+
+          {/* Top Left Container - Map and Address side by side */}
+          {showMiniMap && lat !== null && lng !== null && (
+            <div className="absolute top-3 left-3 right-3 z-10 flex flex-row items-start gap-2 sm:top-4 sm:left-4 sm:right-auto">
+              {/* Live Mini Map - Left side */}
+              <div className="w-32 h-24 shrink-0 rounded-lg overflow-hidden border border-white/30 shadow-lg bg-black/50">
+                <div className="flex items-center gap-1 bg-black/45 px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.1em] text-white">
+                  <MapPin size={9} />
+                  Live Map
+                </div>
+                <div className="h-20 sm:h-24">
                 <MapContainer
                   key={`${lat}-${lng}`}
                   center={[lat, lng]}
-                  zoom={16}
-                  scrollWheelZoom={false}
-                  doubleClickZoom={false}
-                  keyboard={false}
-                  dragging={false}
-                  touchZoom={false}
+                  zoom={17}
+                  minZoom={13}
+                  maxZoom={19}
+                  scrollWheelZoom={true}
+                  doubleClickZoom={true}
+                  keyboard={true}
+                  dragging={true}
+                  touchZoom={true}
                   zoomControl={false}
                   attributionControl={false}
                   className="h-full w-full"
@@ -721,36 +731,34 @@ export default function EmployeeCameraPage() {
                   <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                   <Marker position={[lat, lng]} icon={userPinpointIcon} />
                 </MapContainer>
+                </div>
+              </div>
+
+              {/* Address Display - right of map */}
+              <div className="min-w-0 flex-1 bg-black/70 text-white px-3 py-2 rounded-lg text-[10px] backdrop-blur-sm shadow-lg">
+                {/* Latitude & Longitude */}
+                <p className="font-mono text-[9px] text-blue-300">
+                  Lat {lat?.toFixed(6)}° Long {lng?.toFixed(6)}°
+                </p>
+                {/* Time & Date */}
+                <p className="text-[9px] text-gray-300 mt-0.5">
+                  {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} - {new Date().toLocaleDateString('en-GB')}
+                </p>
+                {/* Full Address - wraps within panel */}
+                <p className="break-words font-medium text-white text-xs mt-1">
+                  {displayAddress}
+                </p>
+                {(geoError || cameraError) && (
+                  <p className="mt-1 rounded bg-red-600/85 px-2 py-1 text-[9px] text-white">
+                    {geoError || cameraError}
+                  </p>
+                )}
               </div>
             </div>
+          )}
 
-            {/* Address Display - Right of map (lat, long, time, date, address) */}
-            <div className="bg-black/70 text-white px-3 py-2 rounded-lg text-[10px] backdrop-blur-sm shadow-lg max-w-[50%]">
-              {/* Latitude & Longitude */}
-              <p className="font-mono text-[9px] text-blue-300">
-                Lat {lat?.toFixed(6)}° Long {lng?.toFixed(6)}°
-              </p>
-              {/* Time & Date */}
-              <p className="text-[9px] text-gray-300 mt-0.5">
-                {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} - {new Date().toLocaleDateString('en-GB')}
-              </p>
-              {/* Full Address */}
-              <p className="truncate font-medium text-white text-xs mt-1">
-                {displayAddress}
-              </p>
-              {(geoError || cameraError) && (
-                <p className="mt-1 rounded bg-red-600/85 px-2 py-1 text-[9px] text-white">
-                  {geoError || cameraError}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Bottom Controls - Shows different UI for Live vs Captured */}
-        <div className="absolute inset-x-0 bottom-12 md:bottom-14 px-4 pb-4 pt-16 z-10">
-          {!capturePreview ? (
-            /* LIVE CAMERA CONTROLS */
+          {/* Bottom Controls - Shows different UI for Live vs Captured */}
+          <div className="absolute inset-x-0 bottom-12 md:bottom-14 px-4 pb-4 pt-16 z-10">
             <div className="space-y-3">
               <div className="text-center text-white">
                 <p className="text-xs font-semibold text-yellow-400 uppercase tracking-[0.14em]">
@@ -783,82 +791,27 @@ export default function EmployeeCameraPage() {
                 <div className="w-11" /> {/* Spacer to balance the layout */}
               </div>
             </div>
-          ) : (
-            /* CAPTURED PREVIEW CONTROLS - Already showing the photo above */
-            null
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* STATE 2: CAPTURED PREVIEW - FULL ORIENTATION-AWARE LAYOUT */}
       {capturePreview && (
-        /* Main Preview Wrapper - stacks vertical by default, side-by-side in landscape/md */
-        <div className="w-full h-full bg-black overflow-hidden flex flex-col landscape:flex-row md:flex-row">
-          {/* Image Container (Top / Left) */}
-          <div className="flex-1 min-h-0 min-w-0 flex items-center justify-center bg-gray-900 relative">
+        /* Main Preview Wrapper — on mobile: image top (thinner), panel below; buttons at bottom with thin gap */
+        <div className="flex flex-1 w-full min-h-0 flex-col overflow-hidden bg-black landscape:flex-row md:flex-row">
+          {/* Image: thinner min height on mobile so less big space; photo still visible */}
+          <div className="flex min-h-[28vh] min-w-0 flex-1 items-center justify-center bg-gray-900 relative py-1 md:min-h-0 md:py-0">
             <img
               src={capturePreview}
               alt="Stamped capture preview"
-              className="max-w-full max-h-full object-contain"
+              className="h-full w-full object-contain"
             />
-            
-            {/* Watermark Stamp Overlay - positioned at bottom of image */}
-            <div className="absolute bottom-2 left-2 right-2 flex items-stretch gap-2 z-20">
-              {/* Left Side - Map Inset */}
-              <div className="w-24 h-24 shrink-0 overflow-hidden rounded-sm border-[1px] border-white/40 shadow-md bg-black">
-                {lat !== null && lng !== null && (
-                  <div className="relative w-full h-full">
-                    <img
-                      src={`https://tile.openstreetmap.org/15/${Math.floor(((lng + 180) / 360) * Math.pow(2, 15))}/${Math.floor(((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * Math.pow(2, 15))}.png`}
-                      alt="Map preview"
-                      className="w-full h-full object-cover"
-                      crossOrigin="anonymous"
-                    />
-                    {/* Red Location Pin */}
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-                      <div className="relative">
-                        {/* Pin body */}
-                        <div className="w-4 h-4 rounded-full bg-red-500 border-2 border-white shadow-md" />
-                        {/* Pin center dot */}
-                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-white" />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-              
-              {/* Right Side - Data Block */}
-              <div className="flex-1 bg-black/60 text-white p-2 rounded-sm backdrop-blur-sm flex flex-col justify-center shadow-md">
-                <div className="whitespace-normal break-words">
-                  {/* Project Name */}
-                  <div className="font-bold text-sm text-yellow-400">
-                    Project: {projectName}
-                  </div>
-                  {/* Main Title - City/Region */}
-                  <p className="text-base md:text-lg font-medium leading-tight mb-1 mt-1">
-                    {address ? address.split(',').slice(0, 2).join(', ').trim() : 'Unknown Location'}
-                  </p>
-                  {/* Full Address */}
-                  <p className="text-[10px] md:text-xs text-gray-200 leading-tight">
-                    {address || 'No address available'}
-                  </p>
-                  {/* Coordinates */}
-                  <p className="text-[10px] md:text-xs text-gray-200 leading-tight mt-1">
-                    Lat {lat?.toFixed(6)}° Long {lng?.toFixed(6)}°
-                  </p>
-                  {/* Timestamp */}
-                  <p className="text-[10px] md:text-xs text-gray-200 leading-tight">
-                    {capturedAt ? new Date(capturedAt).toLocaleString() : ''}
-                  </p>
-                </div>
-              </div>
-            </div>
           </div>
 
-          {/* Side/Bottom Panel (Stamp + Controls) - bottom in portrait, right in landscape */}
-          <div className="shrink-0 flex flex-col bg-gray-900 w-full landscape:w-80 md:w-96 border-t landscape:border-t-0 landscape:border-l border-gray-700 overflow-y-auto max-h-full">
-            {/* Top part (Data) */}
-            <div className="p-4 text-sm text-white">
+          {/* Panel: scrollable details + buttons; minimal bottom padding (page root already reserves nav space) */}
+          <div className="flex max-h-[55vh] min-h-0 w-full shrink-0 flex-col overflow-hidden border-t border-gray-700 bg-gray-900 pb-2 landscape:max-h-none landscape:w-80 landscape:border-t-0 landscape:border-l md:max-h-none md:w-96">
+            {/* Scrollable details — flex-1 overflow-y-auto so PROJECT/LOCATION never hidden by buttons */}
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm text-white">
               <div className="flex items-center gap-2 mb-3">
                 <CheckCircle2 size={16} className="text-emerald-400" />
                 <span className="font-medium text-emerald-300">Stamped photo ready</span>
@@ -891,10 +844,10 @@ export default function EmployeeCameraPage() {
               </div>
             </div>
 
-            {/* Bottom part (Controls) - Conditionally render based on Auto Capture setting */}
-            <div className="p-4 mt-auto flex flex-col gap-3 bg-black">
-              {isAutoCaptureEnabled ? (
-                /* FLOW B: AUTO CAPTURE IS ON - Show loading spinner or error recovery */
+            {/* Retake / Upload — at bottom with thin space only above nav */}
+            <div className="mt-auto shrink-0 flex flex-col gap-3 border-t border-gray-700 bg-gray-900 p-4 pb-2">
+              {isAutoSendReportEnabled ? (
+                /* FLOW B: AUTO SEND REPORT IS ON - Show loading spinner or error recovery */
                 captureError ? (
                   /* Auto-capture failed - show error with retry option */
                   <div className="flex flex-col items-center justify-center gap-3 py-4">
@@ -922,7 +875,7 @@ export default function EmployeeCameraPage() {
                   </div>
                 )
               ) : (
-                /* FLOW A: AUTO CAPTURE IS OFF - Show manual Retake and Upload buttons */
+                /* FLOW A: AUTO SEND REPORT IS OFF - Show manual Retake and Upload buttons */
                 <>
                   <button
                     type="button"

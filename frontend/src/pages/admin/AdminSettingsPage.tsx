@@ -1,8 +1,8 @@
-import { Camera, Moon, Sun } from "lucide-react";
+import { Moon, Send, Sun } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 
 export default function AdminSettingsPage() {
-  const { theme, toggleTheme, autoCapture, toggleAutoCapture } = useTheme();
+  const { theme, toggleTheme, autoSendReport, toggleAutoSendReport } = useTheme();
   const isDark = theme === "dark";
 
   return (
@@ -45,25 +45,25 @@ export default function AdminSettingsPage() {
 
         <div className="flex items-center justify-between rounded-xl border border-navy-100 p-4 dark:border-navy-700">
           <div className="flex items-center gap-3">
-            <Camera size={20} className={autoCapture ? "text-navy-600 dark:text-navy-400" : "text-navy-400 dark:text-navy-500"} />
+            <Send size={20} className={autoSendReport ? "text-navy-600 dark:text-navy-400" : "text-navy-400 dark:text-navy-500"} />
             <div>
-              <p className="text-sm font-medium text-navy-900 dark:text-white">Auto Capture</p>
+              <p className="text-sm font-medium text-navy-900 dark:text-white">Auto Send Report</p>
               <p className="text-xs text-navy-600 dark:text-navy-400">
-                {autoCapture ? "Auto capture is enabled" : "Auto capture is disabled"}
+                {autoSendReport ? "Auto send report is enabled" : "Auto send report is disabled"}
               </p>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={toggleAutoCapture}
+            onClick={toggleAutoSendReport}
             className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
-              autoCapture ? "bg-navy-500" : "bg-navy-200"
+              autoSendReport ? "bg-navy-500" : "bg-navy-200"
             }`}
           >
             <span
               className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                autoCapture ? "translate-x-6" : "translate-x-1"
+                autoSendReport ? "translate-x-6" : "translate-x-1"
               }`}
             />
           </button>
