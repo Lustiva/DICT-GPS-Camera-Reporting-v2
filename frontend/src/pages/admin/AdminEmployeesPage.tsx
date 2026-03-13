@@ -39,6 +39,7 @@ export default function AdminEmployeesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [projectFilter, setProjectFilter] = useState("");
   const [createError, setCreateError] = useState("");
   const [createSuccess, setCreateSuccess] = useState("");
   const [creating, setCreating] = useState(false);
@@ -129,6 +130,20 @@ export default function AdminEmployeesPage() {
     const timer = window.setTimeout(() => setCreateSuccess(""), 2200);
     return () => window.clearTimeout(timer);
   }, [createSuccess]);
+
+  const projectEmployeeStats = projects.map((project) => {
+    const count = employees.filter(
+      (emp) => (emp.projects || "") === project.name,
+    ).length;
+    return { id: project.id, name: project.name, count };
+  });
+
+  const filteredEmployees =
+    projectFilter.trim() === ""
+      ? employees
+      : employees.filter(
+          (emp) => (emp.projects || "") === projectFilter.trim(),
+        );
 
   const getApiErrorMessage = (err: unknown, fallback: string) => {
     if (axios.isAxiosError(err)) {
@@ -819,6 +834,70 @@ export default function AdminEmployeesPage() {
         </div>
       )}
 
+      {projectEmployeeStats.length > 0 && (
+        <section className="space-y-1">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-200">
+            Projects Overview
+          </h2>
+          <div className="flex gap-3 overflow-x-auto pt-1 pb-2">
+            <button
+              type="button"
+              onClick={() => setProjectFilter("")}
+              className={`flex min-w-[160px] flex-col items-start justify-between rounded-xl bg-gradient-to-br from-slate-700 to-slate-500 px-3 py-3 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)] transition hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(15,23,42,0.6)] ${
+                projectFilter === ""
+                  ? "ring-2 ring-offset-2 ring-offset-slate-50 ring-navy-900 dark:ring-offset-navy-900"
+                  : ""
+              }`}
+            >
+              <span className="text-xs font-semibold uppercase tracking-wide opacity-90">
+                All Projects
+              </span>
+              <p className="mt-1 text-xs font-semibold">All accounts</p>
+              <p className="mt-2 text-xl font-bold">{employees.length}</p>
+              <p className="mt-1 text-[11px] opacity-90">
+                total account{employees.length === 1 ? "" : "s"}
+              </p>
+            </button>
+            {projectEmployeeStats.map((stat, index) => {
+              const colors = [
+                "from-blue-500 to-sky-400",
+                "from-emerald-500 to-lime-400",
+                "from-amber-500 to-orange-400",
+                "from-fuchsia-500 to-pink-400",
+              ];
+              const bg = colors[index % colors.length];
+              return (
+                <button
+                  key={stat.id}
+                  type="button"
+                  onClick={() =>
+                    setProjectFilter((prev) =>
+                      prev === stat.name ? "" : stat.name,
+                    )
+                  }
+                  className={`flex min-w-[160px] flex-col items-start justify-between rounded-xl bg-gradient-to-br ${bg} px-3 py-3 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)] transition hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(15,23,42,0.6)] ${
+                    projectFilter === stat.name
+                      ? "ring-2 ring-offset-2 ring-offset-slate-50 ring-navy-900 dark:ring-offset-navy-900"
+                      : ""
+                  }`}
+                >
+                  <span className="text-xs font-semibold uppercase tracking-wide opacity-90">
+                    Project
+                  </span>
+                  <p className="mt-1 line-clamp-2 text-xs font-semibold">
+                    {stat.name}
+                  </p>
+                  <p className="mt-2 text-xl font-bold">{stat.count}</p>
+                  <p className="mt-1 text-[11px] opacity-90">
+                    account{stat.count === 1 ? "" : "s"} in this project
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -874,7 +953,7 @@ export default function AdminEmployeesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
-                {employees.map((employee) => (
+                {filteredEmployees.map((employee) => (
                   <tr key={employee.id}>
                     <td className="px-3 py-3 text-left font-medium text-navy-900 dark:text-white">
                       {employee.employeeNo}
