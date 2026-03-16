@@ -2,7 +2,7 @@ const express = require("express");
 const path = require("path");
 const multer = require("multer");
 const { body } = require("express-validator");
-const db = require("../config/db");
+const Capture = require("../models/Capture");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
@@ -58,7 +58,7 @@ router.post(
       return res.status(400).json({ message: "Image file is required" });
     }
 
-    const payload = {
+    const capture = await Capture.create({
       employeeId: req.user.id,
       projectId: (req.body.projectId || "").trim(),
       projectName: (req.body.projectName || "").trim(),
@@ -67,39 +67,19 @@ router.post(
       lng: Number(req.body.lng),
       address: req.body.address.trim(),
       capturedAt: new Date(req.body.capturedAt),
-    };
-
-    const [result] = await db.execute(
-      "INSERT INTO captures (employeeId, projectId, projectName, imageUrl, lat, lng, address, capturedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-      [
-        payload.employeeId,
-        payload.projectId,
-        payload.projectName,
-        payload.imageUrl,
-        payload.lat,
-        payload.lng,
-        payload.address,
-        payload.capturedAt,
-      ]
-    );
-
-    const reportId = result.insertId;
-    const [rows] = await db.execute("SELECT * FROM captures WHERE id = ? LIMIT 1", [
-      reportId,
-    ]);
-    const row = rows[0];
+    });
 
     const report = {
-      id: row.id,
-      employee: row.employeeId,
-      projectId: row.projectId || "",
-      projectName: row.projectName || "",
-      imageUrl: row.imageUrl,
-      lat: Number(row.lat),
-      lng: Number(row.lng),
-      address: row.address,
-      capturedAt: row.capturedAt,
-      createdAt: row.createdAt,
+      id: capture._id,
+      employee: capture.employeeId,
+      projectId: capture.projectId || "",
+      projectName: capture.projectName || "",
+      imageUrl: capture.imageUrl,
+      lat: capture.lat,
+      lng: capture.lng,
+      address: capture.address,
+      capturedAt: capture.capturedAt,
+      createdAt: capture.createdAt,
     };
 
     res.status(201).json({ report });
@@ -111,13 +91,12 @@ router.get(
   requireAuth,
   requireRole("EMPLOYEE"),
   asyncHandler(async (req, res) => {
-    const [rows] = await db.execute(
-      "SELECT * FROM captures WHERE employeeId = ? ORDER BY createdAt DESC",
-      [req.user.id]
-    );
+    const captures = await Capture.find({ employeeId: req.user.id })
+      .sort({ createdAt: -1 })
+      .lean();
 
-    const reports = rows.map((row) => ({
-      id: row.id,
+    const reports = captures.map((row) => ({
+      id: row._id,
       employee: row.employeeId,
       projectId: row.projectId || "",
       projectName: row.projectName || "",
