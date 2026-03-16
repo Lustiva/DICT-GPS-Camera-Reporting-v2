@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken");
-const db = require("../config/db");
+const User = require("../models/User");
 const asyncHandler = require("../utils/asyncHandler");
 
 const requireAuth = asyncHandler(async (req, res, next) => {
@@ -12,11 +12,7 @@ const requireAuth = asyncHandler(async (req, res, next) => {
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const [rows] = await db.execute(
-      "SELECT id, role, employeeNo, fullName, email, cpNumber, position, projects, branch, status, theme FROM users WHERE id = ? LIMIT 1",
-      [payload.id]
-    );
-    const user = rows[0];
+    const user = await User.findById(payload.id).lean();
 
     if (!user) {
       return res.status(401).json({ message: "Unauthorized" });
@@ -28,7 +24,7 @@ const requireAuth = asyncHandler(async (req, res, next) => {
 
     const role = (user.role && String(user.role).toUpperCase()) === "ADMIN" ? "ADMIN" : "EMPLOYEE";
     req.user = {
-      id: user.id,
+      id: user._id,
       role,
       employeeNo: user.employeeNo,
       fullName: user.fullName,

@@ -1,39 +1,36 @@
 const path = require("path");
 const dotenv = require("dotenv");
 const bcrypt = require("bcryptjs");
-const connectDB = require("../src/config/db");
-const db = require("../src/config/db");
+const mongoose = require("mongoose");
 
 dotenv.config({ path: path.join(__dirname, "..", ".env") });
 dotenv.config({ path: path.join(__dirname, "..", ".env.example") });
 
+const User = require("../src/models/User");
+
 async function upsertUser({ role, employeeNo, fullName, email, password }) {
   const passwordHash = await bcrypt.hash(password, 10);
-
   const normalizedEmail = email.toLowerCase().trim();
 
-  await db.execute(
-    `INSERT INTO users (role, employeeNo, fullName, email, passwordHash, status)
-     VALUES (?, ?, ?, ?, ?, 'ACTIVE')
-     ON DUPLICATE KEY UPDATE
-       role = VALUES(role),
-       employeeNo = VALUES(employeeNo),
-       fullName = VALUES(fullName),
-       passwordHash = VALUES(passwordHash),
-       status = 'ACTIVE'`,
-    [role, employeeNo.trim(), fullName.trim(), normalizedEmail, passwordHash]
-  );
+  const user = await User.findOneAndUpdate(
+    { email: normalizedEmail },
+    {
+      role,
+      employeeNo: employeeNo.trim(),
+      fullName: fullName.trim(),
+      email: normalizedEmail,
+      passwordHash,
+      status: "ACTIVE",
+    },
+    { upsert: true, returnDocument: "after" }
+  ).lean();
 
-  const [rows] = await db.execute(
-    "SELECT id, email, employeeNo FROM users WHERE email = ? LIMIT 1",
-    [normalizedEmail]
-  );
-
-  return rows[0];
+  return user;
 }
 
 async function run() {
-  await connectDB();
+  await mongoose.connect(process.env.MONGODB_URI);
+  console.log("MongoDB connected for seeding.");
 
   const admin = {
     role: "ADMIN",
@@ -56,20 +53,24 @@ async function run() {
 
   console.log("Seed complete.");
   console.log("Admin:", {
-    id: adminUser.id,
+    id: adminUser._id,
     email: admin.email,
     password: admin.password,
     employeeNo: admin.employeeNo,
   });
   console.log("Employee:", {
-    id: employeeUser.id,
+    id: employeeUser._id,
     email: employee.email,
     password: employee.password,
     employeeNo: employee.employeeNo,
   });
+
+  await mongoose.disconnect();
+  process.exit(0);
 }
 
 run().catch(async (error) => {
   console.error(error);
+  await mongoose.disconnect();
   process.exit(1);
 });

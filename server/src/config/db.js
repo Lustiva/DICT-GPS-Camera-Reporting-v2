@@ -1,26 +1,13 @@
-const mysql = require("mysql2/promise");
+const mongoose = require("mongoose");
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || "localhost",
-  user: process.env.DB_USER || "root",
-  password: process.env.DB_PASSWORD || "",
-  database: process.env.DB_NAME || "gps_camera_db",
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  namedPlaceholders: false,
-});
-
-async function connectDB() {
-  const connection = await pool.getConnection();
+const connectDB = async () => {
   try {
-    await connection.ping();
-    console.log("MySQL connected.");
-  } finally {
-    connection.release();
+    const conn = await mongoose.connect(process.env.MONGODB_URI);
+    console.log(`\x1b[32mMongoDB Connected Successfully: ${conn.connection.host}\x1b[0m`);
+  } catch (error) {
+    console.error(`\x1b[31mMongoDB Connection Error: ${error.message}\x1b[0m`);
+    process.exit(1);
   }
-}
+};
 
 module.exports = connectDB;
-module.exports.pool = pool;
-module.exports.execute = (sql, params) => pool.execute(sql, params);
