@@ -1,0 +1,68 @@
+const mongoose = require("mongoose");
+
+const userSchema = new mongoose.Schema(
+  {
+    role: {
+      type: String,
+      enum: ["ADMIN", "EMPLOYEE"],
+      required: true,
+    },
+    employeeNo: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
+    fullName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    cpNumber: { type: String, default: "", trim: true },
+    position: { type: String, default: "", trim: true },
+    projects: { type: String, default: "", trim: true },
+    branch: { type: String, default: "", trim: true },
+    status: {
+      type: String,
+      enum: ["ACTIVE", "INACTIVE"],
+      default: "ACTIVE",
+    },
+    passwordHash: { type: String, required: true },
+    theme: {
+      type: String,
+      enum: ["light", "dark"],
+      default: "light",
+    },
+    pendingEmail: { type: String, default: "" },
+    emailVerificationCode: { type: String, default: "" },
+    emailVerificationExpires: { type: Date, default: null },
+  },
+  {
+    timestamps: true,
+    toJSON: {
+      virtuals: true,
+      transform(doc, ret) {
+        ret.id = ret._id;
+        delete ret._id;
+        delete ret.__v;
+      },
+    },
+    toObject: {
+      virtuals: true,
+      transform(doc, ret) {
+        ret.id = ret._id;
+        delete ret._id;
+        delete ret.__v;
+      },
+    },
+  }
+);
+
+module.exports = mongoose.model("User", userSchema);

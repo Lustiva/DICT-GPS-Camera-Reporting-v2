@@ -4,7 +4,7 @@ const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const nodemailer = require("nodemailer");
 const { body } = require("express-validator");
-const db = require("../config/db");
+const User = require("../models/User");
 const { requireAuth } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
@@ -14,7 +14,7 @@ const router = express.Router();
 function signToken(user) {
   return jwt.sign(
     {
-      id: user.id,
+      id: user._id || user.id,
       role: user.role,
     },
     process.env.JWT_SECRET,
@@ -32,11 +32,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { email, password } = req.body;
     const normalizedEmail = email.toLowerCase().trim();
-    const [rows] = await db.execute(
-      "SELECT id, role, employeeNo, fullName, email, cpNumber, position, projects, branch, status, passwordHash, theme FROM users WHERE email = ? LIMIT 1",
-      [normalizedEmail]
-    );
-    const user = rows[0];
+    const user = await User.findOne({ email: normalizedEmail }).lean();
 
     if (!user) {
       return res.status(401).json({ message: "Invalid credentials" });
@@ -57,7 +53,7 @@ router.post(
       token,
       role,
       profile: {
-        id: user.id,
+        id: user._id,
         employeeNo: user.employeeNo,
         fullName: user.fullName,
         email: user.email,
@@ -100,7 +96,6 @@ router.patch(
   "/me/theme",
   requireAuth,
   asyncHandler(async (req, res) => {
-    // Only admins can change theme
     if (req.user.role !== "ADMIN") {
       return res.status(403).json({ message: "Only admins can change theme" });
     }
@@ -110,11 +105,8 @@ router.patch(
       return res.status(400).json({ message: "Invalid theme value" });
     }
 
-    const [result] = await db.execute("UPDATE users SET theme = ? WHERE id = ?", [
-      theme,
-      req.user.id,
-    ]);
-    if (!result.affectedRows) {
+    const result = await User.findByIdAndUpdate(req.user.id, { theme });
+    if (!result) {
       return res.status(404).json({ message: "User not found" });
     }
 
@@ -135,11 +127,7 @@ router.post(
   validateRequest,
   asyncHandler(async (req, res) => {
     const { currentPassword, newPassword } = req.body;
-    const [rows] = await db.execute(
-      "SELECT id, passwordHash FROM users WHERE id = ? LIMIT 1",
-      [req.user.id]
-    );
-    const user = rows[0];
+    const user = await User.findById(req.user.id).select("passwordHash").lean();
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
@@ -150,7 +138,7 @@ router.post(
     }
 
     const nextHash = await bcrypt.hash(newPassword, 10);
-    await db.execute("UPDATE users SET passwordHash = ? WHERE id = ?", [nextHash, req.user.id]);
+    await User.findByIdAndUpdate(req.user.id, { passwordHash: nextHash });
 
     return res.json({ message: "Password changed successfully" });
   })
@@ -170,22 +158,20 @@ router.post(
       return res.status(400).json({ message: "New email is the same as your current email" });
     }
 
-    const [existingRows] = await db.execute(
-      "SELECT id FROM users WHERE email = ? LIMIT 1",
-      [newEmail]
-    );
-    if (existingRows.length) {
+    const existing = await User.findOne({ email: newEmail }).lean();
+    if (existing) {
       return res.status(409).json({ message: "Email is already in use" });
     }
 
     const code = String(crypto.randomInt(100000, 999999));
     const expires = new Date(Date.now() + 15 * 60 * 1000);
 
-    const [updateResult] = await db.execute(
-      "UPDATE users SET pendingEmail = ?, emailVerificationCode = ?, emailVerificationExpires = ? WHERE id = ?",
-      [newEmail, code, expires, req.user.id]
-    );
-    if (!updateResult.affectedRows) {
+    const result = await User.findByIdAndUpdate(req.user.id, {
+      pendingEmail: newEmail,
+      emailVerificationCode: code,
+      emailVerificationExpires: expires,
+    });
+    if (!result) {
       return res.status(404).json({ message: "User not found" });
     }
 
@@ -246,11 +232,9 @@ router.post(
   validateRequest,
   asyncHandler(async (req, res) => {
     const { code } = req.body;
-    const [rows] = await db.execute(
-      "SELECT id, email, pendingEmail, emailVerificationCode, emailVerificationExpires FROM users WHERE id = ? LIMIT 1",
-      [req.user.id]
-    );
-    const user = rows[0];
+    const user = await User.findById(req.user.id)
+      .select("email pendingEmail emailVerificationCode emailVerificationExpires")
+      .lean();
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
@@ -260,10 +244,11 @@ router.post(
     }
 
     if (user.emailVerificationExpires && new Date(user.emailVerificationExpires) < new Date()) {
-      await db.execute(
-        "UPDATE users SET pendingEmail = '', emailVerificationCode = '', emailVerificationExpires = NULL WHERE id = ?",
-        [req.user.id]
-      );
+      await User.findByIdAndUpdate(req.user.id, {
+        pendingEmail: "",
+        emailVerificationCode: "",
+        emailVerificationExpires: null,
+      });
       return res.status(400).json({ message: "Verification code has expired. Please request a new one." });
     }
 
@@ -271,18 +256,17 @@ router.post(
       return res.status(400).json({ message: "Invalid verification code" });
     }
 
-    const [conflictRows] = await db.execute(
-      "SELECT id FROM users WHERE email = ? AND id <> ? LIMIT 1",
-      [user.pendingEmail, req.user.id]
-    );
-    if (conflictRows.length) {
+    const conflict = await User.findOne({ email: user.pendingEmail, _id: { $ne: req.user.id } }).lean();
+    if (conflict) {
       return res.status(409).json({ message: "Email is already in use" });
     }
 
-    await db.execute(
-      "UPDATE users SET email = ?, pendingEmail = '', emailVerificationCode = '', emailVerificationExpires = NULL WHERE id = ?",
-      [user.pendingEmail, req.user.id]
-    );
+    await User.findByIdAndUpdate(req.user.id, {
+      email: user.pendingEmail,
+      pendingEmail: "",
+      emailVerificationCode: "",
+      emailVerificationExpires: null,
+    });
 
     return res.json({ message: "Email changed successfully", email: user.pendingEmail });
   })

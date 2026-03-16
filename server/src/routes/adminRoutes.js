@@ -1,7 +1,11 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
+const mongoose = require("mongoose");
 const { body, query, param } = require("express-validator");
-const db = require("../config/db");
+const User = require("../models/User");
+const Project = require("../models/Project");
+const Capture = require("../models/Capture");
+const Designation = require("../models/Designation");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
@@ -10,19 +14,23 @@ const router = express.Router();
 
 router.use(requireAuth, requireRole("ADMIN"));
 
-function mapEmployeeRow(row) {
+function isValidObjectId(val) {
+  return mongoose.Types.ObjectId.isValid(val);
+}
+
+function mapEmployeeRow(user) {
   return {
-    id: row.id,
-    role: row.role,
-    employeeNo: row.employeeNo,
-    fullName: row.fullName,
-    email: row.email,
-    cpNumber: row.cpNumber || "",
-    position: row.position || "",
-    projects: row.projects || "",
-    branch: row.branch || "",
-    status: row.status,
-    createdAt: row.createdAt,
+    id: user._id || user.id,
+    role: user.role,
+    employeeNo: user.employeeNo,
+    fullName: user.fullName,
+    email: user.email,
+    cpNumber: user.cpNumber || "",
+    position: user.position || "",
+    projects: user.projects || "",
+    branch: user.branch || "",
+    status: user.status,
+    createdAt: user.createdAt,
   };
 }
 
@@ -59,49 +67,33 @@ router.post(
   validateRequest,
   asyncHandler(async (req, res) => {
     const email = req.body.email.toLowerCase().trim();
-    const [existingEmailRows] = await db.execute(
-      "SELECT id FROM users WHERE email = ? LIMIT 1",
-      [email]
-    );
-    if (existingEmailRows.length) {
+    const existingEmail = await User.findOne({ email }).lean();
+    if (existingEmail) {
       return res.status(409).json({ message: "Email already exists" });
     }
 
     const employeeNo = req.body.employeeNo.trim();
-    const [existingNoRows] = await db.execute(
-      "SELECT id FROM users WHERE employeeNo = ? LIMIT 1",
-      [employeeNo]
-    );
-    if (existingNoRows.length) {
+    const existingNo = await User.findOne({ employeeNo }).lean();
+    if (existingNo) {
       return res.status(409).json({ message: "employeeNo already exists" });
     }
 
-    const plainPassword = req.body.password;
-    const passwordHash = await bcrypt.hash(plainPassword, 10);
-    const role = req.body.role;
+    const passwordHash = await bcrypt.hash(req.body.password, 10);
 
-    const [insertResult] = await db.execute(
-      "INSERT INTO users (role, employeeNo, fullName, email, cpNumber, position, projects, branch, status, passwordHash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [
-        role,
-        employeeNo,
-        req.body.fullName.trim(),
-        email,
-        req.body.cpNumber.trim(),
-        req.body.position.trim(),
-        (req.body.projects || "").trim(),
-        (req.body.branch || "").trim(),
-        req.body.status || "ACTIVE",
-        passwordHash,
-      ]
-    );
+    const newUser = await User.create({
+      role: req.body.role,
+      employeeNo,
+      fullName: req.body.fullName.trim(),
+      email,
+      cpNumber: req.body.cpNumber.trim(),
+      position: req.body.position.trim(),
+      projects: (req.body.projects || "").trim(),
+      branch: (req.body.branch || "").trim(),
+      status: req.body.status || "ACTIVE",
+      passwordHash,
+    });
 
-    const [rows] = await db.execute(
-      "SELECT id, role, employeeNo, fullName, email, cpNumber, position, projects, branch, status, createdAt FROM users WHERE id = ? LIMIT 1",
-      [insertResult.insertId]
-    );
-
-    res.status(201).json({ employee: mapEmployeeRow(rows[0]) });
+    res.status(201).json({ employee: mapEmployeeRow(newUser) });
   })
 );
 
@@ -111,29 +103,33 @@ router.get(
   validateRequest,
   asyncHandler(async (req, res) => {
     const q = (req.query.q || "").trim();
-    const like = `%${q}%`;
-    const where = q
-      ? "WHERE role IN ('EMPLOYEE','ADMIN') AND (fullName LIKE ? OR employeeNo LIKE ? OR email LIKE ? OR cpNumber LIKE ? OR position LIKE ? OR role LIKE ?)"
-      : "WHERE role IN ('EMPLOYEE','ADMIN')";
-    const params = q ? [like, like, like, like, like, like] : [];
+    const filter = { role: { $in: ["EMPLOYEE", "ADMIN"] } };
 
-    const [rows] = await db.execute(
-      `SELECT id, role, employeeNo, fullName, email, cpNumber, position, projects, branch, status, createdAt
-       FROM users
-       ${where}
-       ORDER BY createdAt DESC
-       LIMIT 200`,
-      params
-    );
+    if (q) {
+      const regex = new RegExp(q, "i");
+      filter.$or = [
+        { fullName: regex },
+        { employeeNo: regex },
+        { email: regex },
+        { cpNumber: regex },
+        { position: regex },
+        { role: regex },
+      ];
+    }
 
-    res.json({ employees: rows.map(mapEmployeeRow) });
+    const users = await User.find(filter)
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    res.json({ employees: users.map(mapEmployeeRow) });
   })
 );
 
 router.put(
   "/employees/:id",
   [
-    param("id").isInt({ min: 1 }).withMessage("Invalid employee id"),
+    param("id").isString().withMessage("Invalid employee id"),
     body("employeeNo").isString().trim().notEmpty().withMessage("employeeNo required"),
     body("fullName")
       .isString()
@@ -163,106 +159,75 @@ router.put(
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
-    const employeeId = Number(req.params.id);
-    const [employeeRows] = await db.execute(
-      "SELECT id FROM users WHERE id = ? LIMIT 1",
-      [employeeId]
-    );
-    if (!employeeRows.length) {
+    const employeeId = req.params.id;
+    if (!isValidObjectId(employeeId)) {
+      return res.status(400).json({ message: "Invalid employee id" });
+    }
+
+    const employee = await User.findById(employeeId).lean();
+    if (!employee) {
       return res.status(404).json({ message: "Employee not found" });
     }
 
     const email = req.body.email.toLowerCase().trim();
-    const [existingEmailRows] = await db.execute(
-      "SELECT id FROM users WHERE email = ? AND id <> ? LIMIT 1",
-      [email, employeeId]
-    );
-    if (existingEmailRows.length) {
+    const existingEmail = await User.findOne({ email, _id: { $ne: employeeId } }).lean();
+    if (existingEmail) {
       return res.status(409).json({ message: "Email already exists" });
     }
 
     const employeeNo = req.body.employeeNo.trim();
-    const [existingNoRows] = await db.execute(
-      "SELECT id FROM users WHERE employeeNo = ? AND id <> ? LIMIT 1",
-      [employeeNo, employeeId]
-    );
-    if (existingNoRows.length) {
+    const existingNo = await User.findOne({ employeeNo, _id: { $ne: employeeId } }).lean();
+    if (existingNo) {
       return res.status(409).json({ message: "employeeNo already exists" });
     }
 
-    let nextPasswordHash = null;
+    const updateData = {
+      role: req.body.role,
+      employeeNo,
+      fullName: req.body.fullName.trim(),
+      email,
+      cpNumber: req.body.cpNumber.trim(),
+      position: req.body.position.trim(),
+      projects: (req.body.projects || "").trim(),
+      branch: (req.body.branch || "").trim(),
+      status: req.body.status || "ACTIVE",
+    };
+
     if (req.body.password && req.body.password.trim()) {
-      nextPasswordHash = await bcrypt.hash(req.body.password, 10);
+      updateData.passwordHash = await bcrypt.hash(req.body.password, 10);
     }
 
-    if (nextPasswordHash) {
-      await db.execute(
-        "UPDATE users SET role = ?, employeeNo = ?, fullName = ?, email = ?, cpNumber = ?, position = ?, projects = ?, branch = ?, status = ?, passwordHash = ? WHERE id = ?",
-        [
-          req.body.role,
-          employeeNo,
-          req.body.fullName.trim(),
-          email,
-          req.body.cpNumber.trim(),
-          req.body.position.trim(),
-          (req.body.projects || "").trim(),
-          (req.body.branch || "").trim(),
-          req.body.status || "ACTIVE",
-          nextPasswordHash,
-          employeeId,
-        ]
-      );
-    } else {
-      await db.execute(
-        "UPDATE users SET role = ?, employeeNo = ?, fullName = ?, email = ?, cpNumber = ?, position = ?, projects = ?, branch = ?, status = ? WHERE id = ?",
-        [
-          req.body.role,
-          employeeNo,
-          req.body.fullName.trim(),
-          email,
-          req.body.cpNumber.trim(),
-          req.body.position.trim(),
-          (req.body.projects || "").trim(),
-          (req.body.branch || "").trim(),
-          req.body.status || "ACTIVE",
-          employeeId,
-        ]
-      );
-    }
+    const updated = await User.findByIdAndUpdate(employeeId, updateData, { new: true }).lean();
 
-    const [rows] = await db.execute(
-      "SELECT id, role, employeeNo, fullName, email, cpNumber, position, projects, branch, status, createdAt FROM users WHERE id = ? LIMIT 1",
-      [employeeId]
-    );
-
-    return res.json({
-      employee: mapEmployeeRow(rows[0]),
-    });
+    return res.json({ employee: mapEmployeeRow(updated) });
   })
 );
 
 router.delete(
   "/employees/:id",
-  [param("id").isInt({ min: 1 }).withMessage("Invalid employee id")],
+  [param("id").isString().withMessage("Invalid employee id")],
   validateRequest,
   asyncHandler(async (req, res) => {
-    const employeeId = Number(req.params.id);
-    if (Number(req.user.id) === employeeId) {
+    const employeeId = req.params.id;
+    if (!isValidObjectId(employeeId)) {
+      return res.status(400).json({ message: "Invalid employee id" });
+    }
+
+    if (String(req.user.id) === String(employeeId)) {
       return res.status(400).json({ message: "You cannot delete your own account" });
     }
 
-    const [employeeRows] = await db.execute(
-      "SELECT id FROM users WHERE id = ? LIMIT 1",
-      [employeeId]
-    );
-    if (!employeeRows.length) {
+    const employee = await User.findById(employeeId).lean();
+    if (!employee) {
       return res.status(404).json({ message: "Employee not found" });
     }
 
-    await db.execute("DELETE FROM users WHERE id = ?", [employeeId]);
+    await User.findByIdAndDelete(employeeId);
     return res.json({ message: "Employee account deleted" });
   })
 );
+
+// --- Reports ---
 
 router.get(
   "/reports",
@@ -276,67 +241,59 @@ router.get(
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
-    const { eventType, projectName, employee, from, to, limit } = req.query;
+    const { projectName, employee, from, to, limit } = req.query;
 
-    const whereParts = [];
-    const params = [];
+    const filter = {};
 
-    // eventType was referenced in Mongo version but the schema never stored it.
-    // We keep accepting it to avoid breaking clients, but it is not used.
-    if (from) {
-      whereParts.push("c.capturedAt >= ?");
-      params.push(new Date(from));
-    }
-    if (to) {
-      whereParts.push("c.capturedAt <= ?");
-      params.push(new Date(to));
+    if (from || to) {
+      filter.capturedAt = {};
+      if (from) filter.capturedAt.$gte = new Date(from);
+      if (to) filter.capturedAt.$lte = new Date(to);
     }
     if (projectName && projectName.trim()) {
-      whereParts.push("c.projectName = ?");
-      params.push(projectName.trim());
-    }
-    if (employee && employee.trim()) {
-      const like = `%${employee.trim()}%`;
-      whereParts.push(
-        "(u.fullName LIKE ? OR u.employeeNo LIKE ? OR u.email LIKE ?)"
-      );
-      params.push(like, like, like);
+      filter.projectName = projectName.trim();
     }
 
-    const whereSql = whereParts.length ? `WHERE ${whereParts.join(" AND ")}` : "";
+    let employeeIds = null;
+    if (employee && employee.trim()) {
+      const regex = new RegExp(employee.trim(), "i");
+      const matchedUsers = await User.find({
+        $or: [{ fullName: regex }, { employeeNo: regex }, { email: regex }],
+      })
+        .select("_id")
+        .lean();
+      employeeIds = matchedUsers.map((u) => u._id);
+      filter.employeeId = { $in: employeeIds };
+    }
+
     const rowLimit = limit ? Math.min(parseInt(limit, 10), 5000) : 2000;
 
-    const [rows] = await db.execute(
-      `SELECT
-         c.id, c.employeeId, c.projectId, c.projectName, c.imageUrl, c.lat, c.lng, c.address, c.capturedAt, c.createdAt,
-         u.id AS employee_id, u.fullName AS employee_fullName, u.employeeNo AS employee_employeeNo, u.email AS employee_email,
-         u.role AS employee_role, u.branch AS employee_branch
-       FROM captures c
-       JOIN users u ON u.id = c.employeeId
-       ${whereSql}
-       ORDER BY c.capturedAt DESC, c.createdAt DESC
-       LIMIT ${rowLimit}`,
-      params
-    );
+    const captures = await Capture.find(filter)
+      .sort({ capturedAt: -1, createdAt: -1 })
+      .limit(rowLimit)
+      .populate("employeeId", "fullName employeeNo email role branch")
+      .lean();
 
-    const reports = rows.map((row) => ({
-      id: row.id,
-      employee: {
-        id: row.employee_id,
-        fullName: row.employee_fullName,
-        employeeNo: row.employee_employeeNo,
-        email: row.employee_email,
-        role: row.employee_role,
-        branch: row.employee_branch || "",
-      },
-      projectId: row.projectId || "",
-      projectName: row.projectName || "",
-      imageUrl: row.imageUrl,
-      lat: Number(row.lat),
-      lng: Number(row.lng),
-      address: row.address,
-      capturedAt: row.capturedAt,
-      createdAt: row.createdAt,
+    const reports = captures.map((c) => ({
+      id: c._id,
+      employee: c.employeeId
+        ? {
+            id: c.employeeId._id,
+            fullName: c.employeeId.fullName,
+            employeeNo: c.employeeId.employeeNo,
+            email: c.employeeId.email,
+            role: c.employeeId.role,
+            branch: c.employeeId.branch || "",
+          }
+        : null,
+      projectId: c.projectId || "",
+      projectName: c.projectName || "",
+      imageUrl: c.imageUrl,
+      lat: Number(c.lat),
+      lng: Number(c.lng),
+      address: c.address,
+      capturedAt: c.capturedAt,
+      createdAt: c.createdAt,
     }));
 
     res.json({ reports });
@@ -345,50 +302,49 @@ router.get(
 
 router.get(
   "/reports/:id",
-  [param("id").isInt({ min: 1 }).withMessage("Invalid report id")],
+  [param("id").isString().withMessage("Invalid report id")],
   validateRequest,
   asyncHandler(async (req, res) => {
-    const reportId = Number(req.params.id);
-    const [rows] = await db.execute(
-      `SELECT
-         c.id, c.employeeId, c.projectId, c.projectName, c.imageUrl, c.lat, c.lng, c.address, c.capturedAt, c.createdAt,
-         u.id AS employee_id, u.fullName AS employee_fullName, u.employeeNo AS employee_employeeNo, u.email AS employee_email,
-         u.role AS employee_role, u.branch AS employee_branch
-       FROM captures c
-       JOIN users u ON u.id = c.employeeId
-       WHERE c.id = ?
-       LIMIT 1`,
-      [reportId]
-    );
+    const reportId = req.params.id;
+    if (!isValidObjectId(reportId)) {
+      return res.status(400).json({ message: "Invalid report id" });
+    }
 
-    if (!rows.length) {
+    const c = await Capture.findById(reportId)
+      .populate("employeeId", "fullName employeeNo email role branch")
+      .lean();
+
+    if (!c) {
       return res.status(404).json({ message: "Report not found" });
     }
 
-    const row = rows[0];
     const report = {
-      id: row.id,
-      employee: {
-        id: row.employee_id,
-        fullName: row.employee_fullName,
-        employeeNo: row.employee_employeeNo,
-        email: row.employee_email,
-        role: row.employee_role,
-        branch: row.employee_branch || "",
-      },
-      projectId: row.projectId || "",
-      projectName: row.projectName || "",
-      imageUrl: row.imageUrl,
-      lat: Number(row.lat),
-      lng: Number(row.lng),
-      address: row.address,
-      capturedAt: row.capturedAt,
-      createdAt: row.createdAt,
+      id: c._id,
+      employee: c.employeeId
+        ? {
+            id: c.employeeId._id,
+            fullName: c.employeeId.fullName,
+            employeeNo: c.employeeId.employeeNo,
+            email: c.employeeId.email,
+            role: c.employeeId.role,
+            branch: c.employeeId.branch || "",
+          }
+        : null,
+      projectId: c.projectId || "",
+      projectName: c.projectName || "",
+      imageUrl: c.imageUrl,
+      lat: Number(c.lat),
+      lng: Number(c.lng),
+      address: c.address,
+      capturedAt: c.capturedAt,
+      createdAt: c.createdAt,
     };
 
     res.json({ report });
   })
 );
+
+// --- Projects ---
 
 router.post(
   "/projects",
@@ -399,25 +355,17 @@ router.post(
   asyncHandler(async (req, res) => {
     const name = req.body.name.trim();
 
-    const [existingRows] = await db.execute(
-      "SELECT id FROM projects WHERE name = ? LIMIT 1",
-      [name]
-    );
-    if (existingRows.length) {
+    const existing = await Project.findOne({ name }).lean();
+    if (existing) {
       return res.status(409).json({ message: "Project name already exists" });
     }
 
-    const [insertResult] = await db.execute(
-      "INSERT INTO projects (name, createdBy) VALUES (?, ?)",
-      [name, req.user.id || null]
-    );
+    const project = await Project.create({
+      name,
+      createdBy: req.user.id || null,
+    });
 
-    const [rows] = await db.execute(
-      "SELECT id, name, designation, createdBy, createdAt FROM projects WHERE id = ? LIMIT 1",
-      [insertResult.insertId]
-    );
-
-    res.status(201).json({ project: rows[0] });
+    res.status(201).json({ project });
   })
 );
 
@@ -427,55 +375,84 @@ router.get(
   validateRequest,
   asyncHandler(async (req, res) => {
     const q = (req.query.q || "").trim();
-    const params = [];
-    let where = "";
+    const filter = {};
     if (q) {
-      where = "WHERE name LIKE ?";
-      params.push(`%${q}%`);
+      filter.name = new RegExp(q, "i");
     }
 
-    const [rows] = await db.execute(
-      `SELECT id, name, createdAt FROM projects ${where} ORDER BY createdAt DESC LIMIT 200`,
-      params
-    );
-    res.json({ projects: rows });
+    const projects = await Project.find(filter)
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    const mapped = projects.map((p) => ({
+      id: p._id,
+      name: p.name,
+      createdAt: p.createdAt,
+    }));
+
+    res.json({ projects: mapped });
   })
 );
 
 router.put(
   "/projects/:id",
   [
-    param("id").isInt({ min: 1 }).withMessage("Invalid project id"),
+    param("id").isString().withMessage("Invalid project id"),
     body("name").isString().trim().notEmpty().withMessage("name is required"),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
-    const projectId = Number(req.params.id);
-    const [projectRows] = await db.execute(
-      "SELECT id FROM projects WHERE id = ? LIMIT 1",
-      [projectId]
-    );
-    if (!projectRows.length) {
+    const projectId = req.params.id;
+    if (!isValidObjectId(projectId)) {
+      return res.status(400).json({ message: "Invalid project id" });
+    }
+
+    const project = await Project.findById(projectId).lean();
+    if (!project) {
       return res.status(404).json({ message: "Project not found" });
     }
 
     const name = req.body.name.trim();
-    const [existingRows] = await db.execute(
-      "SELECT id FROM projects WHERE name = ? AND id <> ? LIMIT 1",
-      [name, projectId]
-    );
-    if (existingRows.length) {
+    const existing = await Project.findOne({ name, _id: { $ne: projectId } }).lean();
+    if (existing) {
       return res.status(409).json({ message: "Project name already exists" });
     }
 
-    await db.execute("UPDATE projects SET name = ? WHERE id = ?", [name, projectId]);
-    const [rows] = await db.execute(
-      "SELECT id, name, designation, createdBy, createdAt FROM projects WHERE id = ? LIMIT 1",
-      [projectId]
-    );
-    res.json({ project: rows[0] });
+    const updated = await Project.findByIdAndUpdate(projectId, { name }, { new: true }).lean();
+    res.json({
+      project: {
+        id: updated._id,
+        name: updated.name,
+        designation: updated.designation,
+        createdBy: updated.createdBy,
+        createdAt: updated.createdAt,
+      },
+    });
   })
 );
+
+router.delete(
+  "/projects/:id",
+  [param("id").isString().withMessage("Invalid project id")],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const projectId = req.params.id;
+    if (!isValidObjectId(projectId)) {
+      return res.status(400).json({ message: "Invalid project id" });
+    }
+
+    const project = await Project.findById(projectId).lean();
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    await Project.findByIdAndDelete(projectId);
+    res.json({ message: "Project deleted" });
+  })
+);
+
+// --- Designations ---
 
 router.post(
   "/designations",
@@ -483,22 +460,13 @@ router.post(
   validateRequest,
   asyncHandler(async (req, res) => {
     const name = req.body.name.trim();
-    const [existingRows] = await db.execute(
-      "SELECT id FROM designations WHERE name = ? LIMIT 1",
-      [name]
-    );
-    if (existingRows.length) {
+    const existing = await Designation.findOne({ name }).lean();
+    if (existing) {
       return res.status(409).json({ message: "Designation already exists" });
     }
-    const [insertResult] = await db.execute(
-      "INSERT INTO designations (name) VALUES (?)",
-      [name]
-    );
-    const [rows] = await db.execute(
-      "SELECT id, name, createdAt FROM designations WHERE id = ? LIMIT 1",
-      [insertResult.insertId]
-    );
-    res.status(201).json({ designation: rows[0] });
+
+    const designation = await Designation.create({ name });
+    res.status(201).json({ designation });
   })
 );
 
@@ -508,89 +476,78 @@ router.get(
   validateRequest,
   asyncHandler(async (req, res) => {
     const q = (req.query.q || "").trim();
-    const params = [];
-    let where = "";
+    const filter = {};
     if (q) {
-      where = "WHERE name LIKE ?";
-      params.push(`%${q}%`);
+      filter.name = new RegExp(q, "i");
     }
-    const [rows] = await db.execute(
-      `SELECT id, name, createdAt FROM designations ${where} ORDER BY createdAt DESC LIMIT 200`,
-      params
-    );
-    res.json({ designations: rows });
+
+    const designations = await Designation.find(filter)
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    const mapped = designations.map((d) => ({
+      id: d._id,
+      name: d.name,
+      createdAt: d.createdAt,
+    }));
+
+    res.json({ designations: mapped });
   })
 );
 
 router.put(
   "/designations/:id",
   [
-    param("id").isInt({ min: 1 }).withMessage("Invalid designation id"),
+    param("id").isString().withMessage("Invalid designation id"),
     body("name").isString().trim().notEmpty().withMessage("name is required"),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
-    const designationId = Number(req.params.id);
-    const [designationRows] = await db.execute(
-      "SELECT id FROM designations WHERE id = ? LIMIT 1",
-      [designationId]
-    );
-    if (!designationRows.length) {
+    const designationId = req.params.id;
+    if (!isValidObjectId(designationId)) {
+      return res.status(400).json({ message: "Invalid designation id" });
+    }
+
+    const designation = await Designation.findById(designationId).lean();
+    if (!designation) {
       return res.status(404).json({ message: "Designation not found" });
     }
+
     const name = req.body.name.trim();
-    const [existingRows] = await db.execute(
-      "SELECT id FROM designations WHERE name = ? AND id <> ? LIMIT 1",
-      [name, designationId]
-    );
-    if (existingRows.length) {
+    const existing = await Designation.findOne({ name, _id: { $ne: designationId } }).lean();
+    if (existing) {
       return res.status(409).json({ message: "Designation already exists" });
     }
-    await db.execute("UPDATE designations SET name = ? WHERE id = ?", [
-      name,
-      designationId,
-    ]);
-    const [rows] = await db.execute(
-      "SELECT id, name, createdAt FROM designations WHERE id = ? LIMIT 1",
-      [designationId]
-    );
-    res.json({ designation: rows[0] });
+
+    const updated = await Designation.findByIdAndUpdate(designationId, { name }, { new: true }).lean();
+    res.json({
+      designation: {
+        id: updated._id,
+        name: updated.name,
+        createdAt: updated.createdAt,
+      },
+    });
   })
 );
 
 router.delete(
   "/designations/:id",
-  [param("id").isInt({ min: 1 }).withMessage("Invalid designation id")],
+  [param("id").isString().withMessage("Invalid designation id")],
   validateRequest,
   asyncHandler(async (req, res) => {
-    const designationId = Number(req.params.id);
-    const [designationRows] = await db.execute(
-      "SELECT id FROM designations WHERE id = ? LIMIT 1",
-      [designationId]
-    );
-    if (!designationRows.length) {
+    const designationId = req.params.id;
+    if (!isValidObjectId(designationId)) {
+      return res.status(400).json({ message: "Invalid designation id" });
+    }
+
+    const designation = await Designation.findById(designationId).lean();
+    if (!designation) {
       return res.status(404).json({ message: "Designation not found" });
     }
-    await db.execute("DELETE FROM designations WHERE id = ?", [designationId]);
-    res.json({ message: "Designation deleted" });
-  })
-);
 
-router.delete(
-  "/projects/:id",
-  [param("id").isInt({ min: 1 }).withMessage("Invalid project id")],
-  validateRequest,
-  asyncHandler(async (req, res) => {
-    const projectId = Number(req.params.id);
-    const [projectRows] = await db.execute(
-      "SELECT id FROM projects WHERE id = ? LIMIT 1",
-      [projectId]
-    );
-    if (!projectRows.length) {
-      return res.status(404).json({ message: "Project not found" });
-    }
-    await db.execute("DELETE FROM projects WHERE id = ?", [projectId]);
-    res.json({ message: "Project deleted" });
+    await Designation.findByIdAndDelete(designationId);
+    res.json({ message: "Designation deleted" });
   })
 );
 
