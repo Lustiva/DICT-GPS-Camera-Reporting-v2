@@ -1,6 +1,6 @@
 import { LayoutDashboard, Users, FolderKanban, MapPin, Settings, ScrollText, Menu, X } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import LogoutButton from "./LogoutButton";
 import { useAuth } from "../context/AuthContext";
 import AppLogo from "./AppLogo";
@@ -15,6 +15,25 @@ export default function AdminLayout() {
         ? "bg-navy-900 text-white dark:bg-navy-600"
         : "text-navy-900 hover:bg-navy-50 dark:text-navy-200 dark:hover:bg-navy-800"
     }`;
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileNavOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileNavOpen]);
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-gradient-to-br from-navy-50 via-white to-navy-100 dark:from-navy-950 dark:via-navy-950 dark:to-navy-900">
@@ -52,10 +71,10 @@ export default function AdminLayout() {
         {/* Sidebar */}
         <aside
           className={`
-            fixed inset-y-14 left-0 z-40 w-64 transform bg-white p-3 shadow-lg
+            fixed left-0 top-14 z-50 h-[calc(100vh-3.5rem)] w-[88vw] max-w-[20rem] transform overflow-y-auto overscroll-contain bg-white p-4 shadow-2xl
             border-r border-navy-200 dark:border-navy-700 dark:bg-navy-900
             transition-transform duration-200 ease-out
-            md:static md:h-full md:translate-x-0 md:shadow-none
+            md:static md:h-full md:w-64 md:translate-x-0 md:overflow-visible md:shadow-none md:max-w-none
             ${mobileNavOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
           `}
         >
@@ -114,7 +133,7 @@ export default function AdminLayout() {
         {/* Backdrop for mobile when menu open */}
         {mobileNavOpen && (
           <div
-            className="fixed inset-14 z-30 bg-black/40 md:hidden"
+            className="fixed inset-0 top-14 z-40 bg-black/45 backdrop-blur-[1px] md:hidden"
             onClick={() => setMobileNavOpen(false)}
           />
         )}
