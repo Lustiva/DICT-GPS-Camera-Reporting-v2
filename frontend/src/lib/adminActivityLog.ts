@@ -1,3 +1,5 @@
+import { api } from "./api";
+
 export const ACTIVITY_LOG_KEY = "dict_admin_activity_log";
 const MAX_ACTIVITY_ENTRIES = 100;
 
@@ -52,6 +54,13 @@ export function addActivityLog(action: string, user?: string): void {
     };
     const nextLog = [...loadActivityLog(), entry];
     saveActivityLog(nextLog);
+
+    // Also persist to backend so all admins can see a shared log
+    try {
+      void api.post("/admin/activity-log", { action });
+    } catch {
+      // ignore network/server errors – local log still works
+    }
     try {
       if (typeof window !== "undefined" && window.dispatchEvent) {
         window.dispatchEvent(new CustomEvent("dict-activity-log-updated"));
