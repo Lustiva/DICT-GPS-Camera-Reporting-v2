@@ -8,6 +8,8 @@ export interface ActivityLogEntry {
   action: string;
   timestamp: string;
   user?: string;
+  employeeNo?: string;
+  branch?: string;
 }
 
 function generateId(): string {
@@ -46,11 +48,29 @@ function saveActivityLog(entries: ActivityLogEntry[]): void {
 /** Never throws – safe to call after API success so it cannot trigger "Failed" UI. */
 export function addActivityLog(action: string, user?: string): void {
   try {
+    // Try to read current admin profile so we can attach ID and location
+    let employeeNo: string | undefined;
+    let branch: string | undefined;
+    try {
+      const rawProfile = typeof localStorage !== "undefined" ? localStorage.getItem("dict_profile") : null;
+      if (rawProfile) {
+        const parsed = JSON.parse(rawProfile) as { employeeNo?: string; branch?: string } | null;
+        if (parsed && typeof parsed === "object") {
+          if (parsed.employeeNo) employeeNo = String(parsed.employeeNo);
+          if (parsed.branch) branch = String(parsed.branch);
+        }
+      }
+    } catch {
+      // ignore profile parsing errors
+    }
+
     const entry: ActivityLogEntry = {
       id: generateId(),
       action: String(action),
       timestamp: new Date().toISOString(),
       user: user != null && user !== "" ? String(user) : "Admin",
+      employeeNo,
+      branch,
     };
     const nextLog = [...loadActivityLog(), entry];
     saveActivityLog(nextLog);

@@ -461,10 +461,14 @@ router.post(
       (req.user && req.user.fullName) ||
       (req.user && req.user.email) ||
       "Admin";
+    const employeeNo = (req.user && req.user.employeeNo) || "N/A";
+    const branch = (req.user && req.user.branch) || "";
 
     const entry = await AdminActivity.create({
       action,
       user: userLabel,
+      employeeNo,
+      branch,
     });
 
     res.status(201).json({
@@ -472,6 +476,8 @@ router.post(
         id: entry._id,
         action: entry.action,
         user: entry.user,
+        employeeNo: entry.employeeNo,
+        branch: entry.branch,
         timestamp: entry.createdAt,
       },
     });
@@ -490,6 +496,8 @@ router.get(
       id: e._id,
       action: e.action,
       user: e.user || "Admin",
+      employeeNo: e.employeeNo,
+      branch: e.branch || "",
       timestamp: e.createdAt,
     }));
 

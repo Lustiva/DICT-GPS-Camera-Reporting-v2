@@ -12,6 +12,16 @@ const adminActivitySchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    employeeNo: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    branch: {
+      type: String,
+      default: "",
+      trim: true,
+    },
   },
   {
     timestamps: true,
