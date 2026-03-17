@@ -1,0 +1,85 @@
+export const ACTIVITY_LOG_KEY = "dict_admin_activity_log";
+const MAX_ACTIVITY_ENTRIES = 100;
+
+export interface ActivityLogEntry {
+  id: string;
+  action: string;
+  timestamp: string;
+  user?: string;
+}
+
+function generateId(): string {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+  } catch {
+    // ignore
+  }
+  return `id-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+}
+
+export function loadActivityLog(): ActivityLogEntry[] {
+  try {
+    if (typeof localStorage === "undefined") return [];
+    const raw = localStorage.getItem(ACTIVITY_LOG_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as ActivityLogEntry[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveActivityLog(entries: ActivityLogEntry[]): void {
+  try {
+    if (typeof localStorage === "undefined") return;
+    const trimmed = entries.slice(-MAX_ACTIVITY_ENTRIES);
+    localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(trimmed));
+  } catch {
+    // e.g. quota exceeded or private mode
+  }
+}
+
+/** Never throws – safe to call after API success so it cannot trigger "Failed" UI. */
+export function addActivityLog(action: string, user?: string): void {
+  try {
+    const entry: ActivityLogEntry = {
+      id: generateId(),
+      action: String(action),
+      timestamp: new Date().toISOString(),
+      user: user != null && user !== "" ? String(user) : "Admin",
+    };
+    const nextLog = [...loadActivityLog(), entry];
+    saveActivityLog(nextLog);
+    try {
+      if (typeof window !== "undefined" && window.dispatchEvent) {
+        window.dispatchEvent(new CustomEvent("dict-activity-log-updated"));
+      }
+    } catch {
+      // ignore
+    }
+  } catch {
+    // never propagate – activity log must not break create/delete/update
+  }
+}
+
+export function formatActivityTime(iso: string): string {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso || "—";
+    const now = new Date();
+    const isToday = d.toDateString() === now.toDateString();
+    if (isToday) {
+      return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    }
+    return d.toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return iso || "—";
+  }
+}

@@ -1,6 +1,8 @@
 import axios from "axios";
 import { CheckCircle2, SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+import { addActivityLog } from "../../lib/adminActivityLog";
 import { api } from "../../lib/api";
 import type { Designation, EmployeeProfile, Project } from "../../types";
 
@@ -35,6 +37,8 @@ function formatNameInput(value: string) {
 }
 
 export default function AdminEmployeesPage() {
+  const { user } = useAuth();
+  const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [employees, setEmployees] = useState<EmployeeProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -207,6 +211,7 @@ export default function AdminEmployeesPage() {
       }
 
       await api.put(`/admin/employees/${editingEmployeeId}`, payload);
+      addActivityLog(`Updated employee "${payload.fullName}"`, adminLabel);
       setEditingEmployeeId(null);
       setCreateSuccess("Employee account updated.");
       loadEmployees(search.trim());
@@ -219,10 +224,12 @@ export default function AdminEmployeesPage() {
 
   const handleDeleteEmployee = async () => {
     if (!deletingEmployee) return;
+    const name = deletingEmployee.fullName;
 
     setCreateError("");
     try {
       await api.delete(`/admin/employees/${deletingEmployee.id}`);
+      addActivityLog(`Deleted employee "${name}"`, adminLabel);
       setCreateSuccess("Employee account deleted.");
       setDeletingEmployee(null);
       loadEmployees(search.trim());
@@ -266,7 +273,7 @@ export default function AdminEmployeesPage() {
       };
 
       await api.post<{ employee: EmployeeProfile }>("/admin/employees", payload);
-
+      addActivityLog(`Created employee "${payload.fullName}"`, adminLabel);
       setCreateSuccess("Employee account created.");
 
       setForm({
