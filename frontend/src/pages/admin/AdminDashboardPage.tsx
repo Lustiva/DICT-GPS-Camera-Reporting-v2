@@ -314,7 +314,7 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-semibold text-navy-950 dark:text-white">Report Dashboard</h1>
         <div className="flex items-center gap-1.5">
@@ -414,30 +414,30 @@ export default function AdminDashboardPage() {
       {projectStats.length > 0 && (
         <div className="flex gap-2 overflow-x-auto pb-2 pt-1">
           <div
-            className="flex min-w-[160px] flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-3 py-3 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
+            className="flex min-w-[145px] flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
           >
-            <span className="text-xs font-semibold uppercase tracking-wide opacity-90">
+            <span className="text-[11px] font-semibold uppercase tracking-wide opacity-90">
               All Projects
             </span>
-            <p className="mt-1 text-xs font-semibold">All reports</p>
-            <p className="mt-2 text-xl font-bold">{totalReportsLabel}</p>
-            <p className="mt-1 text-[11px] opacity-90">
+            <p className="mt-0.5 text-[11px] font-semibold">All reports</p>
+            <p className="mt-1 text-lg font-bold">{totalReportsLabel}</p>
+            <p className="mt-0.5 text-[10px] opacity-90">
               total report{totalReportsLabel === 1 ? "" : "s"}
             </p>
           </div>
           {projectStats.map((stat) => (
               <div
                 key={stat.id}
-                className="flex min-w-[160px] flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-3 py-3 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
+                className="flex min-w-[145px] flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
               >
-                <span className="text-xs font-semibold uppercase tracking-wide opacity-90">
+                <span className="text-[11px] font-semibold uppercase tracking-wide opacity-90">
                   Project
                 </span>
-                <p className="mt-1 line-clamp-2 text-xs font-semibold">
+                <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold">
                   {stat.name || "No Project"}
                 </p>
-                <p className="mt-2 text-xl font-bold">{stat.count}</p>
-                <p className="mt-1 text-[11px] opacity-90">
+                <p className="mt-1 text-lg font-bold">{stat.count}</p>
+                <p className="mt-0.5 text-[10px] opacity-90">
                   report{stat.count === 1 ? "" : "s"} in this project
                 </p>
               </div>
