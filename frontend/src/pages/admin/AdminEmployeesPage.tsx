@@ -846,32 +846,32 @@ export default function AdminEmployeesPage() {
           <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-200">
             Projects Overview
           </h2>
-          <div className="flex gap-3 overflow-x-auto pt-1 pb-2">
+          <div className="flex gap-2 overflow-x-auto pt-1 pb-2 sm:gap-3">
             <div
-              className="flex min-w-[145px] flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
+              className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
             >
-              <span className="text-[11px] font-semibold uppercase tracking-wide opacity-90">
+              <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
                 All Projects
               </span>
-              <p className="mt-0.5 text-[11px] font-semibold">All accounts</p>
-              <p className="mt-1 text-lg font-bold">{employees.length}</p>
-              <p className="mt-0.5 text-[10px] opacity-90">
+              <p className="mt-0.5 text-[10px] font-semibold sm:text-[11px]">All accounts</p>
+              <p className="mt-1 text-lg font-bold sm:text-xl">{employees.length}</p>
+              <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
                 total account{employees.length === 1 ? "" : "s"}
               </p>
             </div>
             {projectEmployeeStats.map((stat) => (
               <div
                 key={stat.id}
-                className="flex min-w-[145px] flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
+                className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
               >
-                <span className="text-[11px] font-semibold uppercase tracking-wide opacity-90">
+                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
                   Project
                 </span>
-                <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold">
+                <p className="mt-0.5 line-clamp-2 text-[10px] font-semibold sm:text-[11px]">
                   {stat.name}
                 </p>
-                <p className="mt-1 text-lg font-bold">{stat.count}</p>
-                <p className="mt-0.5 text-[10px] opacity-90">
+                <p className="mt-1 text-lg font-bold sm:text-xl">{stat.count}</p>
+                <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
                   account{stat.count === 1 ? "" : "s"} in this project
                 </p>
               </div>
@@ -928,89 +928,163 @@ export default function AdminEmployeesPage() {
             Loading employees...
           </div>
         ) : (
-          <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
-            <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
-              <thead className="bg-navy-50 text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
-                <tr>
-                  <th className="px-3 py-3 text-left">Employee No</th>
-                  <th className="px-3 py-3 text-left">Full Name</th>
-                  <th className="px-3 py-3 text-left">Email</th>
-                  <th className="px-3 py-3 text-left">CP Number</th>
-                  <th className="px-3 py-3 text-left">Position</th>
-                  <th className="px-3 py-3 text-left">Projects</th>
-                  <th className="px-3 py-3 text-left">Branch</th>
-                  <th className="px-3 py-3 text-left">Role</th>
-                  <th className="px-3 py-3 text-left">Status</th>
-                  <th className="px-3 py-3 text-left">Created</th>
-                  <th className="px-3 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
-                {filteredEmployees.map((employee) => (
-                  <tr key={employee.id}>
-                    <td className="px-3 py-3 text-left font-medium text-navy-900 dark:text-white">
-                      {employee.employeeNo}
-                    </td>
-                    <td className="px-3 py-3 text-left text-navy-900 dark:text-navy-100">{employee.fullName}</td>
-                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.email}</td>
-                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.cpNumber || "-"}</td>
-                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.position || "-"}</td>
-                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.projects || "-"}</td>
-                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.branch || "-"}</td>
-                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.role}</td>
-                    <td className="px-3 py-3 text-left">
+          <>
+            <div className="space-y-3 md:hidden">
+              {filteredEmployees.map((employee) => (
+                <article
+                  key={employee.id}
+                  className="rounded-xl border border-navy-200 bg-white p-4 shadow-soft dark:border-navy-700 dark:bg-navy-900"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-navy-950 dark:text-white">
+                        {employee.fullName}
+                      </p>
+                      <p className="mt-0.5 text-xs text-navy-700 dark:text-navy-300">
+                        {employee.employeeNo}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium shadow-sm ${
+                        employee.status === "ACTIVE"
+                          ? "border-green-200 bg-green-50 text-green-800 dark:border-green-700/50 dark:bg-green-500/15 dark:text-green-300"
+                          : employee.status === "INACTIVE"
+                            ? "border-red-200 bg-red-50 text-red-800 dark:border-red-700/50 dark:bg-red-500/15 dark:text-red-300"
+                            : "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-600 dark:bg-navy-700/50 dark:text-navy-300"
+                      }`}
+                    >
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-sm ${
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                           employee.status === "ACTIVE"
-                            ? "border-green-200 bg-green-50 text-green-800 dark:border-green-700/50 dark:bg-green-500/15 dark:text-green-300"
+                            ? "bg-green-500 dark:bg-green-400"
                             : employee.status === "INACTIVE"
-                              ? "border-red-200 bg-red-50 text-red-800 dark:border-red-700/50 dark:bg-red-500/15 dark:text-red-300"
-                              : "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-600 dark:bg-navy-700/50 dark:text-navy-300"
+                              ? "bg-red-500 dark:bg-red-400"
+                              : "bg-navy-400"
                         }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                            employee.status === "ACTIVE"
-                              ? "bg-green-500 dark:bg-green-400"
-                              : employee.status === "INACTIVE"
-                                ? "bg-red-500 dark:bg-red-400"
-                                : "bg-navy-400"
-                          }`}
-                          aria-hidden
-                        />
-                        {employee.status || "-"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">
-                      {employee.createdAt
-                        ? new Date(employee.createdAt).toLocaleString()
-                        : "-"}
-                    </td>
-                    <td className="px-3 py-3 text-right">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(employee)}
-                          className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
-                          title="Edit"
-                        >
-                          <SquarePen size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingEmployee(employee)}
-                          className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
-                          title="Delete"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
+                        aria-hidden
+                      />
+                      {employee.status || "-"}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-1 gap-2 text-xs text-navy-700 dark:text-navy-300">
+                    <p><span className="font-medium">Email:</span> {employee.email}</p>
+                    <p><span className="font-medium">CP Number:</span> {employee.cpNumber || "-"}</p>
+                    <p><span className="font-medium">Position:</span> {employee.position || "-"}</p>
+                    <p><span className="font-medium">Projects:</span> {employee.projects || "-"}</p>
+                    <p><span className="font-medium">Branch:</span> {employee.branch || "-"}</p>
+                    <p>
+                      <span className="font-medium">Created:</span>{" "}
+                      {employee.createdAt ? new Date(employee.createdAt).toLocaleString() : "-"}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(employee)}
+                      className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                      title="Edit"
+                    >
+                      <SquarePen size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeletingEmployee(employee)}
+                      className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
+                      title="Delete"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700 md:block">
+              <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
+                <thead className="bg-navy-50 text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
+                  <tr>
+                    <th className="px-3 py-3 text-left">Employee No</th>
+                    <th className="px-3 py-3 text-left">Full Name</th>
+                    <th className="px-3 py-3 text-left">Email</th>
+                    <th className="px-3 py-3 text-left">CP Number</th>
+                    <th className="px-3 py-3 text-left">Position</th>
+                    <th className="px-3 py-3 text-left">Projects</th>
+                    <th className="px-3 py-3 text-left">Branch</th>
+                    <th className="px-3 py-3 text-left">Role</th>
+                    <th className="px-3 py-3 text-left">Status</th>
+                    <th className="px-3 py-3 text-left">Created</th>
+                    <th className="px-3 py-3 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
+                  {filteredEmployees.map((employee) => (
+                    <tr key={employee.id}>
+                      <td className="px-3 py-3 text-left font-medium text-navy-900 dark:text-white">
+                        {employee.employeeNo}
+                      </td>
+                      <td className="px-3 py-3 text-left text-navy-900 dark:text-navy-100">{employee.fullName}</td>
+                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.email}</td>
+                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.cpNumber || "-"}</td>
+                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.position || "-"}</td>
+                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.projects || "-"}</td>
+                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.branch || "-"}</td>
+                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.role}</td>
+                      <td className="px-3 py-3 text-left">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-sm ${
+                            employee.status === "ACTIVE"
+                              ? "border-green-200 bg-green-50 text-green-800 dark:border-green-700/50 dark:bg-green-500/15 dark:text-green-300"
+                              : employee.status === "INACTIVE"
+                                ? "border-red-200 bg-red-50 text-red-800 dark:border-red-700/50 dark:bg-red-500/15 dark:text-red-300"
+                                : "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-600 dark:bg-navy-700/50 dark:text-navy-300"
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                              employee.status === "ACTIVE"
+                                ? "bg-green-500 dark:bg-green-400"
+                                : employee.status === "INACTIVE"
+                                  ? "bg-red-500 dark:bg-red-400"
+                                  : "bg-navy-400"
+                            }`}
+                            aria-hidden
+                          />
+                          {employee.status || "-"}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">
+                        {employee.createdAt
+                          ? new Date(employee.createdAt).toLocaleString()
+                          : "-"}
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(employee)}
+                            className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                            title="Edit"
+                          >
+                            <SquarePen size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingEmployee(employee)}
+                            className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
+                            title="Delete"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
     </div>

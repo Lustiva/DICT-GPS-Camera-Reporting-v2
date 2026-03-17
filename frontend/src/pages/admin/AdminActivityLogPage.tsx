@@ -46,7 +46,13 @@ export default function AdminActivityLogPage() {
             </p>
           ) : (
             <ul className="space-y-1">
-              {activityLog.map((entry) => (
+              {[...activityLog]
+                .sort((a, b) => {
+                  const ta = new Date(a.timestamp || "").getTime();
+                  const tb = new Date(b.timestamp || "").getTime();
+                  return Number.isNaN(tb) || Number.isNaN(ta) ? 0 : tb - ta;
+                })
+                .map((entry) => (
                 <li
                   key={entry?.id ?? entry?.timestamp ?? Math.random()}
                   className="rounded-lg border border-navy-100 bg-navy-50/50 px-3 py-2.5 text-sm dark:border-navy-700 dark:bg-navy-800/50"
