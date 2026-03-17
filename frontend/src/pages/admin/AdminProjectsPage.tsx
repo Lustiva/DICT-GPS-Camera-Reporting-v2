@@ -1,6 +1,8 @@
 import axios from "axios";
 import { SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+import { addActivityLog } from "../../lib/adminActivityLog";
 import { api } from "../../lib/api";
 import type { Project } from "../../types";
 
@@ -9,6 +11,8 @@ interface CreateProjectForm {
 }
 
 export default function AdminProjectsPage() {
+  const { user } = useAuth();
+  const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [projects, setProjects] = useState<Project[]>([]);
   const [form, setForm] = useState<CreateProjectForm>({
     name: "",
@@ -64,6 +68,7 @@ export default function AdminProjectsPage() {
       }
 
       await api.post<{ project: Project }>("/admin/projects", payload);
+      addActivityLog(`Created project "${payload.name}"`, adminLabel);
       setForm({ name: "" });
       loadProjects(search.trim());
     } catch (err) {
@@ -96,6 +101,7 @@ export default function AdminProjectsPage() {
       await api.put<{ project: Project }>(`/admin/projects/${editingProjectId}`, {
         name: trimmed,
       });
+      addActivityLog(`Updated project to "${trimmed}"`, adminLabel);
       setEditingProjectId(null);
       loadProjects(search.trim());
     } catch (err) {
@@ -112,9 +118,11 @@ export default function AdminProjectsPage() {
 
   const handleDeleteProject = async () => {
     if (!deletingProject) return;
+    const name = deletingProject.name;
     setCreateError("");
     try {
       await api.delete(`/admin/projects/${deletingProject.id}`);
+      addActivityLog(`Deleted project "${name}"`, adminLabel);
       setDeletingProject(null);
       loadProjects(search.trim());
     } catch (err) {

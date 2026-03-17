@@ -1,6 +1,8 @@
 import axios from "axios";
 import { SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+import { addActivityLog } from "../../lib/adminActivityLog";
 import { api } from "../../lib/api";
 import type { Designation } from "../../types";
 
@@ -9,6 +11,8 @@ interface CreateDesignationForm {
 }
 
 export default function AdminDesignationsPage() {
+  const { user } = useAuth();
+  const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [designations, setDesignations] = useState<Designation[]>([]);
   const [form, setForm] = useState<CreateDesignationForm>({ name: "" });
   const [isLoading, setIsLoading] = useState(true);
@@ -58,6 +62,7 @@ export default function AdminDesignationsPage() {
         return;
       }
       await api.post<{ designation: Designation }>("/admin/designations", payload);
+      addActivityLog(`Created designation "${payload.name}"`, adminLabel);
       setForm({ name: "" });
       loadDesignations(search.trim());
     } catch (err) {
@@ -90,6 +95,7 @@ export default function AdminDesignationsPage() {
       await api.put<{ designation: Designation }>(`/admin/designations/${editingId}`, {
         name: trimmed,
       });
+      addActivityLog(`Updated designation to "${trimmed}"`, adminLabel);
       setEditingId(null);
       loadDesignations(search.trim());
     } catch (err) {
@@ -106,9 +112,11 @@ export default function AdminDesignationsPage() {
 
   const handleDelete = async () => {
     if (!deletingDesignation) return;
+    const name = deletingDesignation.name;
     setUiError("");
     try {
       await api.delete(`/admin/designations/${deletingDesignation.id}`);
+      addActivityLog(`Deleted designation "${name}"`, adminLabel);
       setDeletingDesignation(null);
       loadDesignations(search.trim());
     } catch (err) {
