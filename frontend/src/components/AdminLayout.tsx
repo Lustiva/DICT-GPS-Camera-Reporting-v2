@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, FolderKanban, MapPin, Settings, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, FolderKanban, MapPin, Settings, ScrollText, Menu, X } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useState } from "react";
 import LogoutButton from "./LogoutButton";
@@ -99,6 +99,14 @@ export default function AdminLayout() {
             >
               <Settings size={16} />
               Settings
+            </NavLink>
+            <NavLink
+              to="/admin/activity-log"
+              onClick={() => setMobileNavOpen(false)}
+              className={({ isActive }) => navLinkClass(isActive)}
+            >
+              <ScrollText size={16} />
+              Activity Log
             </NavLink>
           </nav>
         </aside>

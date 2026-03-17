@@ -2,6 +2,8 @@ import axios from "axios";
 import { useRef, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import { addActivityLog } from "../../lib/adminActivityLog";
 import { api, getImageUrl } from "../../lib/api";
 import type { EmployeeProfile, Project, Report } from "../../types";
 
@@ -20,6 +22,8 @@ function toUtcDateEnd(dateText: string) {
 }
 
 export default function AdminDashboardPage() {
+  const { user } = useAuth();
+  const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [reports, setReports] = useState<Report[]>([]);
   const [selectedReportIds, setSelectedReportIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -196,6 +200,10 @@ export default function AdminDashboardPage() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+    addActivityLog(
+      `Downloaded reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"})`,
+      adminLabel
+    );
   };
 
   const handlePrint = () => {
@@ -264,6 +272,10 @@ export default function AdminDashboardPage() {
     printWindow.document.close();
     printWindow.focus();
     printWindow.print();
+    addActivityLog(
+      `Printed reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"})`,
+      adminLabel
+    );
   };
 
   const visibleNotifications = recentReports.filter(

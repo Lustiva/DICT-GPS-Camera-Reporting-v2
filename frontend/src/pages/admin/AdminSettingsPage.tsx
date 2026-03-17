@@ -157,26 +157,16 @@ export default function AdminSettingsPage() {
                   {[...activityLog].reverse().map((entry) => (
                     <li
                       key={entry?.id ?? entry?.timestamp ?? Math.random()}
-                      className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-navy-100 bg-navy-50/50 px-3 py-2.5 text-sm dark:border-navy-700 dark:bg-navy-800/50"
+                      className="grid grid-cols-[1fr_auto] items-baseline gap-4 rounded-lg border border-navy-100 bg-navy-50/50 px-3 py-2.5 text-sm dark:border-navy-700 dark:bg-navy-800/50"
                     >
                       <span className="text-navy-800 dark:text-navy-200">{entry?.action ?? "—"}</span>
-                      <span className="text-xs text-navy-500 dark:text-navy-400">
+                      <span className="min-w-[140px] shrink-0 text-right text-xs text-navy-500 dark:text-navy-400">
                         {formatActivityTime(entry?.timestamp ?? "")}
-                        {entry?.user ? ` · ${entry.user}` : ""}
                       </span>
                     </li>
                   ))}
                 </ul>
               )}
-            </div>
-            <div className="border-t border-navy-100 px-5 py-3 dark:border-navy-700">
-              <button
-                type="button"
-                onClick={() => setActivityLogModalOpen(false)}
-                className="w-full rounded-lg bg-navy-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-navy-700 dark:bg-navy-500 dark:hover:bg-navy-600"
-              >
-                Close
-              </button>
             </div>
           </div>
         </div>
