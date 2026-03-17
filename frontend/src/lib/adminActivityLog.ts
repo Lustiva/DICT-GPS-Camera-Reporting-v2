@@ -68,17 +68,16 @@ export function formatActivityTime(iso: string): string {
   try {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso || "—";
-    const now = new Date();
-    const isToday = d.toDateString() === now.toDateString();
-    if (isToday) {
-      return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-    }
-    return d.toLocaleDateString(undefined, {
+    const dateStr = d.toLocaleDateString(undefined, {
       month: "short",
       day: "numeric",
+      year: "numeric",
+    });
+    const timeStr = d.toLocaleTimeString(undefined, {
       hour: "2-digit",
       minute: "2-digit",
     });
+    return `${dateStr}, ${timeStr}`;
   } catch {
     return iso || "—";
   }
