@@ -32,17 +32,18 @@ export default function AdminDashboardPage() {
   const [totalReports, setTotalReports] = useState(0);
   const [projects, setProjects] = useState<Project[]>([]);
   const [recentReports, setRecentReports] = useState<Report[]>([]);
-  const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      const stored = localStorage.getItem("dict_admin_dismissed_reports");
-      return stored ? (JSON.parse(stored) as string[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const notificationRef = useRef<HTMLDivElement>(null);
+
+  const loadViewedReportIds = async () => {
+    try {
+      const res = await api.get<{ viewedIds: string[] }>("/admin/viewed-report-ids");
+      setDismissedNotificationIds(res.data.viewedIds || []);
+    } catch {
+      // keep current state if fetch fails
+    }
+  };
 
   const loadRecentReports = async () => {
     try {
@@ -109,6 +110,10 @@ export default function AdminDashboardPage() {
 
     loadProjects();
     loadOverallReportCount();
+  }, []);
+
+  useEffect(() => {
+    loadViewedReportIds();
   }, []);
 
   useEffect(() => {
@@ -265,10 +270,18 @@ export default function AdminDashboardPage() {
     (report) => !dismissedNotificationIds.includes(report.id),
   );
 
-  const markReportAsViewed = (reportId: string) => {
-    setDismissedNotificationIds((prev) =>
-      prev.includes(reportId) ? prev : [...prev, reportId],
-    );
+  const markReportAsViewed = async (reportId: string) => {
+    try {
+      await api.post(`/admin/reports/${reportId}/viewed`);
+      setDismissedNotificationIds((prev) =>
+        prev.includes(reportId) ? prev : [...prev, reportId],
+      );
+    } catch {
+      // still update UI optimistically so notification hides
+      setDismissedNotificationIds((prev) =>
+        prev.includes(reportId) ? prev : [...prev, reportId],
+      );
+    }
   };
 
   const projectStats = projects.map((project) => {
@@ -400,19 +413,8 @@ export default function AdminDashboardPage() {
 
       {projectStats.length > 0 && (
         <div className="flex gap-2 overflow-x-auto pb-2 pt-1">
-          <button
-            type="button"
-            onClick={() =>
-              setFilters((prev) => ({
-                ...prev,
-                projectName: "",
-              }))
-            }
-            className={`flex min-w-[160px] flex-col items-start justify-between rounded-xl bg-gradient-to-br from-slate-700 to-slate-500 px-3 py-3 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)] transition hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(15,23,42,0.6)] ${
-              !filters.projectName
-                ? "ring-2 ring-offset-2 ring-offset-slate-50 ring-navy-900 dark:ring-offset-navy-900"
-                : ""
-            }`}
+          <div
+            className="flex min-w-[160px] flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-3 py-3 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
           >
             <span className="text-xs font-semibold uppercase tracking-wide opacity-90">
               All Projects
@@ -422,32 +424,11 @@ export default function AdminDashboardPage() {
             <p className="mt-1 text-[11px] opacity-90">
               total report{totalReportsLabel === 1 ? "" : "s"}
             </p>
-          </button>
-          {projectStats.map((stat, index) => {
-            const colors = [
-              "from-blue-500 to-sky-400",
-              "from-emerald-500 to-lime-400",
-              "from-amber-500 to-orange-400",
-              "from-fuchsia-500 to-pink-400",
-            ];
-            const bg = colors[index % colors.length];
-            const isActive = filters.projectName === stat.name;
-
-            return (
-              <button
+          </div>
+          {projectStats.map((stat) => (
+              <div
                 key={stat.id}
-                type="button"
-                onClick={() =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    projectName: prev.projectName === stat.name ? "" : stat.name,
-                  }))
-                }
-                className={`flex min-w-[160px] flex-col items-start justify-between rounded-xl bg-gradient-to-br ${bg} px-3 py-3 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)] transition hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(15,23,42,0.6)] ${
-                  isActive
-                    ? "ring-2 ring-offset-2 ring-offset-slate-50 ring-navy-900 dark:ring-offset-navy-900"
-                    : ""
-                }`}
+                className="flex min-w-[160px] flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-3 py-3 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
               >
                 <span className="text-xs font-semibold uppercase tracking-wide opacity-90">
                   Project
@@ -459,9 +440,8 @@ export default function AdminDashboardPage() {
                 <p className="mt-1 text-[11px] opacity-90">
                   report{stat.count === 1 ? "" : "s"} in this project
                 </p>
-              </button>
-            );
-          })}
+              </div>
+          ))}
         </div>
       )}
 

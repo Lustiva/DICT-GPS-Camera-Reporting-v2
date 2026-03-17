@@ -300,6 +300,36 @@ router.get(
   })
 );
 
+// Viewed report IDs for notification "mark as viewed" (persists after logout)
+router.get(
+  "/viewed-report-ids",
+  asyncHandler(async (req, res) => {
+    const user = await User.findById(req.user.id).select("+viewedCaptureIds").lean();
+    const ids = (user && user.viewedCaptureIds) ? user.viewedCaptureIds.map((id) => String(id)) : [];
+    res.json({ viewedIds: ids });
+  })
+);
+
+router.post(
+  "/reports/:id/viewed",
+  [param("id").isString().withMessage("Invalid report id")],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const captureId = req.params.id;
+    if (!isValidObjectId(captureId)) {
+      return res.status(400).json({ message: "Invalid report id" });
+    }
+    const captureExists = await Capture.findById(captureId).select("_id").lean();
+    if (!captureExists) {
+      return res.status(404).json({ message: "Report not found" });
+    }
+    await User.findByIdAndUpdate(req.user.id, {
+      $addToSet: { viewedCaptureIds: captureId },
+    });
+    res.json({ ok: true });
+  })
+);
+
 router.get(
   "/reports/:id",
   [param("id").isString().withMessage("Invalid report id")],

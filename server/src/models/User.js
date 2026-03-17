@@ -43,6 +43,12 @@ const userSchema = new mongoose.Schema(
     pendingEmail: { type: String, default: "" },
     emailVerificationCode: { type: String, default: "" },
     emailVerificationExpires: { type: Date, default: null },
+    /** Capture IDs this admin has marked as viewed (notifications). */
+    viewedCaptureIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Capture" }],
+      default: [],
+      select: false,
+    },
   },
   {
     timestamps: true,
