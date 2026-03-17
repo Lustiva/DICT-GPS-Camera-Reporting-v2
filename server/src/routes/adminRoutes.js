@@ -1,11 +1,13 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
+const nodemailer = require("nodemailer");
 const { body, query, param } = require("express-validator");
 const User = require("../models/User");
 const Project = require("../models/Project");
 const Capture = require("../models/Capture");
 const Designation = require("../models/Designation");
+const AdminActivity = require("../models/AdminActivity");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
@@ -78,7 +80,8 @@ router.post(
       return res.status(409).json({ message: "employeeNo already exists" });
     }
 
-    const passwordHash = await bcrypt.hash(req.body.password, 10);
+    const rawPassword = req.body.password;
+    const passwordHash = await bcrypt.hash(rawPassword, 10);
 
     const newUser = await User.create({
       role: req.body.role,
@@ -92,8 +95,80 @@ router.post(
       status: req.body.status || "ACTIVE",
       passwordHash,
     });
-
     res.status(201).json({ employee: mapEmployeeRow(newUser) });
+
+    // Send welcome email with credentials (non-blocking)
+    try {
+      if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+        const transporter = nodemailer.createTransport({
+          host: process.env.SMTP_HOST,
+          port: Number(process.env.SMTP_PORT) || 587,
+          secure: Number(process.env.SMTP_PORT) === 465,
+          auth: {
+            user: process.env.SMTP_USER,
+            pass: process.env.SMTP_PASS,
+          },
+        });
+
+        const loginIdentifier = newUser.email;
+        const subject = "Your DICT GPS Camera employee account";
+
+        const textBody = [
+          `Hello ${newUser.fullName},`,
+          "",
+          "Your employee account has been created by the administrator.",
+          "",
+          `Username (email): ${loginIdentifier}`,
+          `Password: ${rawPassword}`,
+          "",
+          "For security, please log in and change your password as soon as possible.",
+        ].join("\n");
+
+        const htmlBody = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;">
+            <div style="background-color: #1e293b; padding: 20px; text-align: center;">
+              <h1 style="color: #ffffff; margin: 0; font-size: 22px;">DICT GPS Camera Reporting</h1>
+            </div>
+            <div style="padding: 24px; background-color: #ffffff;">
+              <h2 style="color: #0f172a; margin-top: 0; font-size: 18px;">Your employee account is ready</h2>
+              <p style="color: #475569; font-size: 14px; line-height: 1.6;">
+                Hello <strong>${newUser.fullName}</strong>,
+              </p>
+              <p style="color: #475569; font-size: 14px; line-height: 1.6;">
+                An administrator has created an account for you in the DICT GPS Camera Reporting System.
+              </p>
+              <div style="background-color: #f8fafc; border-radius: 6px; padding: 16px; margin: 20px 0; border: 1px solid #e2e8f0;">
+                <p style="color: #0f172a; font-size: 14px; margin: 0 0 8px 0;"><strong>Login details</strong></p>
+                <p style="color: #475569; font-size: 14px; margin: 0;">
+                  <strong>Username (email):</strong> ${loginIdentifier}<br/>
+                  <strong>Password:</strong> ${rawPassword}
+                </p>
+              </div>
+              <p style="color: #dc2626; font-size: 13px; line-height: 1.6; margin-top: 0;">
+                For your security, please log in and change your password immediately after your first sign in.
+              </p>
+            </div>
+            <div style="background-color: #f8fafc; padding: 14px; text-align: center; border-top: 1px solid #e5e7eb;">
+              <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+                &copy; ${new Date().getFullYear()} DICT GPS Camera Reporting System
+              </p>
+            </div>
+          </div>
+        `;
+
+        await transporter.sendMail({
+          from: process.env.SMTP_USER,
+          to: newUser.email,
+          subject,
+          text: textBody,
+          html: htmlBody,
+        });
+      } else {
+        console.warn("[EMAIL] SMTP environment variables are not fully configured. Skipping employee credential email.");
+      }
+    } catch (emailErr) {
+      console.error("[EMAIL] Failed to send employee credential email:", emailErr);
+    }
   })
 );
 
@@ -371,6 +446,54 @@ router.get(
     };
 
     res.json({ report });
+  })
+);
+
+// --- Admin Activity Log ---
+
+router.post(
+  "/activity-log",
+  [body("action").isString().trim().notEmpty().withMessage("action is required")],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const action = req.body.action.trim();
+    const userLabel =
+      (req.user && req.user.fullName) ||
+      (req.user && req.user.email) ||
+      "Admin";
+
+    const entry = await AdminActivity.create({
+      action,
+      user: userLabel,
+    });
+
+    res.status(201).json({
+      entry: {
+        id: entry._id,
+        action: entry.action,
+        user: entry.user,
+        timestamp: entry.createdAt,
+      },
+    });
+  })
+);
+
+router.get(
+  "/activity-log",
+  asyncHandler(async (req, res) => {
+    const entries = await AdminActivity.find({})
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    const mapped = entries.map((e) => ({
+      id: e._id,
+      action: e.action,
+      user: e.user || "Admin",
+      timestamp: e.createdAt,
+    }));
+
+    res.json({ entries: mapped });
   })
 );
 
