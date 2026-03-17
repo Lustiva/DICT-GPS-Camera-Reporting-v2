@@ -70,7 +70,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-navy-950 via-navy-800 to-navy-700 px-4 py-8">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-navy-950 px-4 py-8">
       <div className="pointer-events-none absolute left-[-100px] top-[-120px] h-72 w-72 rounded-full bg-navy-200/20 blur-3xl" />
       <div className="pointer-events-none absolute bottom-[-120px] right-[-100px] h-80 w-80 rounded-full bg-white/20 blur-3xl" />
 
