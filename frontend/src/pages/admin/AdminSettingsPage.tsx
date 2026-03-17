@@ -169,15 +169,6 @@ export default function AdminSettingsPage() {
                 </ul>
               )}
             </div>
-            <div className="border-t border-navy-100 px-5 py-3 dark:border-navy-700">
-              <button
-                type="button"
-                onClick={() => setActivityLogModalOpen(false)}
-                className="w-full rounded-lg bg-navy-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-navy-700 dark:bg-navy-500 dark:hover:bg-navy-600"
-              >
-                Close
-              </button>
-            </div>
           </div>
         </div>
       )}
