@@ -101,6 +101,16 @@ export default function LoginPage() {
         </section>
 
         <section className="p-6 sm:p-8 lg:p-10">
+          <div className="mb-6 flex items-center justify-center lg:hidden">
+            <div className="flex flex-col items-center text-center">
+              <MatrixPixelLogo src="/dict-logo.png" size={84} />
+              <p className="mt-3 text-lg font-semibold text-navy-950">
+                DICT GPS Camera
+              </p>
+              <p className="text-xs text-navy-600">Reporting System</p>
+            </div>
+          </div>
+
           <h2 className="text-2xl font-semibold text-navy-950">Sign In</h2>
           <p className="mt-2 text-sm text-navy-700">Use your DICT account credentials to continue.</p>
 
