@@ -5,6 +5,7 @@ const crypto = require("crypto");
 const nodemailer = require("nodemailer");
 const { body } = require("express-validator");
 const User = require("../models/User");
+const AppSetting = require("../models/AppSetting");
 const { requireAuth } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
@@ -89,6 +90,20 @@ router.get(
         theme: req.user.theme || "light",
       },
     });
+  })
+);
+
+router.get(
+  "/app-settings",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const setting = await AppSetting.findOneAndUpdate(
+      { key: "global" },
+      { $setOnInsert: { key: "global", autoSendReport: false } },
+      { new: true, upsert: true }
+    ).lean();
+
+    res.json({ autoSendReport: Boolean(setting?.autoSendReport) });
   })
 );
 
