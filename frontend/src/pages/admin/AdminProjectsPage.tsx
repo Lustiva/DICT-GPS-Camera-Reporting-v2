@@ -1,5 +1,5 @@
 import axios from "axios";
-import { SquarePen, Trash2, X } from "lucide-react";
+import { CheckCircle2, SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { addActivityLog } from "../../lib/adminActivityLog";
@@ -22,6 +22,7 @@ export default function AdminProjectsPage() {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const [createError, setCreateError] = useState("");
+  const [createSuccess, setCreateSuccess] = useState("");
   const [search, setSearch] = useState("");
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -53,9 +54,16 @@ export default function AdminProjectsPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
+  useEffect(() => {
+    if (!createSuccess) return;
+    const timer = window.setTimeout(() => setCreateSuccess(""), 2200);
+    return () => window.clearTimeout(timer);
+  }, [createSuccess]);
+
   const handleCreateProject = async (event: FormEvent) => {
     event.preventDefault();
     setCreateError("");
+    setCreateSuccess("");
     setCreating(true);
 
     try {
@@ -69,6 +77,7 @@ export default function AdminProjectsPage() {
 
       await api.post<{ project: Project }>("/admin/projects", payload);
       addActivityLog(`Created project "${payload.name}"`, adminLabel);
+      setCreateSuccess("Project successfully created.");
       setForm({ name: "" });
       loadProjects(search.trim());
     } catch (err) {
@@ -138,6 +147,17 @@ export default function AdminProjectsPage() {
 
   return (
     <div className="space-y-6">
+      {createSuccess && (
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl border-2 border-emerald-300 bg-white px-8 py-7 text-center shadow-soft dark:border-emerald-600 dark:bg-navy-800">
+            <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-600 dark:text-emerald-400" />
+            <p className="mt-4 text-2xl font-bold tracking-wide text-emerald-800 dark:text-emerald-300">
+              SUCCESS
+            </p>
+            <p className="mt-2 text-base text-navy-800 dark:text-navy-300">{createSuccess}</p>
+          </div>
+        </div>
+      )}
       {deletingProject && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
           <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
