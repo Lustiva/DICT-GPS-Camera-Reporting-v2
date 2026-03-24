@@ -25,60 +25,67 @@ export default function AdminActivityLogPage() {
   }, [refreshActivityLog]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
+      <div className="flex shrink-0 items-center gap-2">
         <ScrollText size={22} className="text-navy-700 dark:text-navy-300" />
         <div>
           <h1 className="text-xl font-semibold text-navy-950 dark:text-white">
             Activity Log
           </h1>
           <p className="text-xs text-navy-600 dark:text-navy-400">
-            Recent admin actions on this device.
+            Recent admin actions.
           </p>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-900">
-        <div className="p-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-900">
+        <div className="min-h-0 flex-1 overflow-auto">
           {!Array.isArray(activityLog) || activityLog.length === 0 ? (
-            <p className="py-10 text-center text-sm text-navy-500 dark:text-navy-400">
-              No activity yet.
-            </p>
+            <div className="flex min-h-full items-center justify-center px-4 py-10">
+              <p className="text-center text-sm text-navy-500 dark:text-navy-400">
+                No activity yet.
+              </p>
+            </div>
           ) : (
-            <ul className="space-y-1">
-              {[...activityLog]
-                .sort((a, b) => {
-                  const ta = new Date(a.timestamp || "").getTime();
-                  const tb = new Date(b.timestamp || "").getTime();
-                  return Number.isNaN(tb) || Number.isNaN(ta) ? 0 : tb - ta;
-                })
-                .map((entry) => (
-                <li
-                  key={entry?.id ?? entry?.timestamp ?? Math.random()}
-                  className="rounded-lg border border-navy-100 bg-navy-50/50 px-3 py-2.5 text-sm dark:border-navy-700 dark:bg-navy-800/50"
-                >
-                  <div className="flex items-baseline justify-between gap-4">
-                    <span className="text-navy-800 dark:text-navy-200">
-                      {entry?.action ?? "—"}
-                    </span>
-                    <span className="min-w-[160px] shrink-0 text-right text-xs text-navy-500 dark:text-navy-400">
-                      {formatActivityTime(entry?.timestamp ?? "")}
-                    </span>
-                  </div>
-                  <div className="mt-1 text-xs text-navy-600 dark:text-navy-400">
-                    <span className="font-medium">
-                      {entry?.user ?? "Admin"}
-                    </span>
-                    {entry?.employeeNo && (
-                      <span>{` · ID: ${entry.employeeNo}`}</span>
-                    )}
-                    {entry?.branch && (
-                      <span>{` · Location: ${entry.branch}`}</span>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
+                <thead className="sticky top-0 z-10 bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 shadow-[0_1px_0_0_rgb(226_232_240)] dark:bg-navy-800 dark:text-navy-300 dark:shadow-[0_1px_0_0_rgb(51_65_85)]">
+                  <tr>
+                    <th className="whitespace-nowrap px-3 py-3">ID</th>
+                    <th className="whitespace-nowrap px-3 py-3">Name</th>
+                    <th className="min-w-[12rem] px-3 py-3">Actions</th>
+                    <th className="whitespace-nowrap px-3 py-3">Date and time</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
+                  {[...activityLog]
+                    .sort((a, b) => {
+                      const ta = new Date(a.timestamp || "").getTime();
+                      const tb = new Date(b.timestamp || "").getTime();
+                      return Number.isNaN(tb) || Number.isNaN(ta) ? 0 : tb - ta;
+                    })
+                    .map((entry) => (
+                      <tr
+                        key={entry?.id ?? entry?.timestamp ?? Math.random()}
+                        className="bg-navy-50/40 dark:bg-navy-800/40"
+                      >
+                        <td className="whitespace-nowrap px-3 py-3 font-medium text-navy-900 dark:text-white">
+                          {entry?.employeeNo?.trim() ? entry.employeeNo : "—"}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 text-navy-800 dark:text-navy-200">
+                          {entry?.user?.trim() ? entry.user : "Admin"}
+                        </td>
+                        <td className="px-3 py-3 text-navy-800 dark:text-navy-200">
+                          {entry?.action ?? "—"}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 text-navy-600 dark:text-navy-400">
+                          {formatActivityTime(entry?.timestamp ?? "")}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>

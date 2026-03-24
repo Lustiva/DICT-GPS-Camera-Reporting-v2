@@ -8,6 +8,7 @@ const Project = require("../models/Project");
 const Capture = require("../models/Capture");
 const Designation = require("../models/Designation");
 const AdminActivity = require("../models/AdminActivity");
+const AppSetting = require("../models/AppSetting");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
@@ -503,6 +504,27 @@ router.get(
     };
 
     res.json({ report });
+  })
+);
+
+router.patch(
+  "/app-settings/auto-send-report",
+  [
+    body("enabled").isBoolean().withMessage("enabled is required"),
+  ],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const enabled = Boolean(req.body.enabled);
+    const setting = await AppSetting.findOneAndUpdate(
+      { key: "global" },
+      {
+        $set: { autoSendReport: enabled },
+        $setOnInsert: { key: "global" },
+      },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    ).lean();
+
+    res.json({ autoSendReport: Boolean(setting?.autoSendReport) });
   })
 );
 

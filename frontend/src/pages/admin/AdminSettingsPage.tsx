@@ -5,23 +5,31 @@ import { useAuth } from "../../context/AuthContext";
 import { addActivityLog } from "../../lib/adminActivityLog";
 
 export default function AdminSettingsPage() {
-  const { theme, toggleTheme, autoSendReport, toggleAutoSendReport } = useTheme();
+  const {
+    theme,
+    toggleTheme,
+    autoSendReport,
+    isAutoSendReportLoading,
+    toggleAutoSendReport,
+  } = useTheme();
   const { user } = useAuth();
   const isDark = theme === "dark";
 
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
 
   const handleToggleTheme = useCallback(async () => {
-    const next = theme === "dark" ? "light" : "dark";
-    addActivityLog(`Dark mode ${next === "dark" ? "enabled" : "disabled"}`, adminLabel);
     await toggleTheme();
-  }, [theme, toggleTheme, adminLabel]);
+  }, [toggleTheme]);
 
-  const addActivityAndToggleAutoSend = useCallback(() => {
+  const addActivityAndToggleAutoSend = useCallback(async () => {
     const next = !autoSendReport;
     const action = next ? "Auto send report enabled" : "Auto send report disabled";
-    addActivityLog(action, adminLabel);
-    toggleAutoSendReport();
+    try {
+      await toggleAutoSendReport();
+      addActivityLog(action, adminLabel);
+    } catch {
+      // ignore save errors here; toggleAutoSendReport already reverts UI
+    }
   }, [autoSendReport, toggleAutoSendReport, adminLabel]);
 
   return (
@@ -75,10 +83,11 @@ export default function AdminSettingsPage() {
 
             <button
               type="button"
-              onClick={addActivityAndToggleAutoSend}
+              onClick={() => void addActivityAndToggleAutoSend()}
+              disabled={isAutoSendReportLoading}
               className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
                 autoSendReport ? "bg-navy-500" : "bg-navy-200"
-              }`}
+              } ${isAutoSendReportLoading ? "opacity-60 cursor-not-allowed" : ""}`}
             >
               <span
                 className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
