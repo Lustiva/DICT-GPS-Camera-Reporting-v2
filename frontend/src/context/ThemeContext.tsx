@@ -15,11 +15,11 @@ interface ThemeContextValue {
   isThemeLoading: boolean;
   toggleTheme: () => Promise<void>;
   autoSendReport: boolean;
-  toggleAutoSendReport: () => void;
+  isAutoSendReportLoading: boolean;
+  toggleAutoSendReport: () => Promise<void>;
 }
 
 const THEME_KEY = "dict_theme";
-const AUTO_SEND_REPORT_KEY = "dict_auto_send_report";
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
@@ -34,10 +34,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   
   const [isThemeLoading, setIsThemeLoading] = useState(false);
 
-  const [autoSendReport, setAutoSendReport] = useState<boolean>(() => {
-    const stored = localStorage.getItem(AUTO_SEND_REPORT_KEY);
-    return stored === "true";
-  });
+  const [autoSendReport, setAutoSendReport] = useState<boolean>(false);
+  const [isAutoSendReportLoading, setIsAutoSendReportLoading] = useState(false);
 
   // Check if user is admin (only admins can use dark mode)
   const isAdmin = user?.role === "ADMIN";
@@ -51,6 +49,34 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(THEME_KEY, user.theme);
     }
   }, [user?.theme, isAdmin]);
+
+  useEffect(() => {
+    if (!user) {
+      setAutoSendReport(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    const syncAutoSendReport = async () => {
+      try {
+        const res = await api.get<{ autoSendReport: boolean }>("/auth/app-settings");
+        if (!cancelled) {
+          setAutoSendReport(Boolean(res.data.autoSendReport));
+        }
+      } catch {
+        // keep current state if sync fails
+      }
+    };
+
+    void syncAutoSendReport();
+    const interval = window.setInterval(syncAutoSendReport, 10000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [user]);
 
   // Apply theme to document and persist to localStorage
   // Only apply when user is logged in (not on login page)
@@ -95,17 +121,38 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }, [theme, refreshProfile, isAdmin]);
 
-  const toggleAutoSendReport = useCallback(() => {
-    setAutoSendReport((prev) => {
-      const next = !prev;
-      localStorage.setItem(AUTO_SEND_REPORT_KEY, String(next));
-      return next;
-    });
-  }, []);
+  const toggleAutoSendReport = useCallback(async () => {
+    if (user?.role !== "ADMIN") return;
+
+    const next = !autoSendReport;
+    setIsAutoSendReportLoading(true);
+    setAutoSendReport(next);
+
+    try {
+      const res = await api.patch<{ autoSendReport: boolean }>(
+        "/admin/app-settings/auto-send-report",
+        { enabled: next },
+      );
+      setAutoSendReport(Boolean(res.data.autoSendReport));
+    } catch (error) {
+      setAutoSendReport(!next);
+      console.error("Failed to save auto send report preference:", error);
+      throw error;
+    } finally {
+      setIsAutoSendReportLoading(false);
+    }
+  }, [autoSendReport, user?.role]);
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ theme, isThemeLoading, toggleTheme, autoSendReport, toggleAutoSendReport }),
-    [theme, isThemeLoading, toggleTheme, autoSendReport, toggleAutoSendReport]
+    () => ({
+      theme,
+      isThemeLoading,
+      toggleTheme,
+      autoSendReport,
+      isAutoSendReportLoading,
+      toggleAutoSendReport,
+    }),
+    [theme, isThemeLoading, toggleTheme, autoSendReport, isAutoSendReportLoading, toggleAutoSendReport]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
