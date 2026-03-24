@@ -33,15 +33,15 @@ export default function AdminSettingsPage() {
   }, [autoSendReport, toggleAutoSendReport, adminLabel]);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       <h1 className="text-2xl font-bold text-navy-950 dark:text-white">Settings</h1>
 
-      <div className="rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-900">
+      <div className="w-full rounded-2xl border border-navy-200 bg-white p-6 shadow-soft dark:border-navy-700 dark:bg-navy-900 sm:p-8">
         <h2 className="mb-4 text-lg font-semibold text-navy-950 dark:text-white">Appearance</h2>
 
-        <div className="space-y-3">
-          <div className="flex items-center justify-between rounded-xl border border-navy-100 p-4 dark:border-navy-700">
-            <div className="flex items-center gap-3">
+        <div className="space-y-4">
+          <div className="flex w-full items-center justify-between gap-4 rounded-xl border border-navy-100 p-5 dark:border-navy-700">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               {isDark ? (
                 <Moon size={20} className="text-navy-400" />
               ) : (
@@ -70,8 +70,8 @@ export default function AdminSettingsPage() {
             </button>
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-navy-100 p-4 dark:border-navy-700">
-            <div className="flex items-center gap-3">
+          <div className="flex w-full items-center justify-between gap-4 rounded-xl border border-navy-100 p-5 dark:border-navy-700">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <Send size={20} className={autoSendReport ? "text-navy-600 dark:text-navy-400" : "text-navy-400 dark:text-navy-500"} />
               <div>
                 <p className="text-sm font-medium text-navy-900 dark:text-white">Auto Send Report</p>
