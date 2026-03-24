@@ -100,7 +100,7 @@ router.get(
     const setting = await AppSetting.findOneAndUpdate(
       { key: "global" },
       { $setOnInsert: { key: "global", autoSendReport: false } },
-      { new: true, upsert: true }
+      { returnDocument: "after", upsert: true }
     ).lean();
 
     res.json({ autoSendReport: Boolean(setting?.autoSendReport) });

@@ -273,7 +273,7 @@ router.put(
       updateData.passwordHash = await bcrypt.hash(req.body.password, 10);
     }
 
-    const updated = await User.findByIdAndUpdate(employeeId, updateData, { new: true }).lean();
+    const updated = await User.findByIdAndUpdate(employeeId, updateData, { returnDocument: "after" }).lean();
 
     return res.json({ employee: mapEmployeeRow(updated) });
   })
@@ -521,7 +521,7 @@ router.patch(
         $set: { autoSendReport: enabled },
         $setOnInsert: { key: "global" },
       },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
     ).lean();
 
     res.json({ autoSendReport: Boolean(setting?.autoSendReport) });
@@ -659,7 +659,7 @@ router.put(
       return res.status(409).json({ message: "Project name already exists" });
     }
 
-    const updated = await Project.findByIdAndUpdate(projectId, { name }, { new: true }).lean();
+    const updated = await Project.findByIdAndUpdate(projectId, { name }, { returnDocument: "after" }).lean();
     res.json({
       project: {
         id: updated._id,
@@ -760,7 +760,7 @@ router.put(
       return res.status(409).json({ message: "Designation already exists" });
     }
 
-    const updated = await Designation.findByIdAndUpdate(designationId, { name }, { new: true }).lean();
+    const updated = await Designation.findByIdAndUpdate(designationId, { name }, { returnDocument: "after" }).lean();
     res.json({
       designation: {
         id: updated._id,
