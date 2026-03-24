@@ -139,8 +139,8 @@ export default function AdminLayout() {
         )}
 
         {/* Main content */}
-        <main className="flex-1 flex h-full min-w-0 flex-col overflow-hidden bg-white p-3 sm:p-4 lg:p-6 dark:bg-navy-950">
-          <div className="w-full h-full overflow-y-auto">
+        <main className="flex-1 flex h-full min-w-0 flex-col overflow-y-auto bg-white dark:bg-navy-950">
+          <div className="h-full w-full px-3 pt-2 pb-3 sm:px-4 sm:pt-3 sm:pb-4 lg:px-6 lg:pt-4 lg:pb-6">
             <Outlet />
           </div>
         </main>
