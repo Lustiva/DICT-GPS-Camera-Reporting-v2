@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
@@ -21,6 +21,20 @@ function toUtcDateEnd(dateText: string) {
   return new Date(`${dateText}T23:59:59.999`).toISOString();
 }
 
+/** Query params for legacy `/admin/reports` list (no pagination). */
+function buildReportListParams(filters: ReportFilters): Record<string, string> {
+  const params: Record<string, string> = {};
+  if (filters.projectName) params.projectName = filters.projectName;
+  if (filters.employee) params.employee = filters.employee;
+  if (filters.date) {
+    params.from = toUtcDateStart(filters.date);
+    params.to = toUtcDateEnd(filters.date);
+  }
+  return params;
+}
+
+const REPORTS_PAGE_SIZE = 20;
+
 export default function AdminDashboardPage() {
   const { user } = useAuth();
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
@@ -39,6 +53,12 @@ export default function AdminDashboardPage() {
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const notificationRef = useRef<HTMLDivElement>(null);
+  const [reportsPage, setReportsPage] = useState(1);
+  /** Total rows matching current filters (from API). */
+  const [filteredTotal, setFilteredTotal] = useState(0);
+  const [totalReportPages, setTotalReportPages] = useState(1);
+  /** Per-projectName counts for current filter (from API aggregate). */
+  const [projectCounts, setProjectCounts] = useState<Record<string, number>>({});
 
   const loadViewedReportIds = async () => {
     try {
@@ -60,37 +80,48 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const loadReports = async (nextFilters: ReportFilters) => {
+  const loadReports = useCallback(async (nextFilters: ReportFilters, page: number) => {
     setIsLoading(true);
     setError("");
     try {
-      const params: Record<string, string> = {};
-      if (nextFilters.projectName) params.projectName = nextFilters.projectName;
-      if (nextFilters.employee) params.employee = nextFilters.employee;
-      if (nextFilters.date) {
-        params.from = toUtcDateStart(nextFilters.date);
-        params.to = toUtcDateEnd(nextFilters.date);
-      }
+      const params: Record<string, string> = {
+        page: String(page),
+        pageSize: String(REPORTS_PAGE_SIZE),
+        ...buildReportListParams(nextFilters),
+      };
 
-      const response = await api.get<{ reports: Report[] }>("/admin/reports", {
+      const response = await api.get<{
+        reports: Report[];
+        total: number;
+        totalPages: number;
+        projectCounts: Record<string, number>;
+      }>("/admin/reports", {
         params,
       });
-      setReports(response.data.reports);
+      setReports(response.data.reports ?? []);
+      setFilteredTotal(response.data.total ?? 0);
+      setTotalReportPages(Math.max(1, response.data.totalPages ?? 1));
+      setProjectCounts(response.data.projectCounts ?? {});
     } catch (err) {
       if (axios.isAxiosError(err)) {
         setError(err.response?.data?.message || "Failed to load reports.");
       } else {
         setError("Failed to load reports.");
       }
+      setReports([]);
+      setFilteredTotal(0);
+      setTotalReportPages(1);
+      setProjectCounts({});
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadReports(filters);
+    void loadReports(filters, reportsPage);
+    // filters fields listed explicitly so we don't depend on object identity
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.projectName, filters.employee, filters.date]);
+  }, [filters.projectName, filters.employee, filters.date, reportsPage, loadReports]);
 
   useEffect(() => {
     const loadProjects = async () => {
@@ -103,10 +134,10 @@ export default function AdminDashboardPage() {
     };
     const loadOverallReportCount = async () => {
       try {
-        const response = await api.get<{ reports: Report[] }>("/admin/reports", {
-          params: { limit: "5000" },
+        const response = await api.get<{ total: number }>("/admin/reports", {
+          params: { countOnly: "1" },
         });
-        setTotalReports(response.data.reports.length);
+        setTotalReports(response.data.total ?? 0);
       } catch {
         // ignore count load errors
       }
@@ -150,11 +181,25 @@ export default function AdminDashboardPage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleDownloadExcel = () => {
-    const sourceReports =
-      selectedReportIds.length > 0
-        ? reports.filter((r) => selectedReportIds.includes(r.id))
-        : reports;
+  const fetchReportsMatchingFilters = async (): Promise<Report[]> => {
+    const response = await api.get<{ reports: Report[] }>("/admin/reports", {
+      params: { ...buildReportListParams(filters), limit: "5000" },
+    });
+    return response.data.reports ?? [];
+  };
+
+  const handleDownloadExcel = async () => {
+    let sourceReports: Report[];
+    try {
+      const allMatching = await fetchReportsMatchingFilters();
+      sourceReports =
+        selectedReportIds.length > 0
+          ? allMatching.filter((r) => selectedReportIds.includes(r.id))
+          : allMatching;
+    } catch {
+      setError("Failed to load reports for download.");
+      return;
+    }
 
     if (!sourceReports.length) return;
 
@@ -206,11 +251,18 @@ export default function AdminDashboardPage() {
     );
   };
 
-  const handlePrint = () => {
-    const sourceReports =
-      selectedReportIds.length > 0
-        ? reports.filter((r) => selectedReportIds.includes(r.id))
-        : reports;
+  const handlePrint = async () => {
+    let sourceReports: Report[];
+    try {
+      const allMatching = await fetchReportsMatchingFilters();
+      sourceReports =
+        selectedReportIds.length > 0
+          ? allMatching.filter((r) => selectedReportIds.includes(r.id))
+          : allMatching;
+    } catch {
+      setError("Failed to load reports for print.");
+      return;
+    }
 
     if (!sourceReports.length) return;
 
@@ -243,7 +295,7 @@ export default function AdminDashboardPage() {
           <style>
             body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 16px; }
             table { width: 100%; border-collapse: collapse; }
-            th, td { border: 1px solid #e2e8f0; padding: 8px; font-size: 12px; text-align: left; }
+            th, td { border: 1px solid #e2e8f0; padding: 8px; font-size: 11px; text-align: left; }
             th { background-color: #f1f5f9; }
           </style>
         </head>
@@ -297,13 +349,13 @@ export default function AdminDashboardPage() {
   };
 
   const projectStats = projects.map((project) => {
-    const count = reports.filter(
-      (report) => (report.projectName || "") === project.name,
-    ).length;
+    const count = projectCounts[project.name] ?? 0;
     return { id: project.id, name: project.name, count };
   });
 
-  const totalReportsLabel = totalReports || reports.length;
+  const totalReportsLabel = totalReports;
+
+  const currentPageIds = reports.map((r) => r.id);
 
   const allVisibleSelected =
     reports.length > 0 &&
@@ -311,9 +363,9 @@ export default function AdminDashboardPage() {
 
   const toggleSelectAll = () => {
     if (allVisibleSelected) {
-      setSelectedReportIds([]);
+      setSelectedReportIds((prev) => prev.filter((id) => !currentPageIds.includes(id)));
     } else {
-      setSelectedReportIds(reports.map((r) => r.id));
+      setSelectedReportIds((prev) => [...new Set([...prev, ...currentPageIds])]);
     }
   };
 
@@ -424,7 +476,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {projectStats.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-2 pt-1 sm:gap-3">
+        <div className="flex flex-wrap gap-2 pb-2 pt-1 sm:gap-3">
           <div
             className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
           >
@@ -460,9 +512,10 @@ export default function AdminDashboardPage() {
       <div className="grid gap-3 rounded-xl border border-navy-200 bg-navy-50 p-3 md:grid-cols-4 dark:border-navy-700 dark:bg-navy-800">
         <select
           value={filters.projectName}
-          onChange={(e) =>
-            setFilters((prev) => ({ ...prev, projectName: e.target.value }))
-          }
+          onChange={(e) => {
+            setFilters((prev) => ({ ...prev, projectName: e.target.value }));
+            setReportsPage(1);
+          }}
           className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
         >
           <option value="">All Projects</option>
@@ -476,9 +529,10 @@ export default function AdminDashboardPage() {
         <input
           type="date"
           value={filters.date}
-          onChange={(e) =>
-            setFilters((prev) => ({ ...prev, date: e.target.value }))
-          }
+          onChange={(e) => {
+            setFilters((prev) => ({ ...prev, date: e.target.value }));
+            setReportsPage(1);
+          }}
           className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
         />
 
@@ -486,9 +540,10 @@ export default function AdminDashboardPage() {
           type="text"
           value={filters.employee}
           placeholder="Employee name or No."
-          onChange={(e) =>
-            setFilters((prev) => ({ ...prev, employee: e.target.value }))
-          }
+          onChange={(e) => {
+            setFilters((prev) => ({ ...prev, employee: e.target.value }));
+            setReportsPage(1);
+          }}
           className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
         />
       </div>
@@ -503,7 +558,7 @@ export default function AdminDashboardPage() {
         <div className="rounded-xl border border-navy-200 bg-white p-8 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
           Loading reports...
         </div>
-      ) : !reports.length ? (
+      ) : filteredTotal === 0 ? (
         <div className="rounded-xl border border-navy-200 bg-white p-8 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
           No reports found for the current filters.
         </div>
@@ -566,8 +621,8 @@ export default function AdminDashboardPage() {
             })}
           </div>
 
-          <div className="hidden overflow-x-auto rounded-xl border border-navy-200 md:block dark:border-navy-700">
-            <table className="min-w-full divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
+          <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 md:block dark:border-navy-700">
+            <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
               <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
                 <tr>
                   <th className="px-3 py-3">
@@ -637,6 +692,70 @@ export default function AdminDashboardPage() {
               </tbody>
             </table>
           </div>
+
+          {filteredTotal > 0 && (
+            <div className="flex flex-col items-stretch gap-3 rounded-xl border border-navy-200 bg-navy-50 px-3 py-3 dark:border-navy-700 dark:bg-navy-900/40 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-center text-xs text-navy-600 dark:text-navy-400 sm:text-left">
+                Showing{" "}
+                <span className="font-semibold text-navy-800 dark:text-navy-200">
+                  {(reportsPage - 1) * REPORTS_PAGE_SIZE + 1}
+                </span>
+                –
+                <span className="font-semibold text-navy-800 dark:text-navy-200">
+                  {Math.min(reportsPage * REPORTS_PAGE_SIZE, filteredTotal)}
+                </span>{" "}
+                of{" "}
+                <span className="font-semibold text-navy-800 dark:text-navy-200">
+                  {filteredTotal}
+                </span>
+              </p>
+
+              {totalReportPages > 1 && (
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setReportsPage((p) => Math.max(1, p - 1))}
+                    disabled={reportsPage <= 1}
+                    className="rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700"
+                  >
+                    Previous
+                  </button>
+
+                  {totalReportPages <= 12 ? (
+                    Array.from({ length: totalReportPages }, (_, i) => i + 1).map((num) => (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => setReportsPage(num)}
+                        className={`min-w-[2rem] rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                          reportsPage === num
+                            ? "bg-navy-900 text-white dark:bg-navy-600"
+                            : "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700"
+                        }`}
+                      >
+                        {num}
+                      </button>
+                    ))
+                  ) : (
+                    <span className="px-2 text-xs font-medium text-navy-700 dark:text-navy-300">
+                      Page {reportsPage} / {totalReportPages}
+                    </span>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setReportsPage((p) => Math.min(totalReportPages, p + 1))
+                    }
+                    disabled={reportsPage >= totalReportPages}
+                    className="rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700"
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </>
       )}
     </div>

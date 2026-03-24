@@ -6,17 +6,11 @@ import { addActivityLog } from "../../lib/adminActivityLog";
 import { api } from "../../lib/api";
 import type { Project } from "../../types";
 
-interface CreateProjectForm {
-  name: string;
-}
-
 export default function AdminProjectsPage() {
   const { user } = useAuth();
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [projects, setProjects] = useState<Project[]>([]);
-  const [form, setForm] = useState<CreateProjectForm>({
-    name: "",
-  });
+  const [newProjectName, setNewProjectName] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -56,20 +50,16 @@ export default function AdminProjectsPage() {
   const handleCreateProject = async (event: FormEvent) => {
     event.preventDefault();
     setCreateError("");
+    const name = newProjectName.trim();
+    if (!name) {
+      setCreateError("Project name is required.");
+      return;
+    }
     setCreating(true);
-
     try {
-      const payload = {
-        name: form.name.trim(),
-      };
-      if (!payload.name) {
-        setCreateError("Project name is required.");
-        return;
-      }
-
-      await api.post<{ project: Project }>("/admin/projects", payload);
-      addActivityLog(`Created project "${payload.name}"`, adminLabel);
-      setForm({ name: "" });
+      await api.post<{ project: Project }>("/admin/projects", { name });
+      addActivityLog(`Created project "${name}"`, adminLabel);
+      setNewProjectName("");
       loadProjects(search.trim());
     } catch (err) {
       if (axios.isAxiosError(err)) {
@@ -233,37 +223,38 @@ export default function AdminProjectsPage() {
         </div>
       )}
 
-      <section className="rounded-xl border border-navy-200 bg-navy-50 p-4 dark:border-navy-700 dark:bg-navy-800">
-        <h1 className="text-lg font-semibold text-navy-950 dark:text-white">Projects</h1>
-
+      <section className="rounded-xl border border-navy-200 bg-navy-50 p-3 dark:border-navy-700 dark:bg-navy-800">
         <form
           onSubmit={handleCreateProject}
-          className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center"
+          className="flex flex-col gap-2 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-3"
         >
+          <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+            Add project
+          </span>
           <input
             type="text"
-            value={form.name}
-            onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+            value={newProjectName}
+            onChange={(e) => setNewProjectName(e.target.value)}
             placeholder="Enter project name"
-            className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
+            className="h-9 min-w-0 flex-1 rounded-lg border border-navy-200 bg-white px-2.5 text-sm text-navy-900 outline-none focus:border-navy-400 sm:max-w-md dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
           />
           <button
             type="submit"
             disabled={creating}
-            className="inline-flex items-center justify-center rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
+            className="h-9 shrink-0 rounded-lg bg-navy-900 px-4 text-xs font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
           >
-            {creating ? "Saving..." : "Add Project"}
+            {creating ? "Saving…" : "Add Project"}
           </button>
         </form>
-
-        {createError && (
-          <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
+        {createError && !editingProjectId && (
+          <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
             {createError}
           </p>
         )}
       </section>
 
       <section className="space-y-3">
+        <h1 className="text-lg font-semibold text-navy-950 dark:text-white">Projects</h1>
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
@@ -290,8 +281,8 @@ export default function AdminProjectsPage() {
             No projects have been created yet.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
-            <table className="min-w-full divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
+          <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
+            <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
               <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
                 <tr>
                   <th className="px-3 py-3">Project Name</th>

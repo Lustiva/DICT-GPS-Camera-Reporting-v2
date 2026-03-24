@@ -4,10 +4,10 @@ import TopNavbar from "./TopNavbar";
 
 export default function EmployeeLayout() {
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-50 dark:bg-navy-900">
+    <div className="flex min-h-screen w-full flex-col bg-slate-50 dark:bg-navy-900">
       <TopNavbar />
 
-      <main className="min-h-0 flex-1 overflow-hidden bg-slate-50 dark:bg-navy-950">
+      <main className="flex min-h-0 flex-1 flex-col bg-slate-50 dark:bg-navy-950">
         <Outlet />
       </main>
 

@@ -6,15 +6,11 @@ import { addActivityLog } from "../../lib/adminActivityLog";
 import { api } from "../../lib/api";
 import type { Designation } from "../../types";
 
-interface CreateDesignationForm {
-  name: string;
-}
-
 export default function AdminDesignationsPage() {
   const { user } = useAuth();
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [designations, setDesignations] = useState<Designation[]>([]);
-  const [form, setForm] = useState<CreateDesignationForm>({ name: "" });
+  const [newDesignationName, setNewDesignationName] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -54,16 +50,16 @@ export default function AdminDesignationsPage() {
   const handleCreate = async (event: FormEvent) => {
     event.preventDefault();
     setUiError("");
+    const name = newDesignationName.trim();
+    if (!name) {
+      setUiError("Designation name is required.");
+      return;
+    }
     setCreating(true);
     try {
-      const payload = { name: form.name.trim() };
-      if (!payload.name) {
-        setUiError("Designation name is required.");
-        return;
-      }
-      await api.post<{ designation: Designation }>("/admin/designations", payload);
-      addActivityLog(`Created designation "${payload.name}"`, adminLabel);
-      setForm({ name: "" });
+      await api.post<{ designation: Designation }>("/admin/designations", { name });
+      addActivityLog(`Created designation "${name}"`, adminLabel);
+      setNewDesignationName("");
       loadDesignations(search.trim());
     } catch (err) {
       if (axios.isAxiosError(err)) {
@@ -227,34 +223,38 @@ export default function AdminDesignationsPage() {
         </div>
       )}
 
-      <section className="rounded-xl border border-navy-200 bg-navy-50 p-4 dark:border-navy-700 dark:bg-navy-800">
-        <h1 className="text-lg font-semibold text-navy-950 dark:text-white">Designation</h1>
-
-        <form onSubmit={handleCreate} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <section className="rounded-xl border border-navy-200 bg-navy-50 p-3 dark:border-navy-700 dark:bg-navy-800">
+        <form
+          onSubmit={handleCreate}
+          className="flex flex-col gap-2 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-3"
+        >
+          <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+            Add designation
+          </span>
           <input
             type="text"
-            value={form.name}
-            onChange={(e) => setForm({ name: e.target.value })}
+            value={newDesignationName}
+            onChange={(e) => setNewDesignationName(e.target.value)}
             placeholder="Enter designation"
-            className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
+            className="h-9 min-w-0 flex-1 rounded-lg border border-navy-200 bg-white px-2.5 text-sm text-navy-900 outline-none focus:border-navy-400 sm:max-w-md dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
           />
           <button
             type="submit"
             disabled={creating}
-            className="inline-flex items-center justify-center rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
+            className="h-9 shrink-0 rounded-lg bg-navy-900 px-4 text-xs font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
           >
-            {creating ? "Saving..." : "Add Designation"}
+            {creating ? "Saving…" : "Add Designation"}
           </button>
         </form>
-
-        {uiError && (
-          <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
+        {uiError && !editingId && (
+          <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
             {uiError}
           </p>
         )}
       </section>
 
       <section className="space-y-3">
+        <h1 className="text-lg font-semibold text-navy-950 dark:text-white">Designations</h1>
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
@@ -281,8 +281,8 @@ export default function AdminDesignationsPage() {
             No designations have been created yet.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
-            <table className="min-w-full divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
+          <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
+            <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
               <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
                 <tr>
                   <th className="px-3 py-3">Designation</th>

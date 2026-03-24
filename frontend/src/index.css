@@ -28,3 +28,10 @@ body {
 #root {
   min-height: 100vh;
 }
+
+/* Smaller text for all table content app-wide */
+@layer base {
+  table {
+    @apply text-xs leading-snug;
+  }
+}

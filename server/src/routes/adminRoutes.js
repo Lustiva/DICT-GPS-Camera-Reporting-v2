@@ -304,6 +304,30 @@ router.delete(
 
 // --- Reports ---
 
+function mapCaptureToReport(c) {
+  return {
+    id: c._id,
+    employee: c.employeeId
+      ? {
+          id: c.employeeId._id,
+          fullName: c.employeeId.fullName,
+          employeeNo: c.employeeId.employeeNo,
+          email: c.employeeId.email,
+          role: c.employeeId.role,
+          branch: c.employeeId.branch || "",
+        }
+      : null,
+    projectId: c.projectId || "",
+    projectName: c.projectName || "",
+    imageUrl: c.imageUrl,
+    lat: Number(c.lat),
+    lng: Number(c.lng),
+    address: c.address,
+    capturedAt: c.capturedAt,
+    createdAt: c.createdAt,
+  };
+}
+
 router.get(
   "/reports",
   [
@@ -313,10 +337,13 @@ router.get(
     query("from").optional().isISO8601().toDate(),
     query("to").optional().isISO8601().toDate(),
     query("limit").optional().isInt({ min: 1, max: 5000 }),
+    query("page").optional().isInt({ min: 1 }),
+    query("pageSize").optional().isInt({ min: 1, max: 100 }),
+    query("countOnly").optional().isIn(["1", "true", "0", "false"]),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
-    const { projectName, employee, from, to, limit } = req.query;
+    const { projectName, employee, from, to, limit, page, pageSize, countOnly } = req.query;
 
     const filter = {};
 
@@ -341,6 +368,56 @@ router.get(
       filter.employeeId = { $in: employeeIds };
     }
 
+    const countOnlyFlag = countOnly === "1" || countOnly === "true";
+    if (countOnlyFlag) {
+      const total = await Capture.countDocuments(filter);
+      return res.json({ total });
+    }
+
+    const pageNum = page != null && page !== "" ? parseInt(page, 10) : null;
+    const pageSizeNum = pageSize != null && pageSize !== "" ? parseInt(pageSize, 10) : null;
+
+    if (
+      pageNum != null &&
+      !Number.isNaN(pageNum) &&
+      pageSizeNum != null &&
+      !Number.isNaN(pageSizeNum)
+    ) {
+      const ps = Math.min(Math.max(pageSizeNum, 1), 100);
+      const pg = Math.max(pageNum, 1);
+      const total = await Capture.countDocuments(filter);
+      const skip = (pg - 1) * ps;
+
+      const captures = await Capture.find(filter)
+        .sort({ capturedAt: -1, createdAt: -1 })
+        .skip(skip)
+        .limit(ps)
+        .populate("employeeId", "fullName employeeNo email role branch")
+        .lean();
+
+      const projectAgg = await Capture.aggregate([
+        { $match: filter },
+        { $group: { _id: "$projectName", count: { $sum: 1 } } },
+      ]);
+      const projectCounts = {};
+      for (const row of projectAgg) {
+        const key = row._id == null || row._id === "" ? "" : String(row._id);
+        projectCounts[key] = row.count;
+      }
+
+      const reports = captures.map((c) => mapCaptureToReport(c));
+      const totalPages = Math.max(1, Math.ceil(total / ps));
+
+      return res.json({
+        reports,
+        total,
+        page: pg,
+        pageSize: ps,
+        totalPages,
+        projectCounts,
+      });
+    }
+
     const rowLimit = limit ? Math.min(parseInt(limit, 10), 5000) : 2000;
 
     const captures = await Capture.find(filter)
@@ -349,27 +426,7 @@ router.get(
       .populate("employeeId", "fullName employeeNo email role branch")
       .lean();
 
-    const reports = captures.map((c) => ({
-      id: c._id,
-      employee: c.employeeId
-        ? {
-            id: c.employeeId._id,
-            fullName: c.employeeId.fullName,
-            employeeNo: c.employeeId.employeeNo,
-            email: c.employeeId.email,
-            role: c.employeeId.role,
-            branch: c.employeeId.branch || "",
-          }
-        : null,
-      projectId: c.projectId || "",
-      projectName: c.projectName || "",
-      imageUrl: c.imageUrl,
-      lat: Number(c.lat),
-      lng: Number(c.lng),
-      address: c.address,
-      capturedAt: c.capturedAt,
-      createdAt: c.createdAt,
-    }));
+    const reports = captures.map((c) => mapCaptureToReport(c));
 
     res.json({ reports });
   })

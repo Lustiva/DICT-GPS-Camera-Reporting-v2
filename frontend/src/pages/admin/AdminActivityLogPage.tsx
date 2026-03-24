@@ -39,7 +39,7 @@ export default function AdminActivityLogPage() {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-900">
-        <div className="max-h-[60vh] overflow-y-auto p-4">
+        <div className="p-4">
           {!Array.isArray(activityLog) || activityLog.length === 0 ? (
             <p className="py-10 text-center text-sm text-navy-500 dark:text-navy-400">
               No activity yet.
