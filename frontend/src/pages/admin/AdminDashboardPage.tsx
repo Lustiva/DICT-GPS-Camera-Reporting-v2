@@ -623,7 +623,7 @@ export default function AdminDashboardPage() {
 
           <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 md:block dark:border-navy-700">
             <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-              <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
+              <thead className="bg-navy-800 text-left text-xs uppercase tracking-wide text-white dark:bg-navy-800 dark:text-white">
                 <tr>
                   <th className="px-3 py-3">
                     <input

@@ -1003,7 +1003,7 @@ export default function AdminEmployeesPage() {
 
             <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700 md:block">
               <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-                <thead className="bg-navy-50 text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
+                <thead className="bg-navy-800 text-xs uppercase tracking-wide text-white dark:bg-navy-800 dark:text-white">
                   <tr>
                     <th className="px-3 py-3 text-left">Employee No</th>
                     <th className="px-3 py-3 text-left">Full Name</th>
