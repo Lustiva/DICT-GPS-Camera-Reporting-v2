@@ -565,21 +565,62 @@ router.post(
 
 router.get(
   "/activity-log",
+  [
+    query("page").optional().isInt({ min: 1 }),
+    query("pageSize").optional().isInt({ min: 1, max: 100 }),
+  ],
+  validateRequest,
   asyncHandler(async (req, res) => {
-    const entries = await AdminActivity.find({})
-      .sort({ createdAt: -1 })
-      .limit(200)
-      .lean();
+    const pageRaw = req.query.page;
+    const pageSizeRaw = req.query.pageSize;
+    const pageNum =
+      pageRaw != null && pageRaw !== "" ? parseInt(String(pageRaw), 10) : null;
+    const pageSizeNum =
+      pageSizeRaw != null && pageSizeRaw !== ""
+        ? parseInt(String(pageSizeRaw), 10)
+        : null;
 
-    const mapped = entries.map((e) => ({
+    const mapRow = (e) => ({
       id: e._id,
       action: e.action,
       user: e.user || "Admin",
       employeeNo: e.employeeNo,
       branch: e.branch || "",
       timestamp: e.createdAt,
-    }));
+    });
 
+    if (
+      pageNum != null &&
+      !Number.isNaN(pageNum) &&
+      pageSizeNum != null &&
+      !Number.isNaN(pageSizeNum)
+    ) {
+      const ps = Math.min(Math.max(pageSizeNum, 1), 100);
+      const pg = Math.max(pageNum, 1);
+      const total = await AdminActivity.countDocuments({});
+      const skip = (pg - 1) * ps;
+      const rows = await AdminActivity.find({})
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(ps)
+        .lean();
+      const mapped = rows.map(mapRow);
+      const totalPages = Math.max(1, Math.ceil(total / ps));
+      return res.json({
+        entries: mapped,
+        total,
+        page: pg,
+        pageSize: ps,
+        totalPages,
+      });
+    }
+
+    const entries = await AdminActivity.find({})
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    const mapped = entries.map(mapRow);
     res.json({ entries: mapped });
   })
 );
