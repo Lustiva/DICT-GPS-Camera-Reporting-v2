@@ -29,7 +29,7 @@ export default function EmployeeReportsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-full bg-slate-50 dark:bg-navy-900">
+      <div className="flex min-h-[50vh] items-center justify-center bg-slate-50 dark:bg-navy-900">
         <div className="rounded-xl border border-navy-200 dark:border-navy-700 bg-white dark:bg-navy-800 p-6 text-center text-sm text-navy-700 dark:text-navy-300">
           Loading your reports...
         </div>
@@ -38,7 +38,7 @@ export default function EmployeeReportsPage() {
   }
 
   return (
-    <div className="space-y-4 p-4 pb-20 overflow-y-auto h-full bg-slate-50 dark:bg-navy-900">
+    <div className="space-y-4 bg-slate-50 p-4 pb-20 dark:bg-navy-900">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold text-navy-950 dark:text-white">My Reports</h1>
         <Link

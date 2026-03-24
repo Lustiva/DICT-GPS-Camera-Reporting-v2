@@ -36,9 +36,9 @@ export default function AdminLayout() {
   }, [mobileNavOpen]);
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-gradient-to-br from-navy-50 via-white to-navy-100 dark:from-navy-950 dark:via-navy-950 dark:to-navy-900">
-      {/* Top bar */}
-      <header className="flex-none h-14 shrink-0 whitespace-nowrap border-b border-navy-200 bg-white/90 backdrop-blur dark:border-navy-700 dark:bg-navy-900/90">
+    <div className="flex min-h-screen w-full flex-col bg-gradient-to-br from-navy-50 via-white to-navy-100 dark:from-navy-950 dark:via-navy-950 dark:to-navy-900">
+      {/* Top bar — sticky so the page uses the browser’s main scrollbar */}
+      <header className="sticky top-0 z-50 flex-none h-14 shrink-0 whitespace-nowrap border-b border-navy-200 bg-white/90 backdrop-blur dark:border-navy-700 dark:bg-navy-900/90">
         <div className="flex h-full w-full items-center justify-between px-3 sm:px-4">
           <div className="flex items-center gap-2">
             {/* Mobile menu button */}
@@ -67,14 +67,14 @@ export default function AdminLayout() {
       </header>
 
       {/* Body: sidebar + content */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex w-full min-w-0 flex-1">
         {/* Sidebar */}
         <aside
           className={`
             fixed left-0 top-14 z-50 h-[calc(100vh-3.5rem)] w-[88vw] max-w-[20rem] transform overflow-y-auto overscroll-contain bg-white p-4 shadow-2xl
             border-r border-navy-200 dark:border-navy-700 dark:bg-navy-900
             transition-transform duration-200 ease-out
-            md:static md:h-full md:w-64 md:translate-x-0 md:overflow-visible md:shadow-none md:max-w-none
+            md:fixed md:left-0 md:top-14 md:z-30 md:h-[calc(100vh-3.5rem)] md:w-64 md:max-w-none md:translate-x-0 md:overflow-y-auto md:shadow-none
             ${mobileNavOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
           `}
         >
@@ -138,11 +138,9 @@ export default function AdminLayout() {
           />
         )}
 
-        {/* Main content */}
-        <main className="flex-1 flex h-full min-h-0 min-w-0 flex-col overflow-y-auto bg-white dark:bg-navy-950">
-          <div className="flex h-full min-h-0 w-full flex-col px-3 pt-2 pb-3 sm:px-4 sm:pt-3 sm:pb-4 lg:px-6 lg:pt-4 lg:pb-6">
-            <Outlet />
-          </div>
+        {/* Main content — scrolls with the document (native browser scrollbar) */}
+        <main className="flex min-w-0 flex-1 flex-col bg-white p-3 sm:p-4 lg:p-6 dark:bg-navy-950 md:ml-64">
+          <Outlet />
         </main>
       </div>
     </div>

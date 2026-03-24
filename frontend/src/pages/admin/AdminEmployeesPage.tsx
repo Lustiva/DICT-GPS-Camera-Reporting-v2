@@ -846,7 +846,7 @@ export default function AdminEmployeesPage() {
           <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-200">
             Projects Overview
           </h2>
-          <div className="flex gap-2 overflow-x-auto pt-1 pb-2 sm:gap-3">
+          <div className="flex flex-wrap gap-2 pt-1 pb-2 sm:gap-3">
             <div
               className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
             >
@@ -1002,7 +1002,7 @@ export default function AdminEmployeesPage() {
             </div>
 
             <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700 md:block">
-              <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
+              <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
                 <thead className="bg-navy-50 text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
                   <tr>
                     <th className="px-3 py-3 text-left">Employee No</th>
