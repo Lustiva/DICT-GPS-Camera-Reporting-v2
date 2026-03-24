@@ -8,7 +8,7 @@ export default function TopNavbar() {
   const navigate = useNavigate();
 
   return (
-    <header className="shrink-0 border-b border-gray-200 bg-white dark:border-navy-700 dark:bg-navy-900">
+    <header className="sticky top-0 z-40 shrink-0 border-b border-gray-200 bg-white dark:border-navy-700 dark:bg-navy-900">
       <div className="flex h-12 w-full items-center justify-between px-3">
         <Link to="/employee/camera" className="shrink-0">
           <AppLogo

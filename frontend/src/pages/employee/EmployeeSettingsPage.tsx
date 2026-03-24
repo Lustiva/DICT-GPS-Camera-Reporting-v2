@@ -163,7 +163,7 @@ export default function EmployeeSettingsPage() {
   };
 
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-slate-50 dark:bg-navy-950 pb-16">
+    <div className="bg-slate-50 pb-16 dark:bg-navy-950">
       <div className="mx-auto max-w-2xl space-y-6 p-4">
       <h1 className="text-2xl font-bold text-navy-950 dark:text-white">Settings</h1>
 

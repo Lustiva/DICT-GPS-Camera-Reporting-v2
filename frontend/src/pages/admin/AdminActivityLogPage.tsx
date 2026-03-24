@@ -38,8 +38,8 @@ export default function AdminActivityLogPage() {
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-900">
-        <div className="min-h-0 flex-1 overflow-auto">
+      <div className="overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-900">
+        <div className="p-4">
           {!Array.isArray(activityLog) || activityLog.length === 0 ? (
             <div className="flex min-h-full items-center justify-center px-4 py-10">
               <p className="text-center text-sm text-navy-500 dark:text-navy-400">

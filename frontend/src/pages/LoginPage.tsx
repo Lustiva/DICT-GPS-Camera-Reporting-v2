@@ -57,7 +57,9 @@ export default function LoginPage() {
         if (msg) {
           setError(msg);
         } else if (err.code === "ERR_NETWORK" || !err.response) {
-          setError("Cannot connect to server. Ensure the backend is running (e.g. npm run dev in the server folder) and MySQL is started.");
+          setError(
+            "Cannot connect to the API. Start the backend: cd server → npm run dev. Set VITE_API_BASE_URL in frontend/.env to match the server (e.g. http://localhost:4000). Ensure MONGODB_URI in server/.env is valid (this app uses MongoDB, not MySQL)."
+          );
         } else {
           setError("Login failed.");
         }
