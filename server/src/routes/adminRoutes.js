@@ -12,6 +12,7 @@ const AppSetting = require("../models/AppSetting");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
+const { getClientIp } = require("../utils/clientIp");
 
 const router = express.Router();
 
@@ -542,12 +543,14 @@ router.post(
       "Admin";
     const employeeNo = (req.user && req.user.employeeNo) || "N/A";
     const branch = (req.user && req.user.branch) || "";
+    const ipAddress = getClientIp(req);
 
     const entry = await AdminActivity.create({
       action,
       user: userLabel,
       employeeNo,
       branch,
+      ipAddress: ipAddress || "",
     });
 
     res.status(201).json({
@@ -557,6 +560,7 @@ router.post(
         user: entry.user,
         employeeNo: entry.employeeNo,
         branch: entry.branch,
+        ipAddress: entry.ipAddress || "",
         timestamp: entry.createdAt,
       },
     });
@@ -586,6 +590,7 @@ router.get(
       user: e.user || "Admin",
       employeeNo: e.employeeNo,
       branch: e.branch || "",
+      ipAddress: e.ipAddress || "",
       timestamp: e.createdAt,
     });
 
