@@ -10,6 +10,7 @@ export interface ActivityLogEntry {
   user?: string;
   employeeNo?: string;
   branch?: string;
+  ipAddress?: string;
 }
 
 function generateId(): string {

@@ -54,6 +54,7 @@ export default function AdminActivityLogPage() {
                     <th className="whitespace-nowrap px-3 py-3">ID</th>
                     <th className="whitespace-nowrap px-3 py-3">Name</th>
                     <th className="min-w-[12rem] px-3 py-3">Actions</th>
+                    <th className="whitespace-nowrap px-3 py-3">IP address</th>
                     <th className="whitespace-nowrap px-3 py-3">Date and time</th>
                   </tr>
                 </thead>
@@ -77,6 +78,9 @@ export default function AdminActivityLogPage() {
                         </td>
                         <td className="px-3 py-3 text-navy-800 dark:text-navy-200">
                           {entry?.action ?? "—"}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-navy-700 dark:text-navy-300">
+                          {entry?.ipAddress?.trim() ? entry.ipAddress : "—"}
                         </td>
                         <td className="whitespace-nowrap px-3 py-3 text-navy-600 dark:text-navy-400">
                           {formatActivityTime(entry?.timestamp ?? "")}
