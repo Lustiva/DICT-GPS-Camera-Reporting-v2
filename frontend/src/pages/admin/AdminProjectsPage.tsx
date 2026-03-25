@@ -62,11 +62,13 @@ export default function AdminProjectsPage() {
       setCreateError("Project name is required.");
       return;
     }
+    setCreateSuccess("");
     setCreating(true);
     try {
       await api.post<{ project: Project }>("/admin/projects", { name });
       addActivityLog(`Created project "${name}"`, adminLabel);
       setNewProjectName("");
+      setCreateSuccess("Project successfully created.");
       loadProjects(search.trim());
     } catch (err) {
       if (axios.isAxiosError(err)) {
