@@ -5,7 +5,12 @@ import { Bell } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api, getImageUrl } from "../../lib/api";
+import {
+  readStoredTablePageSize,
+  writeStoredTablePageSize,
+} from "../../lib/tablePageSize";
 import type { EmployeeProfile, Project, Report } from "../../types";
+import TablePageSizeControl from "../../components/TablePageSizeControl";
 
 interface ReportFilters {
   projectName: string;
@@ -33,7 +38,7 @@ function buildReportListParams(filters: ReportFilters): Record<string, string> {
   return params;
 }
 
-const REPORTS_PAGE_SIZE = 20;
+const REPORTS_PAGE_SIZE_STORAGE_KEY = "dict_admin_reports_page_size";
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
@@ -54,6 +59,9 @@ export default function AdminDashboardPage() {
   const [notificationOpen, setNotificationOpen] = useState(false);
   const notificationRef = useRef<HTMLDivElement>(null);
   const [reportsPage, setReportsPage] = useState(1);
+  const [reportsPageSize, setReportsPageSize] = useState(() =>
+    readStoredTablePageSize(REPORTS_PAGE_SIZE_STORAGE_KEY),
+  );
   /** Total rows matching current filters (from API). */
   const [filteredTotal, setFilteredTotal] = useState(0);
   const [totalReportPages, setTotalReportPages] = useState(1);
@@ -80,48 +88,64 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const loadReports = useCallback(async (nextFilters: ReportFilters, page: number) => {
-    setIsLoading(true);
-    setError("");
-    try {
-      const params: Record<string, string> = {
-        page: String(page),
-        pageSize: String(REPORTS_PAGE_SIZE),
-        ...buildReportListParams(nextFilters),
-      };
+  const loadReports = useCallback(
+    async (nextFilters: ReportFilters, page: number, pageSize: number) => {
+      setIsLoading(true);
+      setError("");
+      try {
+        const params: Record<string, string> = {
+          page: String(page),
+          pageSize: String(pageSize),
+          ...buildReportListParams(nextFilters),
+        };
 
-      const response = await api.get<{
-        reports: Report[];
-        total: number;
-        totalPages: number;
-        projectCounts: Record<string, number>;
-      }>("/admin/reports", {
-        params,
-      });
-      setReports(response.data.reports ?? []);
-      setFilteredTotal(response.data.total ?? 0);
-      setTotalReportPages(Math.max(1, response.data.totalPages ?? 1));
-      setProjectCounts(response.data.projectCounts ?? {});
-    } catch (err) {
-      if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || "Failed to load reports.");
-      } else {
-        setError("Failed to load reports.");
+        const response = await api.get<{
+          reports: Report[];
+          total: number;
+          totalPages: number;
+          projectCounts: Record<string, number>;
+        }>("/admin/reports", {
+          params,
+        });
+        setReports(response.data.reports ?? []);
+        setFilteredTotal(response.data.total ?? 0);
+        setTotalReportPages(Math.max(1, response.data.totalPages ?? 1));
+        setProjectCounts(response.data.projectCounts ?? {});
+      } catch (err) {
+        if (axios.isAxiosError(err)) {
+          setError(err.response?.data?.message || "Failed to load reports.");
+        } else {
+          setError("Failed to load reports.");
+        }
+        setReports([]);
+        setFilteredTotal(0);
+        setTotalReportPages(1);
+        setProjectCounts({});
+      } finally {
+        setIsLoading(false);
       }
-      setReports([]);
-      setFilteredTotal(0);
-      setTotalReportPages(1);
-      setProjectCounts({});
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
-    void loadReports(filters, reportsPage);
+    void loadReports(filters, reportsPage, reportsPageSize);
     // filters fields listed explicitly so we don't depend on object identity
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.projectName, filters.employee, filters.date, reportsPage, loadReports]);
+  }, [
+    filters.projectName,
+    filters.employee,
+    filters.date,
+    reportsPage,
+    reportsPageSize,
+    loadReports,
+  ]);
+
+  const handleReportsPageSizeChange = (next: number) => {
+    writeStoredTablePageSize(REPORTS_PAGE_SIZE_STORAGE_KEY, next);
+    setReportsPageSize(next);
+    setReportsPage(1);
+  };
 
   useEffect(() => {
     const loadProjects = async () => {
@@ -694,15 +718,15 @@ export default function AdminDashboardPage() {
           </div>
 
           {filteredTotal > 0 && (
-            <div className="flex flex-col items-stretch gap-3 rounded-xl border border-navy-200 bg-navy-50 px-3 py-3 dark:border-navy-700 dark:bg-navy-900/40 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col items-stretch gap-3 rounded-xl border border-navy-200 bg-navy-50 px-3 py-3 dark:border-navy-700 dark:bg-navy-900/40 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <p className="text-center text-xs text-navy-600 dark:text-navy-400 sm:text-left">
                 Showing{" "}
                 <span className="font-semibold text-navy-800 dark:text-navy-200">
-                  {(reportsPage - 1) * REPORTS_PAGE_SIZE + 1}
+                  {(reportsPage - 1) * reportsPageSize + 1}
                 </span>
                 –
                 <span className="font-semibold text-navy-800 dark:text-navy-200">
-                  {Math.min(reportsPage * REPORTS_PAGE_SIZE, filteredTotal)}
+                  {Math.min(reportsPage * reportsPageSize, filteredTotal)}
                 </span>{" "}
                 of{" "}
                 <span className="font-semibold text-navy-800 dark:text-navy-200">
@@ -710,50 +734,58 @@ export default function AdminDashboardPage() {
                 </span>
               </p>
 
-              {totalReportPages > 1 && (
-                <div className="flex flex-wrap items-center justify-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setReportsPage((p) => Math.max(1, p - 1))}
-                    disabled={reportsPage <= 1}
-                    className="rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700"
-                  >
-                    Previous
-                  </button>
+              <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4">
+                <TablePageSizeControl
+                  inputId="admin-dashboard-rows-per-page"
+                  value={reportsPageSize}
+                  onChange={handleReportsPageSizeChange}
+                />
 
-                  {totalReportPages <= 12 ? (
-                    Array.from({ length: totalReportPages }, (_, i) => i + 1).map((num) => (
-                      <button
-                        key={num}
-                        type="button"
-                        onClick={() => setReportsPage(num)}
-                        className={`min-w-[2rem] rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                          reportsPage === num
-                            ? "bg-navy-900 text-white dark:bg-navy-600"
-                            : "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700"
-                        }`}
-                      >
-                        {num}
-                      </button>
-                    ))
-                  ) : (
-                    <span className="px-2 text-xs font-medium text-navy-700 dark:text-navy-300">
-                      Page {reportsPage} / {totalReportPages}
-                    </span>
-                  )}
+                {totalReportPages > 1 && (
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setReportsPage((p) => Math.max(1, p - 1))}
+                      disabled={reportsPage <= 1}
+                      className="rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700"
+                    >
+                      Previous
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setReportsPage((p) => Math.min(totalReportPages, p + 1))
-                    }
-                    disabled={reportsPage >= totalReportPages}
-                    className="rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700"
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
+                    {totalReportPages <= 12 ? (
+                      Array.from({ length: totalReportPages }, (_, i) => i + 1).map((num) => (
+                        <button
+                          key={num}
+                          type="button"
+                          onClick={() => setReportsPage(num)}
+                          className={`min-w-[2rem] rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                            reportsPage === num
+                              ? "bg-navy-900 text-white dark:bg-navy-600"
+                              : "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700"
+                          }`}
+                        >
+                          {num}
+                        </button>
+                      ))
+                    ) : (
+                      <span className="px-2 text-xs font-medium text-navy-700 dark:text-navy-300">
+                        Page {reportsPage} / {totalReportPages}
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReportsPage((p) => Math.min(totalReportPages, p + 1))
+                      }
+                      disabled={reportsPage >= totalReportPages}
+                      className="rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700"
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </>
