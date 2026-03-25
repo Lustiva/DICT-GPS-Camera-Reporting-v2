@@ -80,7 +80,7 @@ export default function AdminActivityLogPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
-                <thead className="sticky top-0 z-10 bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 shadow-[0_1px_0_0_rgb(226_232_240)] dark:bg-navy-800 dark:text-navy-300 dark:shadow-[0_1px_0_0_rgb(51_65_85)]">
+                <thead className="sticky top-0 z-10 bg-navy-800 text-left text-xs uppercase tracking-wide text-white shadow-[0_1px_0_0_rgb(51_65_85)] dark:bg-navy-800 dark:text-white dark:shadow-[0_1px_0_0_rgb(51_65_85)]">
                   <tr>
                     <th className="whitespace-nowrap px-3 py-3">ID</th>
                     <th className="whitespace-nowrap px-3 py-3">Name</th>
