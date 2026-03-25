@@ -274,7 +274,7 @@ router.put(
       updateData.passwordHash = await bcrypt.hash(req.body.password, 10);
     }
 
-    const updated = await User.findByIdAndUpdate(employeeId, updateData, { new: true }).lean();
+    const updated = await User.findByIdAndUpdate(employeeId, updateData, { returnDocument: "after" }).lean();
 
     return res.json({ employee: mapEmployeeRow(updated) });
   })
@@ -522,7 +522,7 @@ router.patch(
         $set: { autoSendReport: enabled },
         $setOnInsert: { key: "global" },
       },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
     ).lean();
 
     res.json({ autoSendReport: Boolean(setting?.autoSendReport) });
@@ -569,13 +569,22 @@ router.post(
 
 router.get(
   "/activity-log",
+  [
+    query("page").optional().isInt({ min: 1 }),
+    query("pageSize").optional().isInt({ min: 1, max: 100 }),
+  ],
+  validateRequest,
   asyncHandler(async (req, res) => {
-    const entries = await AdminActivity.find({})
-      .sort({ createdAt: -1 })
-      .limit(200)
-      .lean();
+    const pageRaw = req.query.page;
+    const pageSizeRaw = req.query.pageSize;
+    const pageNum =
+      pageRaw != null && pageRaw !== "" ? parseInt(String(pageRaw), 10) : null;
+    const pageSizeNum =
+      pageSizeRaw != null && pageSizeRaw !== ""
+        ? parseInt(String(pageSizeRaw), 10)
+        : null;
 
-    const mapped = entries.map((e) => ({
+    const mapRow = (e) => ({
       id: e._id,
       action: e.action,
       user: e.user || "Admin",
@@ -583,8 +592,40 @@ router.get(
       branch: e.branch || "",
       ipAddress: e.ipAddress || "",
       timestamp: e.createdAt,
-    }));
+    });
 
+    if (
+      pageNum != null &&
+      !Number.isNaN(pageNum) &&
+      pageSizeNum != null &&
+      !Number.isNaN(pageSizeNum)
+    ) {
+      const ps = Math.min(Math.max(pageSizeNum, 1), 100);
+      const pg = Math.max(pageNum, 1);
+      const total = await AdminActivity.countDocuments({});
+      const skip = (pg - 1) * ps;
+      const rows = await AdminActivity.find({})
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(ps)
+        .lean();
+      const mapped = rows.map(mapRow);
+      const totalPages = Math.max(1, Math.ceil(total / ps));
+      return res.json({
+        entries: mapped,
+        total,
+        page: pg,
+        pageSize: ps,
+        totalPages,
+      });
+    }
+
+    const entries = await AdminActivity.find({})
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    const mapped = entries.map(mapRow);
     res.json({ entries: mapped });
   })
 );
@@ -664,7 +705,7 @@ router.put(
       return res.status(409).json({ message: "Project name already exists" });
     }
 
-    const updated = await Project.findByIdAndUpdate(projectId, { name }, { new: true }).lean();
+    const updated = await Project.findByIdAndUpdate(projectId, { name }, { returnDocument: "after" }).lean();
     res.json({
       project: {
         id: updated._id,
@@ -765,7 +806,7 @@ router.put(
       return res.status(409).json({ message: "Designation already exists" });
     }
 
-    const updated = await Designation.findByIdAndUpdate(designationId, { name }, { new: true }).lean();
+    const updated = await Designation.findByIdAndUpdate(designationId, { name }, { returnDocument: "after" }).lean();
     res.json({
       designation: {
         id: updated._id,

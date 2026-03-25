@@ -62,11 +62,13 @@ export default function AdminDesignationsPage() {
       setUiError("Designation name is required.");
       return;
     }
+    setCreateSuccess("");
     setCreating(true);
     try {
       await api.post<{ designation: Designation }>("/admin/designations", { name });
       addActivityLog(`Created designation "${name}"`, adminLabel);
       setNewDesignationName("");
+      setCreateSuccess("Designation successfully created.");
       loadDesignations(search.trim());
     } catch (err) {
       if (axios.isAxiosError(err)) {
