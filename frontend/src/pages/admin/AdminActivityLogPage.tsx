@@ -94,34 +94,44 @@ export default function AdminActivityLogPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
-                <thead className="sticky top-0 z-10 bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 shadow-[0_1px_0_0_rgb(226_232_240)] dark:bg-navy-800 dark:text-navy-300 dark:shadow-[0_1px_0_0_rgb(51_65_85)]">
+                <thead className="sticky top-0 z-10 bg-navy-800 text-left text-xs uppercase tracking-wide text-white shadow-[0_1px_0_0_rgb(51_65_85)] dark:bg-navy-800 dark:text-white dark:shadow-[0_1px_0_0_rgb(51_65_85)]">
                   <tr>
                     <th className="whitespace-nowrap px-3 py-3">ID</th>
                     <th className="whitespace-nowrap px-3 py-3">Name</th>
                     <th className="min-w-[12rem] px-3 py-3">Actions</th>
+                    <th className="whitespace-nowrap px-3 py-3">IP address</th>
                     <th className="whitespace-nowrap px-3 py-3">Date and time</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
-                  {activityLog.map((entry) => (
-                    <tr
-                      key={String(entry?.id ?? entry?.timestamp)}
-                      className="bg-navy-50/40 dark:bg-navy-800/40"
-                    >
-                      <td className="whitespace-nowrap px-3 py-3 font-medium text-navy-900 dark:text-white">
-                        {entry?.employeeNo?.trim() ? entry.employeeNo : "—"}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-navy-800 dark:text-navy-200">
-                        {entry?.user?.trim() ? entry.user : "Admin"}
-                      </td>
-                      <td className="px-3 py-3 text-navy-800 dark:text-navy-200">
-                        {entry?.action ?? "—"}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-navy-600 dark:text-navy-400">
-                        {formatActivityTime(entry?.timestamp ?? "")}
-                      </td>
-                    </tr>
-                  ))}
+                  {[...activityLog]
+                    .sort((a, b) => {
+                      const ta = new Date(a.timestamp || "").getTime();
+                      const tb = new Date(b.timestamp || "").getTime();
+                      return Number.isNaN(tb) || Number.isNaN(ta) ? 0 : tb - ta;
+                    })
+                    .map((entry) => (
+                      <tr
+                        key={entry?.id ?? entry?.timestamp ?? Math.random()}
+                        className="bg-navy-50/40 dark:bg-navy-800/40"
+                      >
+                        <td className="whitespace-nowrap px-3 py-3 font-medium text-navy-900 dark:text-white">
+                          {entry?.employeeNo?.trim() ? entry.employeeNo : "—"}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 text-navy-800 dark:text-navy-200">
+                          {entry?.user?.trim() ? entry.user : "Admin"}
+                        </td>
+                        <td className="px-3 py-3 text-navy-800 dark:text-navy-200">
+                          {entry?.action ?? "—"}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-navy-700 dark:text-navy-300">
+                          {entry?.ipAddress?.trim() ? entry.ipAddress : "—"}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 text-navy-600 dark:text-navy-400">
+                          {formatActivityTime(entry?.timestamp ?? "")}
+                        </td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>

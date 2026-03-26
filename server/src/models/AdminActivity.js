@@ -22,6 +22,11 @@ const adminActivitySchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    ipAddress: {
+      type: String,
+      default: "",
+      trim: true,
+    },
   },
   {
     timestamps: true,

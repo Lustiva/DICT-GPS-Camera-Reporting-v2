@@ -12,6 +12,7 @@ const AppSetting = require("../models/AppSetting");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
+const { getClientIp } = require("../utils/clientIp");
 
 const router = express.Router();
 
@@ -254,6 +255,25 @@ router.get(
       .lean();
 
     res.json({ employees: users.map(mapEmployeeRow) });
+  })
+);
+
+router.get(
+  "/employees/:id",
+  [param("id").isString().withMessage("Invalid employee id")],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const employeeId = req.params.id;
+    if (!isValidObjectId(employeeId)) {
+      return res.status(400).json({ message: "Invalid employee id" });
+    }
+
+    const user = await User.findById(employeeId).lean();
+    if (!user || !["EMPLOYEE", "ADMIN"].includes(user.role)) {
+      return res.status(404).json({ message: "Employee not found" });
+    }
+
+    return res.json({ employee: mapEmployeeRow(user) });
   })
 );
 
@@ -597,12 +617,14 @@ router.post(
       "Admin";
     const employeeNo = (req.user && req.user.employeeNo) || "N/A";
     const branch = (req.user && req.user.branch) || "";
+    const ipAddress = getClientIp(req);
 
     const entry = await AdminActivity.create({
       action,
       user: userLabel,
       employeeNo,
       branch,
+      ipAddress: ipAddress || "",
     });
 
     res.status(201).json({
@@ -612,6 +634,7 @@ router.post(
         user: entry.user,
         employeeNo: entry.employeeNo,
         branch: entry.branch,
+        ipAddress: entry.ipAddress || "",
         timestamp: entry.createdAt,
       },
     });
@@ -641,6 +664,7 @@ router.get(
       user: e.user || "Admin",
       employeeNo: e.employeeNo,
       branch: e.branch || "",
+      ipAddress: e.ipAddress || "",
       timestamp: e.createdAt,
     });
 

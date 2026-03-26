@@ -9,6 +9,17 @@ const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
 
+// Make Express honor X-Forwarded-* headers when behind a reverse proxy/CDN.
+// Set TRUST_PROXY=0 to disable forwarded header trust (direct LAN access).
+const tp = process.env.TRUST_PROXY;
+if (tp === "0" || tp === "false") {
+  app.set("trust proxy", false);
+} else if (tp && /^\\d+$/.test(tp)) {
+  app.set("trust proxy", Number(tp));
+} else {
+  app.set("trust proxy", 1);
+}
+
 // CORS Configuration - Allow all origins for easier team development
 // Set ALLOW_ALL_ORIGINS=true in .env to bypass origin checking
 app.use(
