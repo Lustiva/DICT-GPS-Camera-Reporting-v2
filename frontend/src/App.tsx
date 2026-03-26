@@ -6,6 +6,7 @@ import { useAuth } from "./context/AuthContext";
 import LoginPage from "./pages/LoginPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import AdminEmployeesPage from "./pages/admin/AdminEmployeesPage";
+import AdminEmployeeDetailPage from "./pages/admin/AdminEmployeeDetailPage";
 import AdminReportDetailPage from "./pages/admin/AdminReportDetailPage";
 import AdminProjectsPage from "./pages/admin/AdminProjectsPage";
 import AdminDesignationsPage from "./pages/admin/AdminDesignationsPage";
@@ -58,6 +59,10 @@ export default function App() {
         <Route element={<AdminLayout />}>
           <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
           <Route path="/admin/employees" element={<AdminEmployeesPage />} />
+          <Route
+            path="/admin/employees/:id"
+            element={<AdminEmployeeDetailPage />}
+          />
           <Route path="/admin/projects" element={<AdminProjectsPage />} />
           <Route path="/admin/designations" element={<AdminDesignationsPage />} />
           <Route path="/admin/settings" element={<AdminSettingsPage />} />

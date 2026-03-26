@@ -1,6 +1,7 @@
 import axios from "axios";
 import { CheckCircle2, Eye, SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api } from "../../lib/api";
@@ -37,6 +38,7 @@ function formatNameInput(value: string) {
 }
 
 export default function AdminEmployeesPage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [employees, setEmployees] = useState<EmployeeProfile[]>([]);
@@ -51,7 +53,6 @@ export default function AdminEmployeesPage() {
   const [editing, setEditing] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [deletingEmployee, setDeletingEmployee] = useState<EmployeeProfile | null>(null);
-  const [viewingEmployee, setViewingEmployee] = useState<EmployeeProfile | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [designations, setDesignations] = useState<Designation[]>([]);
   const [fullNameErrorCreate, setFullNameErrorCreate] = useState("");
@@ -309,95 +310,6 @@ export default function AdminEmployeesPage() {
           </div>
         </div>
       )}
-      {viewingEmployee && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
-          <div
-            className="w-full max-w-lg rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800"
-            role="dialog"
-            aria-labelledby="employee-details-title"
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 id="employee-details-title" className="text-lg font-semibold text-navy-950 dark:text-white">
-                Employee details
-              </h2>
-              <button
-                type="button"
-                onClick={() => setViewingEmployee(null)}
-                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <dl className="space-y-3 text-sm">
-              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Employee No</dt>
-                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.employeeNo || "—"}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Full name</dt>
-                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.fullName}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Email</dt>
-                <dd className="break-all text-navy-950 dark:text-navy-100">{viewingEmployee.email}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">CP number</dt>
-                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.cpNumber || "—"}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Position</dt>
-                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.position || "—"}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Project</dt>
-                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.projects || "—"}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Branch</dt>
-                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.branch || "—"}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Role</dt>
-                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.role}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Status</dt>
-                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.status || "—"}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Created</dt>
-                <dd className="text-navy-950 dark:text-navy-100">
-                  {viewingEmployee.createdAt
-                    ? new Date(viewingEmployee.createdAt).toLocaleString()
-                    : "—"}
-                </dd>
-              </div>
-            </dl>
-            <div className="mt-6 flex flex-wrap justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const emp = viewingEmployee;
-                  setViewingEmployee(null);
-                  openEditModal(emp);
-                }}
-                className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewingEmployee(null)}
-                className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 dark:bg-navy-600 dark:hover:bg-navy-500"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {deletingEmployee && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
           <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
@@ -1065,7 +977,9 @@ export default function AdminEmployeesPage() {
                   <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() => setViewingEmployee(employee)}
+                      onClick={() =>
+                        navigate(`/admin/employees/${employee.id}`)
+                      }
                       className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
                     >
                       View details
@@ -1141,7 +1055,9 @@ export default function AdminEmployeesPage() {
                         <div className="flex justify-center gap-2">
                           <button
                             type="button"
-                            onClick={() => setViewingEmployee(employee)}
+                            onClick={() =>
+                              navigate(`/admin/employees/${employee.id}`)
+                            }
                             className="inline-flex items-center gap-1 rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
                             title="View details"
                           >

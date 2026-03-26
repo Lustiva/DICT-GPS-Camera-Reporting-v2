@@ -203,6 +203,25 @@ router.get(
   })
 );
 
+router.get(
+  "/employees/:id",
+  [param("id").isString().withMessage("Invalid employee id")],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const employeeId = req.params.id;
+    if (!isValidObjectId(employeeId)) {
+      return res.status(400).json({ message: "Invalid employee id" });
+    }
+
+    const user = await User.findById(employeeId).lean();
+    if (!user || !["EMPLOYEE", "ADMIN"].includes(user.role)) {
+      return res.status(404).json({ message: "Employee not found" });
+    }
+
+    return res.json({ employee: mapEmployeeRow(user) });
+  })
+);
+
 router.put(
   "/employees/:id",
   [
