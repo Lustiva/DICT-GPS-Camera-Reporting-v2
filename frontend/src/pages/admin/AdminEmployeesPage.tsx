@@ -1,6 +1,7 @@
 import axios from "axios";
-import { CheckCircle2, SquarePen, Trash2, X } from "lucide-react";
+import { CheckCircle2, Eye, SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import AdminTablePaginationFooter from "../../components/AdminTablePaginationFooter";
 import { addActivityLog } from "../../lib/adminActivityLog";
