@@ -39,6 +39,8 @@ function buildReportListParams(filters: ReportFilters): Record<string, string> {
 }
 
 const REPORTS_PAGE_SIZE_STORAGE_KEY = "dict_admin_reports_page_size";
+/** Legacy export uses the same cap as GET /admin/reports?limit= */
+const EXPORT_REPORTS_MAX = 5000;
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
@@ -207,7 +209,10 @@ export default function AdminDashboardPage() {
 
   const fetchReportsMatchingFilters = async (): Promise<Report[]> => {
     const response = await api.get<{ reports: Report[] }>("/admin/reports", {
-      params: { ...buildReportListParams(filters), limit: "5000" },
+      params: {
+        ...buildReportListParams(filters),
+        limit: String(EXPORT_REPORTS_MAX),
+      },
     });
     return response.data.reports ?? [];
   };
@@ -228,6 +233,7 @@ export default function AdminDashboardPage() {
     if (!sourceReports.length) return;
 
     const header = [
+      "No.",
       "Project",
       "Captured At",
       "Address",
@@ -235,13 +241,14 @@ export default function AdminDashboardPage() {
       "Employee No.",
     ];
 
-    const rows = sourceReports.map((report) => {
+    const rows = sourceReports.map((report, index) => {
       const employee =
         typeof report.employee === "string"
           ? null
           : (report.employee as EmployeeProfile);
 
       return [
+        String(index + 1),
         report.projectName || "No Project",
         new Date(report.capturedAt).toLocaleString(),
         report.address,
@@ -294,7 +301,7 @@ export default function AdminDashboardPage() {
     if (!printWindow) return;
 
     const rowsHtml = sourceReports
-      .map((report) => {
+      .map((report, index) => {
         const employee =
           typeof report.employee === "string"
             ? null
@@ -302,6 +309,7 @@ export default function AdminDashboardPage() {
 
         return `
           <tr>
+            <td>${index + 1}</td>
             <td>${report.projectName || "No Project"}</td>
             <td>${new Date(report.capturedAt).toLocaleString()}</td>
             <td>${report.address}</td>
@@ -324,10 +332,11 @@ export default function AdminDashboardPage() {
           </style>
         </head>
         <body>
-          <h2>Reports</h2>
+          <h2>Reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"})</h2>
           <table>
             <thead>
               <tr>
+                <th>No.</th>
                 <th>Project</th>
                 <th>Captured At</th>
                 <th>Address</th>
@@ -401,22 +410,56 @@ export default function AdminDashboardPage() {
     );
   };
 
+  const exportActionCount =
+    selectedReportIds.length > 0
+      ? selectedReportIds.length
+      : Math.min(filteredTotal, EXPORT_REPORTS_MAX);
+
+  const exportActionDescription =
+    selectedReportIds.length > 0
+      ? selectedReportIds.length === 1
+        ? "Download and print will include 1 selected report."
+        : `Download and print will include ${selectedReportIds.length} selected reports.`
+      : filteredTotal === 0
+        ? "No reports match your filters — nothing to download or print."
+        : filteredTotal > EXPORT_REPORTS_MAX
+          ? `Download and print will include up to ${EXPORT_REPORTS_MAX} reports (${filteredTotal} match your filters; export is limited to ${EXPORT_REPORTS_MAX}).`
+          : filteredTotal === 1
+            ? "Download and print will include 1 report matching your filters."
+            : `Download and print will include all ${filteredTotal} reports matching your filters.`;
+
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <h1 className="text-xl font-semibold text-navy-950 dark:text-white">Report Dashboard</h1>
-        <div className="flex items-center gap-1.5">
+        <div className="flex w-full flex-col items-stretch gap-1.5 sm:w-auto sm:items-end">
+          <p className="text-right text-[11px] leading-snug text-navy-600 dark:text-navy-400 sm:max-w-xs">
+            {exportActionDescription}
+          </p>
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
           <button
             type="button"
             onClick={handleDownloadExcel}
-            className="rounded-lg bg-yellow-500 px-3 py-2 text-xs font-semibold text-white hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-300 dark:bg-yellow-400 dark:hover:bg-yellow-500 dark:focus:ring-yellow-500"
+            title={
+              exportActionCount === 0
+                ? "No reports to export"
+                : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as CSV`
+            }
+            className="rounded-lg bg-yellow-500 px-3 py-2 text-xs font-semibold text-white hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-yellow-400 dark:hover:bg-yellow-500 dark:focus:ring-yellow-500"
+            disabled={exportActionCount === 0}
           >
             Download Excel
           </button>
           <button
             type="button"
             onClick={handlePrint}
-            className="rounded-lg bg-blue-500 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:bg-blue-500 dark:hover:bg-blue-600 dark:focus:ring-blue-600"
+            title={
+              exportActionCount === 0
+                ? "No reports to print"
+                : `Print ${exportActionCount} report${exportActionCount === 1 ? "" : "s"}`
+            }
+            className="rounded-lg bg-blue-500 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-500 dark:hover:bg-blue-600 dark:focus:ring-blue-600"
+            disabled={exportActionCount === 0}
           >
             Print
           </button>
@@ -496,6 +539,7 @@ export default function AdminDashboardPage() {
               </div>
             )}
           </div>
+        </div>
         </div>
       </div>
 

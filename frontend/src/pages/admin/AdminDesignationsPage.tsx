@@ -1,15 +1,28 @@
 import axios from "axios";
 import { CheckCircle2, SquarePen, Trash2, X } from "lucide-react";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api } from "../../lib/api";
+import {
+  readStoredTablePageSize,
+  writeStoredTablePageSize,
+} from "../../lib/tablePageSize";
 import type { Designation } from "../../types";
+import AdminTablePaginationFooter from "../../components/AdminTablePaginationFooter";
+
+const DESIGNATIONS_PAGE_STORAGE_KEY = "dict_admin_designations_page_size";
 
 export default function AdminDesignationsPage() {
   const { user } = useAuth();
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [designations, setDesignations] = useState<Designation[]>([]);
+  const [designationsPage, setDesignationsPage] = useState(1);
+  const [designationsPageSize, setDesignationsPageSize] = useState(() =>
+    readStoredTablePageSize(DESIGNATIONS_PAGE_STORAGE_KEY),
+  );
+  const [designationsTotal, setDesignationsTotal] = useState(0);
+  const [designationsTotalPages, setDesignationsTotalPages] = useState(1);
   const [newDesignationName, setNewDesignationName] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -18,35 +31,67 @@ export default function AdminDesignationsPage() {
   const [uiError, setUiError] = useState("");
   const [createSuccess, setCreateSuccess] = useState("");
   const [search, setSearch] = useState("");
+  const [searchDebounced, setSearchDebounced] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [deletingDesignation, setDeletingDesignation] = useState<Designation | null>(null);
 
-  const loadDesignations = async (queryText = "") => {
-    setIsLoading(true);
-    setError("");
-    try {
-      const response = await api.get<{ designations: Designation[] }>("/admin/designations", {
-        params: queryText ? { q: queryText } : {},
-      });
-      setDesignations(response.data.designations);
-    } catch (err) {
-      if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || "Failed to load designations.");
-      } else {
-        setError("Failed to load designations.");
+  const loadDesignationsPage = useCallback(
+    async (q: string, page: number, pageSize: number) => {
+      setIsLoading(true);
+      setError("");
+      try {
+        const params: Record<string, string> = {
+          page: String(page),
+          pageSize: String(pageSize),
+        };
+        if (q) params.q = q;
+        const response = await api.get<{
+          designations: Designation[];
+          total: number;
+          totalPages: number;
+        }>("/admin/designations", { params });
+        setDesignations(response.data.designations ?? []);
+        setDesignationsTotal(response.data.total ?? 0);
+        setDesignationsTotalPages(Math.max(1, response.data.totalPages ?? 1));
+      } catch (err) {
+        if (axios.isAxiosError(err)) {
+          setError(err.response?.data?.message || "Failed to load designations.");
+        } else {
+          setError("Failed to load designations.");
+        }
+        setDesignations([]);
+        setDesignationsTotal(0);
+        setDesignationsTotalPages(1);
+      } finally {
+        setIsLoading(false);
       }
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    },
+    [],
+  );
+
+  const reloadDesignations = useCallback(() => {
+    void loadDesignationsPage(searchDebounced, designationsPage, designationsPageSize);
+  }, [loadDesignationsPage, searchDebounced, designationsPage, designationsPageSize]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadDesignations(search.trim());
-    }, 300);
-    return () => clearTimeout(timer);
+    const timer = window.setTimeout(() => setSearchDebounced(search.trim()), 300);
+    return () => window.clearTimeout(timer);
   }, [search]);
+
+  useEffect(() => {
+    setDesignationsPage(1);
+  }, [searchDebounced]);
+
+  useEffect(() => {
+    void loadDesignationsPage(searchDebounced, designationsPage, designationsPageSize);
+  }, [searchDebounced, designationsPage, designationsPageSize, loadDesignationsPage]);
+
+  const handleDesignationsPageSizeChange = (next: number) => {
+    writeStoredTablePageSize(DESIGNATIONS_PAGE_STORAGE_KEY, next);
+    setDesignationsPageSize(next);
+    setDesignationsPage(1);
+  };
 
   useEffect(() => {
     if (!createSuccess) return;
@@ -69,7 +114,7 @@ export default function AdminDesignationsPage() {
       addActivityLog(`Created designation "${name}"`, adminLabel);
       setNewDesignationName("");
       setCreateSuccess("Designation successfully created.");
-      loadDesignations(search.trim());
+      reloadDesignations();
     } catch (err) {
       if (axios.isAxiosError(err)) {
         const data = err.response?.data as { message?: string } | undefined;
@@ -102,7 +147,7 @@ export default function AdminDesignationsPage() {
       });
       addActivityLog(`Updated designation to "${trimmed}"`, adminLabel);
       setEditingId(null);
-      loadDesignations(search.trim());
+      reloadDesignations();
     } catch (err) {
       if (axios.isAxiosError(err)) {
         const data = err.response?.data as { message?: string } | undefined;
@@ -123,7 +168,7 @@ export default function AdminDesignationsPage() {
       await api.delete(`/admin/designations/${deletingDesignation.id}`);
       addActivityLog(`Deleted designation "${name}"`, adminLabel);
       setDeletingDesignation(null);
-      loadDesignations(search.trim());
+      reloadDesignations();
     } catch (err) {
       if (axios.isAxiosError(err)) {
         const data = err.response?.data as { message?: string } | undefined;
@@ -280,7 +325,9 @@ export default function AdminDesignationsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") loadDesignations(search.trim()); }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") reloadDesignations();
+            }}
             placeholder="Search designations"
             className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 sm:w-80 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
           />
@@ -296,55 +343,70 @@ export default function AdminDesignationsPage() {
           <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
             Loading designations...
           </div>
-        ) : designations.length === 0 ? (
+        ) : designationsTotal === 0 && !search.trim() ? (
           <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
             No designations have been created yet.
           </div>
+        ) : designationsTotal === 0 ? (
+          <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
+            No designations match your search.
+          </div>
         ) : (
-          <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
-            <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-              <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
-                <tr>
-                  <th className="px-3 py-3">Designation</th>
-                  <th className="px-3 py-3">Created</th>
-                  <th className="px-3 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
-                {designations.map((designation) => (
-                  <tr key={designation.id}>
-                    <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">
-                      {designation.name}
-                    </td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
-                      {designation.createdAt
-                        ? new Date(designation.createdAt).toLocaleString()
-                        : "-"}
-                    </td>
-                    <td className="px-3 py-3">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(designation)}
-                          className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
-                          title="Edit designation"
-                        >
-                          <SquarePen size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingDesignation(designation)}
-                          className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
-                          title="Delete designation"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
+          <div className="space-y-3">
+            <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
+              <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
+                <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
+                  <tr>
+                    <th className="px-3 py-3">Designation</th>
+                    <th className="px-3 py-3">Created</th>
+                    <th className="px-3 py-3 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
+                  {designations.map((designation) => (
+                    <tr key={designation.id}>
+                      <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">
+                        {designation.name}
+                      </td>
+                      <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
+                        {designation.createdAt
+                          ? new Date(designation.createdAt).toLocaleString()
+                          : "-"}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(designation)}
+                            className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                            title="Edit designation"
+                          >
+                            <SquarePen size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingDesignation(designation)}
+                            className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
+                            title="Delete designation"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <AdminTablePaginationFooter
+              page={designationsPage}
+              pageSize={designationsPageSize}
+              total={designationsTotal}
+              totalPages={designationsTotalPages}
+              onPageChange={setDesignationsPage}
+              onPageSizeChange={handleDesignationsPageSizeChange}
+              pageSizeInputId="admin-designations-rows-per-page"
+            />
           </div>
         )}
       </section>
