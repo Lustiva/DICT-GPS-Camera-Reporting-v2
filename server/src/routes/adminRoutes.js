@@ -176,10 +176,16 @@ router.post(
 
 router.get(
   "/employees",
-  [query("q").optional().isString()],
+  [
+    query("q").optional().isString(),
+    query("projectName").optional().isString(),
+    query("page").optional().isInt({ min: 1 }),
+    query("pageSize").optional().isInt({ min: 1, max: 100 }),
+  ],
   validateRequest,
   asyncHandler(async (req, res) => {
     const q = (req.query.q || "").trim();
+    const projectName = (req.query.projectName || "").trim();
     const filter = { role: { $in: ["EMPLOYEE", "ADMIN"] } };
 
     if (q) {
@@ -192,6 +198,55 @@ router.get(
         { position: regex },
         { role: regex },
       ];
+    }
+    if (projectName) {
+      filter.projects = projectName;
+    }
+
+    const pageRaw = req.query.page;
+    const pageSizeRaw = req.query.pageSize;
+    const pageNum =
+      pageRaw != null && pageRaw !== "" ? parseInt(String(pageRaw), 10) : null;
+    const pageSizeNum =
+      pageSizeRaw != null && pageSizeRaw !== ""
+        ? parseInt(String(pageSizeRaw), 10)
+        : null;
+
+    if (
+      pageNum != null &&
+      !Number.isNaN(pageNum) &&
+      pageSizeNum != null &&
+      !Number.isNaN(pageSizeNum)
+    ) {
+      const ps = Math.min(Math.max(pageSizeNum, 1), 100);
+      const pg = Math.max(pageNum, 1);
+      const total = await User.countDocuments(filter);
+      const skip = (pg - 1) * ps;
+      const users = await User.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(ps)
+        .lean();
+
+      const projectAgg = await User.aggregate([
+        { $match: filter },
+        { $group: { _id: "$projects", count: { $sum: 1 } } },
+      ]);
+      const projectCounts = {};
+      for (const row of projectAgg) {
+        const key = row._id == null || row._id === "" ? "" : String(row._id);
+        projectCounts[key] = row.count;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(total / ps));
+      return res.json({
+        employees: users.map(mapEmployeeRow),
+        total,
+        page: pg,
+        pageSize: ps,
+        totalPages,
+        projectCounts,
+      });
     }
 
     const users = await User.find(filter)
@@ -676,7 +731,12 @@ router.post(
 
 router.get(
   "/projects",
-  [query("q").optional().isString()],
+  [
+    query("q").optional().isString(),
+    query("page").optional().isInt({ min: 1 }),
+    query("pageSize").optional().isInt({ min: 1, max: 100 }),
+    query("limit").optional().isInt({ min: 1, max: 5000 }),
+  ],
   validateRequest,
   asyncHandler(async (req, res) => {
     const q = (req.query.q || "").trim();
@@ -685,9 +745,55 @@ router.get(
       filter.name = new RegExp(q, "i");
     }
 
+    const pageRaw = req.query.page;
+    const pageSizeRaw = req.query.pageSize;
+    const pageNum =
+      pageRaw != null && pageRaw !== "" ? parseInt(String(pageRaw), 10) : null;
+    const pageSizeNum =
+      pageSizeRaw != null && pageSizeRaw !== ""
+        ? parseInt(String(pageSizeRaw), 10)
+        : null;
+
+    if (
+      pageNum != null &&
+      !Number.isNaN(pageNum) &&
+      pageSizeNum != null &&
+      !Number.isNaN(pageSizeNum)
+    ) {
+      const ps = Math.min(Math.max(pageSizeNum, 1), 100);
+      const pg = Math.max(pageNum, 1);
+      const total = await Project.countDocuments(filter);
+      const skip = (pg - 1) * ps;
+      const projects = await Project.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(ps)
+        .lean();
+
+      const mapped = projects.map((p) => ({
+        id: p._id,
+        name: p.name,
+        createdAt: p.createdAt,
+      }));
+      const totalPages = Math.max(1, Math.ceil(total / ps));
+      return res.json({
+        projects: mapped,
+        total,
+        page: pg,
+        pageSize: ps,
+        totalPages,
+      });
+    }
+
+    const limitRaw = req.query.limit;
+    const rowLimit =
+      limitRaw != null && limitRaw !== ""
+        ? Math.min(parseInt(String(limitRaw), 10), 5000)
+        : 2000;
+
     const projects = await Project.find(filter)
       .sort({ createdAt: -1 })
-      .limit(200)
+      .limit(rowLimit)
       .lean();
 
     const mapped = projects.map((p) => ({
@@ -777,7 +883,12 @@ router.post(
 
 router.get(
   "/designations",
-  [query("q").optional().isString()],
+  [
+    query("q").optional().isString(),
+    query("page").optional().isInt({ min: 1 }),
+    query("pageSize").optional().isInt({ min: 1, max: 100 }),
+    query("limit").optional().isInt({ min: 1, max: 5000 }),
+  ],
   validateRequest,
   asyncHandler(async (req, res) => {
     const q = (req.query.q || "").trim();
@@ -786,9 +897,55 @@ router.get(
       filter.name = new RegExp(q, "i");
     }
 
+    const pageRaw = req.query.page;
+    const pageSizeRaw = req.query.pageSize;
+    const pageNum =
+      pageRaw != null && pageRaw !== "" ? parseInt(String(pageRaw), 10) : null;
+    const pageSizeNum =
+      pageSizeRaw != null && pageSizeRaw !== ""
+        ? parseInt(String(pageSizeRaw), 10)
+        : null;
+
+    if (
+      pageNum != null &&
+      !Number.isNaN(pageNum) &&
+      pageSizeNum != null &&
+      !Number.isNaN(pageSizeNum)
+    ) {
+      const ps = Math.min(Math.max(pageSizeNum, 1), 100);
+      const pg = Math.max(pageNum, 1);
+      const total = await Designation.countDocuments(filter);
+      const skip = (pg - 1) * ps;
+      const designations = await Designation.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(ps)
+        .lean();
+
+      const mapped = designations.map((d) => ({
+        id: d._id,
+        name: d.name,
+        createdAt: d.createdAt,
+      }));
+      const totalPages = Math.max(1, Math.ceil(total / ps));
+      return res.json({
+        designations: mapped,
+        total,
+        page: pg,
+        pageSize: ps,
+        totalPages,
+      });
+    }
+
+    const limitRaw = req.query.limit;
+    const rowLimit =
+      limitRaw != null && limitRaw !== ""
+        ? Math.min(parseInt(String(limitRaw), 10), 5000)
+        : 2000;
+
     const designations = await Designation.find(filter)
       .sort({ createdAt: -1 })
-      .limit(200)
+      .limit(rowLimit)
       .lean();
 
     const mapped = designations.map((d) => ({

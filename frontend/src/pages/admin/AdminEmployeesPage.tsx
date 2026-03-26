@@ -1,11 +1,17 @@
 import axios from "axios";
-import { CheckCircle2, Eye, SquarePen, Trash2, X } from "lucide-react";
-import { FormEvent, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { CheckCircle2, SquarePen, Trash2, X } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
+import AdminTablePaginationFooter from "../../components/AdminTablePaginationFooter";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api } from "../../lib/api";
+import {
+  readStoredTablePageSize,
+  writeStoredTablePageSize,
+} from "../../lib/tablePageSize";
 import type { Designation, EmployeeProfile, Project } from "../../types";
+
+const EMPLOYEES_PAGE_STORAGE_KEY = "dict_admin_employees_page_size";
 
 interface CreateEmployeeForm {
   employeeNo: string;
@@ -42,9 +48,19 @@ export default function AdminEmployeesPage() {
   const { user } = useAuth();
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [employees, setEmployees] = useState<EmployeeProfile[]>([]);
+  const [employeesPage, setEmployeesPage] = useState(1);
+  const [employeesPageSize, setEmployeesPageSize] = useState(() =>
+    readStoredTablePageSize(EMPLOYEES_PAGE_STORAGE_KEY),
+  );
+  const [employeesTotal, setEmployeesTotal] = useState(0);
+  const [employeesTotalPages, setEmployeesTotalPages] = useState(1);
+  const [employeesProjectCounts, setEmployeesProjectCounts] = useState<Record<string, number>>(
+    {},
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [searchDebounced, setSearchDebounced] = useState("");
   const [projectFilter, setProjectFilter] = useState("");
   const [createError, setCreateError] = useState("");
   const [createSuccess, setCreateSuccess] = useState("");
@@ -85,33 +101,66 @@ export default function AdminEmployeesPage() {
     password: "",
   });
 
-  const loadEmployees = async (queryText = "") => {
-    setIsLoading(true);
-    setError("");
-    try {
-      const response = await api.get<{ employees: EmployeeProfile[] }>(
-        "/admin/employees",
-        {
-          params: queryText ? { q: queryText } : {},
+  const loadEmployeesPage = useCallback(
+    async (q: string, projectName: string, page: number, pageSize: number) => {
+      setIsLoading(true);
+      setError("");
+      try {
+        const params: Record<string, string> = {
+          page: String(page),
+          pageSize: String(pageSize),
+        };
+        if (q) params.q = q;
+        if (projectName) params.projectName = projectName;
+        const response = await api.get<{
+          employees: EmployeeProfile[];
+          total: number;
+          totalPages: number;
+          projectCounts: Record<string, number>;
+        }>("/admin/employees", { params });
+        setEmployees(response.data.employees ?? []);
+        setEmployeesTotal(response.data.total ?? 0);
+        setEmployeesTotalPages(Math.max(1, response.data.totalPages ?? 1));
+        setEmployeesProjectCounts(response.data.projectCounts ?? {});
+      } catch (err) {
+        if (axios.isAxiosError(err)) {
+          setError(err.response?.data?.message || "Failed to load employees.");
+        } else {
+          setError("Failed to load employees.");
         }
-      );
-      setEmployees(response.data.employees);
-    } catch (err) {
-      if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || "Failed to load employees.");
-      } else {
-        setError("Failed to load employees.");
+        setEmployees([]);
+        setEmployeesTotal(0);
+        setEmployeesTotalPages(1);
+        setEmployeesProjectCounts({});
+      } finally {
+        setIsLoading(false);
       }
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    },
+    [],
+  );
+
+  const reloadEmployees = useCallback(() => {
+    void loadEmployeesPage(
+      searchDebounced,
+      projectFilter.trim(),
+      employeesPage,
+      employeesPageSize,
+    );
+  }, [
+    loadEmployeesPage,
+    searchDebounced,
+    projectFilter,
+    employeesPage,
+    employeesPageSize,
+  ]);
 
   const loadOptions = async () => {
     try {
       const [projectsRes, designationsRes] = await Promise.all([
-        api.get<{ projects: Project[] }>("/admin/projects"),
-        api.get<{ designations: Designation[] }>("/admin/designations"),
+        api.get<{ projects: Project[] }>("/admin/projects", { params: { limit: "5000" } }),
+        api.get<{ designations: Designation[] }>("/admin/designations", {
+          params: { limit: "5000" },
+        }),
       ]);
       setProjects(projectsRes.data.projects);
       setDesignations(designationsRes.data.designations);
@@ -125,11 +174,34 @@ export default function AdminEmployeesPage() {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      loadEmployees(search.trim());
-    }, 300);
+    const timer = window.setTimeout(() => setSearchDebounced(search.trim()), 300);
     return () => window.clearTimeout(timer);
   }, [search]);
+
+  useEffect(() => {
+    setEmployeesPage(1);
+  }, [searchDebounced, projectFilter]);
+
+  useEffect(() => {
+    void loadEmployeesPage(
+      searchDebounced,
+      projectFilter.trim(),
+      employeesPage,
+      employeesPageSize,
+    );
+  }, [
+    searchDebounced,
+    projectFilter,
+    employeesPage,
+    employeesPageSize,
+    loadEmployeesPage,
+  ]);
+
+  const handleEmployeesPageSizeChange = (next: number) => {
+    writeStoredTablePageSize(EMPLOYEES_PAGE_STORAGE_KEY, next);
+    setEmployeesPageSize(next);
+    setEmployeesPage(1);
+  };
 
   useEffect(() => {
     if (!createSuccess) return;
@@ -137,19 +209,11 @@ export default function AdminEmployeesPage() {
     return () => window.clearTimeout(timer);
   }, [createSuccess]);
 
-  const projectEmployeeStats = projects.map((project) => {
-    const count = employees.filter(
-      (emp) => (emp.projects || "") === project.name,
-    ).length;
-    return { id: project.id, name: project.name, count };
-  });
-
-  const filteredEmployees =
-    projectFilter.trim() === ""
-      ? employees
-      : employees.filter(
-          (emp) => (emp.projects || "") === projectFilter.trim(),
-        );
+  const projectEmployeeStats = projects.map((project) => ({
+    id: project.id,
+    name: project.name,
+    count: employeesProjectCounts[project.name] ?? 0,
+  }));
 
   const getApiErrorMessage = (err: unknown, fallback: string) => {
     if (axios.isAxiosError(err)) {
@@ -216,7 +280,7 @@ export default function AdminEmployeesPage() {
       addActivityLog(`Updated employee "${payload.fullName}"`, adminLabel);
       setEditingEmployeeId(null);
       setCreateSuccess("Employee account updated.");
-      loadEmployees(search.trim());
+      reloadEmployees();
     } catch (err) {
       setCreateError(getApiErrorMessage(err, "Failed to update employee."));
     } finally {
@@ -234,7 +298,7 @@ export default function AdminEmployeesPage() {
       addActivityLog(`Deleted employee "${name}"`, adminLabel);
       setCreateSuccess("Employee account deleted.");
       setDeletingEmployee(null);
-      loadEmployees(search.trim());
+      reloadEmployees();
     } catch (err) {
       setCreateError(getApiErrorMessage(err, "Failed to delete employee."));
       setDeletingEmployee(null);
@@ -290,7 +354,7 @@ export default function AdminEmployeesPage() {
         status: "ACTIVE",
         password: "",
       });
-      loadEmployees(search.trim());
+      reloadEmployees();
       setIsCreateModalOpen(false);
     } catch (err) {
       setCreateError(getApiErrorMessage(err, "Failed to create employee."));
@@ -856,9 +920,9 @@ export default function AdminEmployeesPage() {
                 All Projects
               </span>
               <p className="mt-0.5 text-[10px] font-semibold sm:text-[11px]">All accounts</p>
-              <p className="mt-1 text-lg font-bold sm:text-xl">{employees.length}</p>
+              <p className="mt-1 text-lg font-bold sm:text-xl">{employeesTotal}</p>
               <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
-                total account{employees.length === 1 ? "" : "s"}
+                total account{employeesTotal === 1 ? "" : "s"}
               </p>
             </div>
             {projectEmployeeStats.map((stat) => (
@@ -887,7 +951,10 @@ export default function AdminEmployeesPage() {
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={projectFilter}
-              onChange={(e) => setProjectFilter(e.target.value)}
+              onChange={(e) => {
+                setProjectFilter(e.target.value);
+                setEmployeesPage(1);
+              }}
               className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
             >
               <option value="">All Projects</option>
@@ -901,7 +968,9 @@ export default function AdminEmployeesPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") loadEmployees(search.trim()); }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") reloadEmployees();
+              }}
               placeholder="Search by name, number, email, CP, position, role"
               className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 md:w-80 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
             />
@@ -929,10 +998,14 @@ export default function AdminEmployeesPage() {
           <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
             Loading employees...
           </div>
+        ) : employeesTotal === 0 ? (
+          <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
+            No employees match your current filters.
+          </div>
         ) : (
           <>
             <div className="space-y-3 md:hidden">
-              {filteredEmployees.map((employee) => (
+              {employees.map((employee) => (
                 <article
                   key={employee.id}
                   className="rounded-xl border border-navy-200 bg-white p-4 shadow-soft dark:border-navy-700 dark:bg-navy-900"
@@ -1017,7 +1090,7 @@ export default function AdminEmployeesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
-                  {filteredEmployees.map((employee) => (
+                  {employees.map((employee) => (
                     <tr key={employee.id}>
                       <td className="px-3 py-3 text-left font-medium text-navy-900 dark:text-white">
                         {employee.fullName}
@@ -1087,6 +1160,15 @@ export default function AdminEmployeesPage() {
                 </tbody>
               </table>
             </div>
+            <AdminTablePaginationFooter
+              page={employeesPage}
+              pageSize={employeesPageSize}
+              total={employeesTotal}
+              totalPages={employeesTotalPages}
+              onPageChange={setEmployeesPage}
+              onPageSizeChange={handleEmployeesPageSizeChange}
+              pageSizeInputId="admin-employees-rows-per-page"
+            />
           </>
         )}
       </section>

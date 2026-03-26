@@ -1,15 +1,28 @@
 import axios from "axios";
 import { CheckCircle2, SquarePen, Trash2, X } from "lucide-react";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api } from "../../lib/api";
+import {
+  readStoredTablePageSize,
+  writeStoredTablePageSize,
+} from "../../lib/tablePageSize";
 import type { Project } from "../../types";
+import AdminTablePaginationFooter from "../../components/AdminTablePaginationFooter";
+
+const PROJECTS_PAGE_STORAGE_KEY = "dict_admin_projects_page_size";
 
 export default function AdminProjectsPage() {
   const { user } = useAuth();
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [projects, setProjects] = useState<Project[]>([]);
+  const [projectsPage, setProjectsPage] = useState(1);
+  const [projectsPageSize, setProjectsPageSize] = useState(() =>
+    readStoredTablePageSize(PROJECTS_PAGE_STORAGE_KEY),
+  );
+  const [projectsTotal, setProjectsTotal] = useState(0);
+  const [projectsTotalPages, setProjectsTotalPages] = useState(1);
   const [newProjectName, setNewProjectName] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -18,35 +31,67 @@ export default function AdminProjectsPage() {
   const [createError, setCreateError] = useState("");
   const [createSuccess, setCreateSuccess] = useState("");
   const [search, setSearch] = useState("");
+  const [searchDebounced, setSearchDebounced] = useState("");
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [deletingProject, setDeletingProject] = useState<Project | null>(null);
 
-  const loadProjects = async (queryText = "") => {
-    setIsLoading(true);
-    setError("");
-    try {
-      const response = await api.get<{ projects: Project[] }>("/admin/projects", {
-        params: queryText ? { q: queryText } : {},
-      });
-      setProjects(response.data.projects);
-    } catch (err) {
-      if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || "Failed to load projects.");
-      } else {
-        setError("Failed to load projects.");
+  const loadProjectsPage = useCallback(
+    async (q: string, page: number, pageSize: number) => {
+      setIsLoading(true);
+      setError("");
+      try {
+        const params: Record<string, string> = {
+          page: String(page),
+          pageSize: String(pageSize),
+        };
+        if (q) params.q = q;
+        const response = await api.get<{
+          projects: Project[];
+          total: number;
+          totalPages: number;
+        }>("/admin/projects", { params });
+        setProjects(response.data.projects ?? []);
+        setProjectsTotal(response.data.total ?? 0);
+        setProjectsTotalPages(Math.max(1, response.data.totalPages ?? 1));
+      } catch (err) {
+        if (axios.isAxiosError(err)) {
+          setError(err.response?.data?.message || "Failed to load projects.");
+        } else {
+          setError("Failed to load projects.");
+        }
+        setProjects([]);
+        setProjectsTotal(0);
+        setProjectsTotalPages(1);
+      } finally {
+        setIsLoading(false);
       }
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    },
+    [],
+  );
+
+  const reloadProjects = useCallback(() => {
+    void loadProjectsPage(searchDebounced, projectsPage, projectsPageSize);
+  }, [loadProjectsPage, searchDebounced, projectsPage, projectsPageSize]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadProjects(search.trim());
-    }, 300);
-    return () => clearTimeout(timer);
+    const timer = window.setTimeout(() => setSearchDebounced(search.trim()), 300);
+    return () => window.clearTimeout(timer);
   }, [search]);
+
+  useEffect(() => {
+    setProjectsPage(1);
+  }, [searchDebounced]);
+
+  useEffect(() => {
+    void loadProjectsPage(searchDebounced, projectsPage, projectsPageSize);
+  }, [searchDebounced, projectsPage, projectsPageSize, loadProjectsPage]);
+
+  const handleProjectsPageSizeChange = (next: number) => {
+    writeStoredTablePageSize(PROJECTS_PAGE_STORAGE_KEY, next);
+    setProjectsPageSize(next);
+    setProjectsPage(1);
+  };
 
   useEffect(() => {
     if (!createSuccess) return;
@@ -69,7 +114,7 @@ export default function AdminProjectsPage() {
       addActivityLog(`Created project "${name}"`, adminLabel);
       setNewProjectName("");
       setCreateSuccess("Project successfully created.");
-      loadProjects(search.trim());
+      reloadProjects();
     } catch (err) {
       if (axios.isAxiosError(err)) {
         const data = err.response?.data as { message?: string } | undefined;
@@ -102,7 +147,7 @@ export default function AdminProjectsPage() {
       });
       addActivityLog(`Updated project to "${trimmed}"`, adminLabel);
       setEditingProjectId(null);
-      loadProjects(search.trim());
+      reloadProjects();
     } catch (err) {
       if (axios.isAxiosError(err)) {
         const data = err.response?.data as { message?: string } | undefined;
@@ -123,7 +168,7 @@ export default function AdminProjectsPage() {
       await api.delete(`/admin/projects/${deletingProject.id}`);
       addActivityLog(`Deleted project "${name}"`, adminLabel);
       setDeletingProject(null);
-      loadProjects(search.trim());
+      reloadProjects();
     } catch (err) {
       if (axios.isAxiosError(err)) {
         const data = err.response?.data as { message?: string } | undefined;
@@ -280,7 +325,9 @@ export default function AdminProjectsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") loadProjects(search.trim()); }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") reloadProjects();
+            }}
             placeholder="Search projects"
             className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 sm:w-80 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
           />
@@ -296,55 +343,70 @@ export default function AdminProjectsPage() {
           <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
             Loading projects...
           </div>
-        ) : projects.length === 0 ? (
+        ) : projectsTotal === 0 && !search.trim() ? (
           <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
             No projects have been created yet.
           </div>
+        ) : projectsTotal === 0 ? (
+          <div className="rounded-xl border border-navy-200 bg-white p-6 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
+            No projects match your search.
+          </div>
         ) : (
-          <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
-            <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-              <thead className="bg-navy-800 text-left text-xs uppercase tracking-wide text-white dark:bg-navy-800 dark:text-white">
-                <tr>
-                  <th className="px-3 py-3">Project Name</th>
-                  <th className="px-3 py-3">Created</th>
-                  <th className="px-3 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
-                {projects.map((project) => (
-                  <tr key={project.id}>
-                    <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">
-                      {project.name}
-                    </td>
-                    <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
-                      {project.createdAt
-                        ? new Date(project.createdAt).toLocaleString()
-                        : "-"}
-                    </td>
-                    <td className="px-3 py-3">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(project)}
-                          className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
-                          title="Edit project"
-                        >
-                          <SquarePen size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingProject(project)}
-                          className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
-                          title="Delete project"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
+          <div className="space-y-3">
+            <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
+              <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
+                <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
+                  <tr>
+                    <th className="px-3 py-3">Project Name</th>
+                    <th className="px-3 py-3">Created</th>
+                    <th className="px-3 py-3 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
+                  {projects.map((project) => (
+                    <tr key={project.id}>
+                      <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">
+                        {project.name}
+                      </td>
+                      <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
+                        {project.createdAt
+                          ? new Date(project.createdAt).toLocaleString()
+                          : "-"}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(project)}
+                            className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                            title="Edit project"
+                          >
+                            <SquarePen size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingProject(project)}
+                            className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
+                            title="Delete project"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <AdminTablePaginationFooter
+              page={projectsPage}
+              pageSize={projectsPageSize}
+              total={projectsTotal}
+              totalPages={projectsTotalPages}
+              onPageChange={setProjectsPage}
+              onPageSizeChange={handleProjectsPageSizeChange}
+              pageSizeInputId="admin-projects-rows-per-page"
+            />
           </div>
         )}
       </section>
