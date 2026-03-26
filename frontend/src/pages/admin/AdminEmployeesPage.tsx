@@ -1,5 +1,5 @@
 import axios from "axios";
-import { CheckCircle2, SquarePen, Trash2, X } from "lucide-react";
+import { CheckCircle2, Eye, SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { addActivityLog } from "../../lib/adminActivityLog";
@@ -51,6 +51,7 @@ export default function AdminEmployeesPage() {
   const [editing, setEditing] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [deletingEmployee, setDeletingEmployee] = useState<EmployeeProfile | null>(null);
+  const [viewingEmployee, setViewingEmployee] = useState<EmployeeProfile | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [designations, setDesignations] = useState<Designation[]>([]);
   const [fullNameErrorCreate, setFullNameErrorCreate] = useState("");
@@ -308,6 +309,95 @@ export default function AdminEmployeesPage() {
           </div>
         </div>
       )}
+      {viewingEmployee && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+          <div
+            className="w-full max-w-lg rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800"
+            role="dialog"
+            aria-labelledby="employee-details-title"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 id="employee-details-title" className="text-lg font-semibold text-navy-950 dark:text-white">
+                Employee details
+              </h2>
+              <button
+                type="button"
+                onClick={() => setViewingEmployee(null)}
+                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <dl className="space-y-3 text-sm">
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Employee No</dt>
+                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.employeeNo || "—"}</dd>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Full name</dt>
+                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.fullName}</dd>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Email</dt>
+                <dd className="break-all text-navy-950 dark:text-navy-100">{viewingEmployee.email}</dd>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">CP number</dt>
+                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.cpNumber || "—"}</dd>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Position</dt>
+                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.position || "—"}</dd>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Project</dt>
+                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.projects || "—"}</dd>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Branch</dt>
+                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.branch || "—"}</dd>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Role</dt>
+                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.role}</dd>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Status</dt>
+                <dd className="text-navy-950 dark:text-navy-100">{viewingEmployee.status || "—"}</dd>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+                <dt className="shrink-0 font-semibold text-navy-700 dark:text-navy-400">Created</dt>
+                <dd className="text-navy-950 dark:text-navy-100">
+                  {viewingEmployee.createdAt
+                    ? new Date(viewingEmployee.createdAt).toLocaleString()
+                    : "—"}
+                </dd>
+              </div>
+            </dl>
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const emp = viewingEmployee;
+                  setViewingEmployee(null);
+                  openEditModal(emp);
+                }}
+                className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewingEmployee(null)}
+                className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 dark:bg-navy-600 dark:hover:bg-navy-500"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {deletingEmployee && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
           <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
@@ -940,8 +1030,13 @@ export default function AdminEmployeesPage() {
                       <p className="truncate text-sm font-semibold text-navy-950 dark:text-white">
                         {employee.fullName}
                       </p>
+                      <p className="mt-1 text-xs text-navy-700 dark:text-navy-300">
+                        <span className="font-medium text-navy-800 dark:text-navy-200">Project:</span>{" "}
+                        {employee.projects || "—"}
+                      </p>
                       <p className="mt-0.5 text-xs text-navy-700 dark:text-navy-300">
-                        {employee.employeeNo}
+                        <span className="font-medium text-navy-800 dark:text-navy-200">Role:</span>{" "}
+                        {employee.position || "—"}
                       </p>
                     </div>
                     <span
@@ -963,23 +1058,18 @@ export default function AdminEmployeesPage() {
                         }`}
                         aria-hidden
                       />
-                      {employee.status || "-"}
+                      {employee.status || "—"}
                     </span>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-1 gap-2 text-xs text-navy-700 dark:text-navy-300">
-                    <p><span className="font-medium">Email:</span> {employee.email}</p>
-                    <p><span className="font-medium">CP Number:</span> {employee.cpNumber || "-"}</p>
-                    <p><span className="font-medium">Position:</span> {employee.position || "-"}</p>
-                    <p><span className="font-medium">Projects:</span> {employee.projects || "-"}</p>
-                    <p><span className="font-medium">Branch:</span> {employee.branch || "-"}</p>
-                    <p>
-                      <span className="font-medium">Created:</span>{" "}
-                      {employee.createdAt ? new Date(employee.createdAt).toLocaleString() : "-"}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-end gap-2">
+                  <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setViewingEmployee(employee)}
+                      className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                    >
+                      View details
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditModal(employee)}
@@ -1005,32 +1095,25 @@ export default function AdminEmployeesPage() {
               <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
                 <thead className="bg-navy-800 text-xs uppercase tracking-wide text-white dark:bg-navy-800 dark:text-white">
                   <tr>
-                    <th className="px-3 py-3 text-left">Employee No</th>
-                    <th className="px-3 py-3 text-left">Full Name</th>
-                    <th className="px-3 py-3 text-left">Email</th>
-                    <th className="px-3 py-3 text-left">CP Number</th>
-                    <th className="px-3 py-3 text-left">Position</th>
-                    <th className="px-3 py-3 text-left">Projects</th>
-                    <th className="px-3 py-3 text-left">Branch</th>
+                    <th className="px-3 py-3 text-left">Name</th>
+                    <th className="px-3 py-3 text-left">Project</th>
                     <th className="px-3 py-3 text-left">Role</th>
                     <th className="px-3 py-3 text-left">Status</th>
-                    <th className="px-3 py-3 text-left">Created</th>
-                    <th className="px-3 py-3 text-right">Actions</th>
+                    <th className="px-3 py-3 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
                   {filteredEmployees.map((employee) => (
                     <tr key={employee.id}>
                       <td className="px-3 py-3 text-left font-medium text-navy-900 dark:text-white">
-                        {employee.employeeNo}
+                        {employee.fullName}
                       </td>
-                      <td className="px-3 py-3 text-left text-navy-900 dark:text-navy-100">{employee.fullName}</td>
-                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.email}</td>
-                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.cpNumber || "-"}</td>
-                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.position || "-"}</td>
-                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.projects || "-"}</td>
-                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.branch || "-"}</td>
-                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">{employee.role}</td>
+                      <td className="max-w-[12rem] truncate px-3 py-3 text-left text-navy-800 dark:text-navy-300">
+                        {employee.projects || "—"}
+                      </td>
+                      <td className="max-w-[12rem] truncate px-3 py-3 text-left text-navy-800 dark:text-navy-300">
+                        {employee.position || "—"}
+                      </td>
                       <td className="px-3 py-3 text-left">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-sm ${
@@ -1051,16 +1134,20 @@ export default function AdminEmployeesPage() {
                             }`}
                             aria-hidden
                           />
-                          {employee.status || "-"}
+                          {employee.status || "—"}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-left text-navy-800 dark:text-navy-300">
-                        {employee.createdAt
-                          ? new Date(employee.createdAt).toLocaleString()
-                          : "-"}
-                      </td>
-                      <td className="px-3 py-3 text-right">
-                        <div className="flex justify-end gap-2">
+                      <td className="px-3 py-3 text-center">
+                        <div className="flex justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setViewingEmployee(employee)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                            title="View details"
+                          >
+                            <Eye size={14} aria-hidden />
+                            View
+                          </button>
                           <button
                             type="button"
                             onClick={() => openEditModal(employee)}
