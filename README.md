@@ -5,7 +5,7 @@ A full-stack application for capturing and reporting GPS-tagged photos.
 ## Tech Stack
 - **Frontend**: React (Vite) + Tailwind CSS
 - **Backend**: Node.js + Express
-- **Database**: MySQL (via XAMPP)
+- **Database**: MongoDB
 
 ---
 
@@ -16,7 +16,6 @@ Before you begin, make sure you have these installed:
 | Software | Version | Download |
 |----------|---------|----------|
 | Node.js | v18+ (v20+ recommended) | https://nodejs.org |
-| XAMPP | Latest | https://www.apachefriends.org |
 | Git | Latest | https://git-scm.com |
 
 **Verify installation:**
