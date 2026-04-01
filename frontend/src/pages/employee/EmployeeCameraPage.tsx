@@ -658,16 +658,16 @@ export default function EmployeeCameraPage() {
   const displayAddress = address || (geoLoading ? "Resolving address..." : lat !== null ? `${lat.toFixed(6)}, ${lng?.toFixed(6)}` : "GPS not ready");
 
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-hidden bg-slate-50 dark:bg-navy-950 pb-12 md:pb-14">
+    <div className="flex min-h-0 min-w-0 flex-1 w-full flex-col overflow-hidden bg-slate-50 dark:bg-navy-950 pb-12 md:pb-14">
       {/* STATE 1: LIVE CAMERA - Only render when NOT in preview mode */}
       {!capturePreview && (
-        <div className="flex-1 relative w-full min-h-0 bg-black flex items-center justify-center">
+        <div className="employee-camera-root relative min-h-0 min-w-0 flex-1 w-full overflow-hidden bg-black">
           <Webcam
             ref={webcamRef}
             audio={false}
             mirrored={cameraFacing === "user"}
             screenshotFormat="image/jpeg"
-            className="h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full min-h-full min-w-full object-cover"
             videoConstraints={videoConstraints}
             onUserMedia={handleUserMedia}
             onUserMediaError={() => {
