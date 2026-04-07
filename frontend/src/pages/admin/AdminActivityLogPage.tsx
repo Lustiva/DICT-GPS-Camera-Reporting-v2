@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ScrollText } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import { isSystemAdmin } from "../../lib/adminPermissions";
 import TablePageSizeControl from "../../components/TablePageSizeControl";
 import { api } from "../../lib/api";
 import { formatActivityTime, type ActivityLogEntry } from "../../lib/adminActivityLog";
@@ -11,6 +14,9 @@ import {
 const ACTIVITY_PAGE_SIZE_STORAGE_KEY = "dict_admin_activity_page_size";
 
 export default function AdminActivityLogPage() {
+  const navigate = useNavigate();
+  const { user, isLoading: authLoading } = useAuth();
+
   const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>([]);
   const [activityPage, setActivityPage] = useState(1);
   const [activityPageSize, setActivityPageSize] = useState(() =>
@@ -21,6 +27,13 @@ export default function AdminActivityLogPage() {
   const [isLoading, setIsLoading] = useState(true);
   /** Bumps when the log is updated elsewhere so we refetch (even if already on page 1). */
   const [refreshToken, setRefreshToken] = useState(0);
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+    if (!isSystemAdmin(user)) {
+      navigate("/admin/dashboard", { replace: true });
+    }
+  }, [authLoading, user, navigate]);
 
   const loadActivityLog = useCallback(async (page: number, pageSize: number) => {
     setIsLoading(true);
