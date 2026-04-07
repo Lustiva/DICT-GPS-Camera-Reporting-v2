@@ -1,7 +1,8 @@
 import axios from "axios";
-import { CheckCircle2, SquarePen, Trash2, X } from "lucide-react";
+import { CheckCircle2, MapPin, SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
+import { isSystemAdmin } from "../../lib/adminPermissions";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api } from "../../lib/api";
 import {
@@ -15,6 +16,7 @@ const DESIGNATIONS_PAGE_STORAGE_KEY = "dict_admin_designations_page_size";
 
 export default function AdminDesignationsPage() {
   const { user } = useAuth();
+  const canManageDesignations = isSystemAdmin(user);
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [designations, setDesignations] = useState<Designation[]>([]);
   const [designationsPage, setDesignationsPage] = useState(1);
@@ -182,6 +184,28 @@ export default function AdminDesignationsPage() {
 
   return (
     <div className="space-y-6">
+      {/* Page header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 shadow-md">
+            <MapPin size={20} className="text-white" aria-hidden />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-navy-950 dark:text-white sm:text-2xl">
+              Designations
+            </h1>
+            <p className="text-xs text-navy-600 dark:text-navy-400">
+              Manage office branch / designation entries
+            </p>
+          </div>
+        </div>
+        {designationsTotal > 0 && (
+          <span className="w-fit rounded-full border border-navy-200 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-700 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-300">
+            {designationsTotal} designation{designationsTotal === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
+
       {createSuccess && (
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-2xl border-2 border-emerald-300 bg-white px-8 py-7 text-center shadow-soft dark:border-emerald-600 dark:bg-navy-800">
@@ -288,38 +312,42 @@ export default function AdminDesignationsPage() {
         </div>
       )}
 
-      <section className="rounded-xl border border-navy-200 bg-navy-50 p-3 dark:border-navy-700 dark:bg-navy-800">
-        <form
-          onSubmit={handleCreate}
-          className="flex flex-col gap-2 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-3"
-        >
-          <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-            Add designation
-          </span>
-          <input
-            type="text"
-            value={newDesignationName}
-            onChange={(e) => setNewDesignationName(e.target.value)}
-            placeholder="Enter designation"
-            className="h-9 min-w-0 flex-1 rounded-lg border border-navy-200 bg-white px-2.5 text-sm text-navy-900 outline-none focus:border-navy-400 sm:max-w-md dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-          />
-          <button
-            type="submit"
-            disabled={creating}
-            className="h-9 shrink-0 rounded-lg bg-navy-900 px-4 text-xs font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
+      {canManageDesignations && (
+        <section className="rounded-xl border border-navy-200 bg-navy-50 p-3 dark:border-navy-700 dark:bg-navy-800">
+          <form
+            onSubmit={handleCreate}
+            className="flex flex-col gap-2 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-3"
           >
-            {creating ? "Saving…" : "Add Designation"}
-          </button>
-        </form>
-        {uiError && !editingId && (
-          <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
-            {uiError}
-          </p>
-        )}
-      </section>
+            <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+              Add designation
+            </span>
+            <input
+              type="text"
+              value={newDesignationName}
+              onChange={(e) => setNewDesignationName(e.target.value)}
+              placeholder="Enter designation"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-navy-200 bg-white px-2.5 text-sm text-navy-900 outline-none focus:border-navy-400 sm:max-w-md dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
+            />
+            <button
+              type="submit"
+              disabled={creating}
+              className="h-9 shrink-0 rounded-lg bg-navy-900 px-4 text-xs font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
+            >
+              {creating ? "Saving…" : "Add Designation"}
+            </button>
+          </form>
+          {uiError && !editingId && (
+            <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
+              {uiError}
+            </p>
+          )}
+        </section>
+      )}
 
       <section className="space-y-3">
-        <h1 className="text-lg font-semibold text-navy-950 dark:text-white">Designations</h1>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-200">
+          All Designations
+        </h2>
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
@@ -355,11 +383,13 @@ export default function AdminDesignationsPage() {
           <div className="space-y-3">
             <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
               <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-                <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
+                <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800 text-left text-xs uppercase tracking-wide text-white">
                   <tr>
                     <th className="px-3 py-3">Designation</th>
                     <th className="px-3 py-3">Created</th>
-                    <th className="px-3 py-3 text-right">Actions</th>
+                    {canManageDesignations && (
+                      <th className="px-3 py-3 text-right">Actions</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
@@ -373,26 +403,28 @@ export default function AdminDesignationsPage() {
                           ? new Date(designation.createdAt).toLocaleString()
                           : "-"}
                       </td>
-                      <td className="px-3 py-3">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(designation)}
-                            className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
-                            title="Edit designation"
-                          >
-                            <SquarePen size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeletingDesignation(designation)}
-                            className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
-                            title="Delete designation"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </td>
+                      {canManageDesignations && (
+                        <td className="px-3 py-3">
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(designation)}
+                              className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                              title="Edit designation"
+                            >
+                              <SquarePen size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingDesignation(designation)}
+                              className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
+                              title="Delete designation"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

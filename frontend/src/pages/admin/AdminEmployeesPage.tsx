@@ -1,8 +1,15 @@
 import axios from "axios";
-import { CheckCircle2, Eye, SquarePen, Trash2, X } from "lucide-react";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { CheckCircle2, Eye, SquarePen, Trash2, Users, X } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { isSystemAdmin } from "../../lib/adminPermissions";
+import {
+  dedupeProjectsByName,
+  isProjectGroupSelected,
+  reconcileAdminProjectIds,
+  toggleAdminProjectSelection,
+} from "../../lib/projectPicker";
 import AdminTablePaginationFooter from "../../components/AdminTablePaginationFooter";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api, getImageUrl } from "../../lib/api";
@@ -10,7 +17,7 @@ import {
   readStoredTablePageSize,
   writeStoredTablePageSize,
 } from "../../lib/tablePageSize";
-import type { Designation, EmployeeProfile, Project } from "../../types";
+import type { AdminScope, Designation, EmployeeProfile, Project } from "../../types";
 
 const EMPLOYEES_PAGE_STORAGE_KEY = "dict_admin_employees_page_size";
 
@@ -25,6 +32,8 @@ interface CreateEmployeeForm {
   role: "ADMIN" | "EMPLOYEE";
   status: "ACTIVE" | "INACTIVE";
   password: string;
+  adminScope: AdminScope;
+  adminProjectIds: string[];
 }
 
 interface EditEmployeeForm {
@@ -38,6 +47,8 @@ interface EditEmployeeForm {
   role: "ADMIN" | "EMPLOYEE";
   status: "ACTIVE" | "INACTIVE";
   password: string;
+  adminScope: AdminScope;
+  adminProjectIds: string[];
 }
 
 function formatNameInput(value: string) {
@@ -57,6 +68,7 @@ function getInitials(fullName: string) {
 export default function AdminEmployeesPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const sysAdmin = isSystemAdmin(user);
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [employees, setEmployees] = useState<EmployeeProfile[]>([]);
   const [employeesPage, setEmployeesPage] = useState(1);
@@ -102,6 +114,8 @@ export default function AdminEmployeesPage() {
     role: "EMPLOYEE",
     status: "ACTIVE",
     password: "",
+    adminScope: "SYSTEM",
+    adminProjectIds: [],
   });
   const [editForm, setEditForm] = useState<EditEmployeeForm>({
     employeeNo: "",
@@ -114,6 +128,8 @@ export default function AdminEmployeesPage() {
     role: "EMPLOYEE",
     status: "ACTIVE",
     password: "",
+    adminScope: "SYSTEM",
+    adminProjectIds: [],
   });
 
   const loadEmployeesPage = useCallback(
@@ -169,7 +185,10 @@ export default function AdminEmployeesPage() {
     employeesPageSize,
   ]);
 
-  const loadOptions = async () => {
+  const loadOptions = useCallback(async (): Promise<{
+    projects: Project[];
+    designations: Designation[];
+  }> => {
     try {
       const [projectsRes, designationsRes] = await Promise.all([
         api.get<{ projects: Project[] }>("/admin/projects", { params: { limit: "5000" } }),
@@ -177,16 +196,31 @@ export default function AdminEmployeesPage() {
           params: { limit: "5000" },
         }),
       ]);
-      setProjects(projectsRes.data.projects);
-      setDesignations(designationsRes.data.designations);
+      const pl = projectsRes.data.projects ?? [];
+      const dl = designationsRes.data.designations ?? [];
+      setProjects(pl);
+      setDesignations(dl);
+      return { projects: pl, designations: dl };
     } catch {
-      // ignore project/designation load errors
+      return { projects: [], designations: [] };
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadOptions();
   }, []);
+
+  useEffect(() => {
+    const modalOpen = Boolean(
+      editingEmployeeId || isCreateModalOpen || deletingEmployee || createSuccess,
+    );
+    if (!modalOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [editingEmployeeId, isCreateModalOpen, deletingEmployee, createSuccess]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchDebounced(search.trim()), 300);
@@ -241,6 +275,15 @@ export default function AdminEmployeesPage() {
     count: employeesProjectCounts[project.name] ?? 0,
   }));
 
+  const EMPLOYEE_CARD_GRADIENTS = [
+    "from-violet-600 to-purple-600",
+    "from-teal-500 to-emerald-600",
+    "from-rose-500 to-pink-600",
+    "from-sky-500 to-blue-600",
+    "from-fuchsia-600 to-purple-500",
+    "from-amber-500 to-orange-500",
+  ] as const;
+
   const getApiErrorMessage = (err: unknown, fallback: string) => {
     if (axios.isAxiosError(err)) {
       const data = err.response?.data as
@@ -252,8 +295,18 @@ export default function AdminEmployeesPage() {
     return fallback;
   };
 
-  const openEditModal = (employee: EmployeeProfile) => {
+  const projectsPickEdit = useMemo(
+    () => dedupeProjectsByName(projects, editForm.adminProjectIds),
+    [projects, editForm.adminProjectIds],
+  );
+  const projectsPickCreate = useMemo(
+    () => dedupeProjectsByName(projects, form.adminProjectIds),
+    [projects, form.adminProjectIds],
+  );
+
+  const openEditModal = async (employee: EmployeeProfile) => {
     setCreateError("");
+    const { projects: freshProjects } = await loadOptions();
     setEditingEmployeeId(employee.id);
     setEditProfileImage(null);
     if (editProfilePreview && editProfilePreview.startsWith("blob:")) {
@@ -271,6 +324,8 @@ export default function AdminEmployeesPage() {
       role: employee.role,
       status: employee.status || "ACTIVE",
       password: "",
+      adminScope: employee.adminScope === "PROJECT" ? "PROJECT" : "SYSTEM",
+      adminProjectIds: reconcileAdminProjectIds(employee.adminProjectIds, freshProjects),
     });
   };
 
@@ -316,6 +371,11 @@ export default function AdminEmployeesPage() {
       }
       if (editProfileImage) {
         payload.append("profileImage", editProfileImage);
+      }
+      if (sysAdmin && editForm.role === "ADMIN") {
+        payload.adminScope = editForm.adminScope;
+        payload.adminProjectIds =
+          editForm.adminScope === "PROJECT" ? editForm.adminProjectIds : [];
       }
 
       await api.put(`/admin/employees/${editingEmployeeId}`, payload, {
@@ -410,6 +470,8 @@ export default function AdminEmployeesPage() {
         role: "EMPLOYEE",
         status: "ACTIVE",
         password: "",
+        adminScope: "SYSTEM",
+        adminProjectIds: [],
       });
       setCreateProfileImage(null);
       if (createProfilePreview) {
@@ -427,9 +489,31 @@ export default function AdminEmployeesPage() {
 
   return (
     <div className="space-y-6">
+      {/* Page header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0f3d6b] to-indigo-700 shadow-md">
+            <Users size={20} className="text-white" aria-hidden />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-navy-950 dark:text-white sm:text-2xl">
+              Employee Management
+            </h1>
+            <p className="text-xs text-navy-600 dark:text-navy-400">
+              Manage employee and admin accounts
+            </p>
+          </div>
+        </div>
+        {employeesTotal > 0 && (
+          <span className="w-fit rounded-full border border-navy-200 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-700 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-300">
+            {employeesTotal} account{employeesTotal === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
+
       {createSuccess && (
-        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl border-2 border-emerald-300 bg-white px-8 py-7 text-center shadow-soft dark:border-emerald-600 dark:bg-navy-800">
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-4">
+          <div className="max-h-[min(calc(100dvh-2rem),90vh)] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-emerald-300 bg-white px-6 py-6 text-center shadow-soft sm:px-8 sm:py-7 dark:border-emerald-600 dark:bg-navy-800">
             <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-600 dark:text-emerald-400" />
             <p className="mt-4 text-2xl font-bold tracking-wide text-emerald-800 dark:text-emerald-300">SUCCESS</p>
             <p className="mt-2 text-base text-navy-800 dark:text-navy-300">{createSuccess}</p>
@@ -437,8 +521,8 @@ export default function AdminEmployeesPage() {
         </div>
       )}
       {deletingEmployee && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 p-4">
+          <div className="max-h-[min(calc(100dvh-2rem),90vh)] w-full max-w-md overflow-y-auto rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Delete Employee</h2>
               <button
@@ -473,9 +557,9 @@ export default function AdminEmployeesPage() {
       )}
 
       {editingEmployeeId && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
-          <div className="w-full max-w-3xl rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
-            <div className="mb-4 flex items-center justify-between">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 p-3 sm:p-4">
+          <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-800">
+            <div className="flex shrink-0 items-center justify-between border-b border-navy-200 px-4 py-3 dark:border-navy-700">
               <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Edit Account</h2>
               <button
                 type="button"
@@ -488,8 +572,10 @@ export default function AdminEmployeesPage() {
 
             <form
               onSubmit={handleUpdateEmployee}
-              className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 [-webkit-overflow-scrolling:touch]">
+                <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Employee No *
@@ -612,13 +698,14 @@ export default function AdminEmployeesPage() {
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Project
+                  Project{editForm.role === "EMPLOYEE" && !sysAdmin ? " *" : ""}
                 </span>
                 <select
                   value={editForm.projects}
                   onChange={(e) =>
                     setEditForm((prev) => ({ ...prev, projects: e.target.value }))
                   }
+                  required={editForm.role === "EMPLOYEE" && !sysAdmin}
                   className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 >
                   <option value="">Select project</option>
@@ -658,15 +745,71 @@ export default function AdminEmployeesPage() {
                     setEditForm((prev) => ({
                       ...prev,
                       role: e.target.value as "ADMIN" | "EMPLOYEE",
+                      adminScope: e.target.value === "ADMIN" ? prev.adminScope : "SYSTEM",
+                      adminProjectIds: e.target.value === "ADMIN" ? prev.adminProjectIds : [],
                     }))
                   }
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                  disabled={!sysAdmin}
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 disabled:cursor-not-allowed disabled:opacity-70 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 >
                   <option value="EMPLOYEE">EMPLOYEE</option>
-                  <option value="ADMIN">ADMIN</option>
+                  {sysAdmin && <option value="ADMIN">ADMIN</option>}
                 </select>
               </label>
+              {sysAdmin && editForm.role === "ADMIN" && (
+                <>
+                  <label className="block md:col-span-2 xl:col-span-3">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Administrator access *
+                    </span>
+                    <select
+                      value={editForm.adminScope}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          adminScope: e.target.value as AdminScope,
+                          adminProjectIds: e.target.value === "PROJECT" ? prev.adminProjectIds : [],
+                        }))
+                      }
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                    >
+                      <option value="SYSTEM">System (all projects)</option>
+                      <option value="PROJECT">Project only</option>
+                    </select>
+                  </label>
+                  {editForm.adminScope === "PROJECT" && (
+                    <div className="md:col-span-2 xl:col-span-3">
+                      <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                        Assigned projects *
+                      </span>
+                      <div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto rounded-lg border border-navy-200 p-2 dark:border-navy-600 sm:max-h-28">
+                        {projectsPickEdit.map((p) => (
+                          <label key={p.id} className="flex cursor-pointer items-center gap-2 text-sm text-navy-900 dark:text-navy-100">
+                            <input
+                              type="checkbox"
+                              checked={isProjectGroupSelected(editForm.adminProjectIds, p, projects)}
+                              onChange={(e) =>
+                                setEditForm((prev) => ({
+                                  ...prev,
+                                  adminProjectIds: toggleAdminProjectSelection(
+                                    prev.adminProjectIds,
+                                    p,
+                                    e.target.checked,
+                                    projects,
+                                  ),
+                                }))
+                              }
+                              className="rounded border-navy-300"
+                            />
+                            {p.name}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Status *
@@ -755,9 +898,9 @@ export default function AdminEmployeesPage() {
       )}
 
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
-          <div className="w-full max-w-3xl rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
-            <div className="mb-4 flex items-center justify-between">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 p-3 sm:p-4">
+          <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-800">
+            <div className="flex shrink-0 items-center justify-between border-b border-navy-200 px-4 py-3 dark:border-navy-700">
               <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Add Employee Account</h2>
               <button
                 type="button"
@@ -770,8 +913,10 @@ export default function AdminEmployeesPage() {
 
             <form
               onSubmit={handleCreateEmployee}
-              className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 [-webkit-overflow-scrolling:touch]">
+                <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Employee No *
@@ -899,13 +1044,14 @@ export default function AdminEmployeesPage() {
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Project
+                  Project{form.role === "EMPLOYEE" && !sysAdmin ? " *" : ""}
                 </span>
                 <select
                   value={form.projects}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, projects: e.target.value }))
                   }
+                  required={form.role === "EMPLOYEE" && !sysAdmin}
                   className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 >
                   <option value="">Select project</option>
@@ -945,15 +1091,71 @@ export default function AdminEmployeesPage() {
                     setForm((prev) => ({
                       ...prev,
                       role: e.target.value as "ADMIN" | "EMPLOYEE",
+                      adminScope: e.target.value === "ADMIN" ? prev.adminScope : "SYSTEM",
+                      adminProjectIds: e.target.value === "ADMIN" ? prev.adminProjectIds : [],
                     }))
                   }
                   required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                  disabled={!sysAdmin}
+                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 disabled:cursor-not-allowed disabled:opacity-70 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                 >
                   <option value="EMPLOYEE">EMPLOYEE</option>
-                  <option value="ADMIN">ADMIN</option>
+                  {sysAdmin && <option value="ADMIN">ADMIN</option>}
                 </select>
               </label>
+              {sysAdmin && form.role === "ADMIN" && (
+                <>
+                  <label className="block md:col-span-2 xl:col-span-3">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Administrator access *
+                    </span>
+                    <select
+                      value={form.adminScope}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          adminScope: e.target.value as AdminScope,
+                          adminProjectIds: e.target.value === "PROJECT" ? prev.adminProjectIds : [],
+                        }))
+                      }
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                    >
+                      <option value="SYSTEM">System (all projects)</option>
+                      <option value="PROJECT">Project only</option>
+                    </select>
+                  </label>
+                  {form.adminScope === "PROJECT" && (
+                    <div className="md:col-span-2 xl:col-span-3">
+                      <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                        Assigned projects *
+                      </span>
+                      <div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto rounded-lg border border-navy-200 p-2 dark:border-navy-600 sm:max-h-28">
+                        {projectsPickCreate.map((p) => (
+                          <label key={p.id} className="flex cursor-pointer items-center gap-2 text-sm text-navy-900 dark:text-navy-100">
+                            <input
+                              type="checkbox"
+                              checked={isProjectGroupSelected(form.adminProjectIds, p, projects)}
+                              onChange={(e) =>
+                                setForm((prev) => ({
+                                  ...prev,
+                                  adminProjectIds: toggleAdminProjectSelection(
+                                    prev.adminProjectIds,
+                                    p,
+                                    e.target.checked,
+                                    projects,
+                                  ),
+                                }))
+                              }
+                              className="rounded border-navy-300"
+                            />
+                            {p.name}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
                   Password *
@@ -1020,12 +1222,6 @@ export default function AdminEmployeesPage() {
                 </button>
               </div>
             </form>
-
-            {createError && (
-              <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
-                {createError}
-              </p>
-            )}
           </div>
         </div>
       )}
@@ -1035,36 +1231,47 @@ export default function AdminEmployeesPage() {
           <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-200">
             Projects Overview
           </h2>
-          <div className="flex flex-wrap gap-2 pt-1 pb-2 sm:gap-3">
-            <div
-              className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
-            >
-              <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
-                All Projects
-              </span>
+          <div className="flex flex-wrap gap-2 pb-2 pt-1 sm:gap-3">
+            <div className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.4)]">
+              <div className="flex w-full items-start justify-between gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
+                  All Projects
+                </span>
+                <span className="shrink-0 rounded-md bg-white/20 p-1">
+                  <Users className="h-3.5 w-3.5 text-white" aria-hidden />
+                </span>
+              </div>
               <p className="mt-0.5 text-[10px] font-semibold sm:text-[11px]">All accounts</p>
-              <p className="mt-1 text-lg font-bold sm:text-xl">{employeesTotal}</p>
+              <p className="mt-1 text-lg font-bold tabular-nums sm:text-xl">{employeesTotal}</p>
               <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
                 total account{employeesTotal === 1 ? "" : "s"}
               </p>
             </div>
-            {projectEmployeeStats.map((stat) => (
-              <div
-                key={stat.id}
-                className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
-              >
-                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
-                  Project
-                </span>
-                <p className="mt-0.5 line-clamp-2 text-[10px] font-semibold sm:text-[11px]">
-                  {stat.name}
-                </p>
-                <p className="mt-1 text-lg font-bold sm:text-xl">{stat.count}</p>
-                <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
-                  account{stat.count === 1 ? "" : "s"} in this project
-                </p>
-              </div>
-            ))}
+            {projectEmployeeStats.map((stat, i) => {
+              const grad = EMPLOYEE_CARD_GRADIENTS[i % EMPLOYEE_CARD_GRADIENTS.length];
+              return (
+                <div
+                  key={stat.id}
+                  className={`flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.4)] ${grad}`}
+                >
+                  <div className="flex w-full items-start justify-between gap-1">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
+                      Project
+                    </span>
+                    <span className="shrink-0 rounded-md bg-white/20 p-1">
+                      <Users className="h-3.5 w-3.5 text-white" aria-hidden />
+                    </span>
+                  </div>
+                  <p className="mt-0.5 line-clamp-2 text-[10px] font-semibold leading-snug sm:text-[11px]">
+                    {stat.name}
+                  </p>
+                  <p className="mt-1 text-lg font-bold tabular-nums sm:text-xl">{stat.count}</p>
+                  <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
+                    account{stat.count === 1 ? "" : "s"} in this project
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
@@ -1255,11 +1462,11 @@ export default function AdminEmployeesPage() {
 
             <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700 lg:block">
               <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-                <thead className="bg-navy-800 text-xs uppercase tracking-wide text-white dark:bg-navy-800 dark:text-white">
+                <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800 text-xs uppercase tracking-wide text-white">
                   <tr>
                     <th className="px-3 py-3 text-left">Name</th>
                     <th className="px-3 py-3 text-left">Project</th>
-                    <th className="px-3 py-3 text-left">Role</th>
+                    <th className="px-3 py-3 text-left">Position</th>
                     <th className="px-3 py-3 text-left">Status</th>
                     <th className="px-3 py-3 text-center">Actions</th>
                   </tr>

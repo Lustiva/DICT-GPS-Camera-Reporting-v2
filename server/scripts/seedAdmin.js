@@ -21,6 +21,7 @@ async function upsertUser({ role, employeeNo, fullName, email, password }) {
       email: normalizedEmail,
       passwordHash,
       status: "ACTIVE",
+      ...(role === "ADMIN" ? { adminScope: "SYSTEM", adminProjectIds: [] } : {}),
     },
     { upsert: true, returnDocument: "after" }
   ).lean();

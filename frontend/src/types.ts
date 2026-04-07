@@ -1,5 +1,7 @@
 export type Role = "ADMIN" | "EMPLOYEE";
 
+export type AdminScope = "SYSTEM" | "PROJECT";
+
 export type UserStatus = "ACTIVE" | "INACTIVE";
 
 export type Theme = "light" | "dark";
@@ -10,6 +12,8 @@ export interface UserProfile {
   employeeNo: string;
   fullName: string;
   email: string;
+  /** Server path e.g. /uploads/profile-....jpg */
+  profileImageUrl?: string;
   cpNumber?: string;
   position?: string;
   projects?: string;
@@ -17,6 +21,10 @@ export interface UserProfile {
   profileImageUrl?: string;
   status?: UserStatus;
   theme?: Theme;
+  /** Present for admins. `PROJECT` = restricted to assigned projects. */
+  adminScope?: AdminScope;
+  /** Populated for project-scoped admins (id + name). */
+  assignedProjects?: { id: string; name: string }[];
 }
 
 export interface EmployeeProfile {
@@ -32,6 +40,8 @@ export interface EmployeeProfile {
   profileImageUrl?: string;
   status?: UserStatus;
   createdAt?: string;
+  adminScope?: AdminScope;
+  adminProjectIds?: string[];
 }
 
 export interface Report {

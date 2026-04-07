@@ -1,38 +1,63 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Settings } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import AppLogo from "./AppLogo";
+import { getImageUrl } from "../lib/api";
 
 export default function TopNavbar() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [avatarBroken, setAvatarBroken] = useState(false);
+
+  useEffect(() => {
+    setAvatarBroken(false);
+  }, [user?.profileImageUrl]);
 
   return (
-    <header className="sticky top-0 z-40 shrink-0 border-b border-gray-200 bg-white dark:border-navy-700 dark:bg-navy-900">
-      <div className="flex h-12 w-full items-center justify-between px-3">
-        <Link to="/employee/camera" className="shrink-0">
+    <header className="sticky top-2 z-40 shrink-0 mx-3 sm:mx-4 mt-2 rounded-2xl glass-panel">
+      <div className="flex h-14 w-full items-center justify-between px-3 sm:px-4">
+        <Link to="/employee/camera" className="shrink-0 transition-transform hover:scale-105">
           <AppLogo
             showLabel={true}
-            imageClassName="h-9 w-9"
-            className="gap-1"
+            imageClassName="h-9 w-9 drop-shadow-sm"
+            className="gap-2"
           />
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <div className="hidden text-right sm:block">
-            <p className="text-sm font-semibold text-gray-900 dark:text-white">{user?.fullName}</p>
-            <p className="text-xs text-gray-500 dark:text-navy-400">{user?.employeeNo}</p>
+            <p className="text-sm font-bold text-surface-900 dark:text-white">{user?.fullName}</p>
+            <p className="text-[10px] font-medium uppercase tracking-wider text-surface-500 dark:text-surface-400">{user?.employeeNo}</p>
           </div>
+          
+          {user?.profileImageUrl && !avatarBroken ? (
+            <img
+              src={getImageUrl(user.profileImageUrl)}
+              alt=""
+              onError={() => setAvatarBroken(true)}
+              className="h-10 w-10 shrink-0 rounded-full object-cover shadow-sm ring-2 ring-white dark:ring-surface-700"
+            />
+          ) : (
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-accent-violet text-sm font-bold text-white shadow-sm ring-2 ring-white dark:ring-surface-700"
+              aria-hidden
+            >
+              {(user?.fullName || user?.email || "?").charAt(0).toUpperCase()}
+            </div>
+          )}
+          
+          <div className="mx-0.5 sm:mx-1 h-6 w-px bg-surface-200 dark:bg-surface-700"></div>
+
           <button
             onClick={() => navigate("/employee/settings")}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-navy-200 bg-white text-navy-600 transition-colors hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-100 text-surface-600 transition-all hover:bg-brand-50 hover:text-brand-600 hover:shadow-glow dark:bg-surface-800 dark:text-surface-300 dark:hover:bg-brand-500/20 dark:hover:text-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
             title="Settings"
           >
-            <Settings size={18} />
+            <Settings size={20} className="transition-transform hover:rotate-90" />
           </button>
         </div>
       </div>
     </header>
   );
 }
-

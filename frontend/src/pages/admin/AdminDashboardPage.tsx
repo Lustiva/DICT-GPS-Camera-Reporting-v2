@@ -1,8 +1,21 @@
 import axios from "axios";
-import { useRef, useEffect, useCallback, useState } from "react";
+import { useRef, useEffect, useCallback, useState, useContext } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { Bell } from "lucide-react";
+import {
+  Bell,
+  CalendarDays,
+  Camera,
+  FileSpreadsheet,
+  Filter,
+  FolderKanban,
+  Layers,
+  Printer,
+  Search,
+  Sparkles,
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { AdminHeaderToolbarContext } from "../../context/AdminHeaderToolbarContext";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api, getImageUrl } from "../../lib/api";
 import {
@@ -188,6 +201,7 @@ function buildReportsExportHtml(
 }
 
 export default function AdminDashboardPage() {
+  const headerToolbarEl = useContext(AdminHeaderToolbarContext);
   const { user } = useAuth();
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [reports, setReports] = useState<Report[]>([]);
@@ -564,33 +578,19 @@ export default function AdminDashboardPage() {
           </button>
           <button
             type="button"
-            onClick={handlePrint}
-            title={
-              exportActionCount === 0
-                ? "No reports to print"
-                : `Print ${exportActionCount} report${exportActionCount === 1 ? "" : "s"}`
-            }
-            className="rounded-lg bg-blue-500 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-500 dark:hover:bg-blue-600 dark:focus:ring-blue-600"
-            disabled={exportActionCount === 0}
+            onClick={() => setNotificationOpen((o) => !o)}
+            className={`${headerToolbarBtnClass} bg-gradient-to-br from-rose-500 to-red-600 text-white hover:from-rose-600 hover:to-red-700 focus:ring-rose-300`}
+            aria-label="Notifications"
           >
-            Print
-          </button>
-          <div className="relative" ref={notificationRef}>
-            <button
-              type="button"
-              onClick={() => setNotificationOpen((o) => !o)}
-              className="relative rounded-lg bg-red-500 p-2.5 text-xs font-semibold text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-300 dark:bg-red-500 dark:hover:bg-red-600 dark:focus:ring-red-600"
-              aria-label="Notifications"
-            >
-              <Bell size={20} />
+            <Bell className="h-4 w-4" strokeWidth={2.25} aria-hidden />
             {visibleNotifications.length > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-700 px-1 text-[10px] font-bold text-white">
+              <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-full bg-red-800 px-px text-[8px] font-bold leading-none text-white">
                 {visibleNotifications.length > 15 ? "15+" : visibleNotifications.length}
-                </span>
-              )}
-            </button>
-            {notificationOpen && (
-              <div className="absolute right-0 top-full z-50 mt-1 w-80 overflow-hidden rounded-xl border border-navy-200 bg-white shadow-lg dark:border-navy-700 dark:bg-navy-800">
+              </span>
+            )}
+          </button>
+          {notificationOpen && (
+            <div className="absolute right-0 top-full z-[60] mt-2 w-80 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-lift dark:border-navy-600 dark:bg-navy-800">
                 <div className="border-b border-navy-100 bg-navy-50 px-3 py-2 dark:border-navy-700 dark:bg-navy-900">
                   <h3 className="text-sm font-semibold text-navy-900 dark:text-white">
                     New reports
@@ -650,82 +650,187 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
             )}
+        </div>
+      </>,
+      headerToolbarEl,
+    );
+
+  return (
+    <>
+      {headerToolbar}
+      <div className="space-y-4">
+        {/* Welcome banner */}
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-accent-violet px-4 py-4 sm:px-5 sm:py-4 text-white shadow-soft-xl">
+          {/* Decorative background elements */}
+          <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-3xl"></div>
+          <div className="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-accent-cyan/20 blur-3xl"></div>
+          
+          <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div>
+              <p className="text-xs font-medium text-brand-200 sm:text-sm">
+                {new Date().toLocaleDateString("en-US", {
+                  weekday: "long",
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                })}
+              </p>
+              <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Report Dashboard
+              </h1>
+              <p className="mt-1.5 text-sm text-brand-100 max-w-xl leading-snug">
+                Welcome back, <span className="font-semibold text-white">{adminLabel}</span>. Here's your overview of all captured reports and field activity.
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-3 rounded-xl bg-white/10 px-3 py-2.5 backdrop-blur-md border border-white/20 shadow-glass transition-transform hover:scale-[1.02]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/20 text-white shadow-inner">
+                <Camera className="h-5 w-5" aria-hidden />
+              </div>
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-200 sm:text-xs">
+                  Total Reports
+                </p>
+                <p className="font-display text-xl font-bold leading-none text-white sm:text-2xl">{totalReports}</p>
+              </div>
+            </div>
           </div>
         </div>
-        </div>
-      </div>
 
       {projectStats.length > 0 && (
-        <div className="flex flex-wrap gap-2 pb-2 pt-1 sm:gap-3">
-          <div
-            className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
-          >
-            <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
-              All Projects
-            </span>
-            <p className="mt-0.5 text-[10px] font-semibold sm:text-[11px]">All reports</p>
-            <p className="mt-1 text-lg font-bold sm:text-xl">{totalReportsLabel}</p>
-            <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
-              total report{totalReportsLabel === 1 ? "" : "s"}
-            </p>
+        <div className="flex flex-wrap gap-3 pb-2 pt-0">
+          <div className="group relative flex min-w-[140px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-surface-800 to-surface-950 p-4 text-left text-white shadow-soft-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-glass-dark">
+            <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/5 blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
+            <div className="relative z-10 flex w-full items-start justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-surface-300">
+                All Projects
+              </span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 shadow-inner backdrop-blur-md">
+                <Layers className="h-3.5 w-3.5 text-white" aria-hidden />
+              </span>
+            </div>
+            <div className="relative z-10 mt-3">
+              <p className="font-display text-xl font-bold tabular-nums text-white sm:text-2xl">{totalReportsLabel}</p>
+              <p className="mt-0.5 text-[10px] font-medium text-surface-400">
+                Total reports in system
+              </p>
+            </div>
           </div>
-          {projectStats.map((stat) => (
+          {projectStats.map((stat, i) => {
+            const grad = PROJECT_CARD_GRADIENTS[i % PROJECT_CARD_GRADIENTS.length];
+            const Icon = PROJECT_CARD_ICONS[i % PROJECT_CARD_ICONS.length];
+            return (
               <div
                 key={stat.id}
-                className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
+                className={`group relative flex min-w-[140px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-left text-white shadow-soft-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-glass ${grad}`}
               >
-                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
-                  Project
-                </span>
-                <p className="mt-0.5 line-clamp-2 text-[10px] font-semibold sm:text-[11px]">
-                  {stat.name || "No Project"}
-                </p>
-                <p className="mt-1 text-lg font-bold sm:text-xl">{stat.count}</p>
-                <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
-                  report{stat.count === 1 ? "" : "s"} in this project
-                </p>
+                <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
+                <div className="relative z-10 flex w-full items-start justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-white drop-shadow-sm sm:text-xs">
+                    Project
+                  </span>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/25 shadow-inner backdrop-blur-md">
+                    <Icon className="h-3.5 w-3.5 text-white" aria-hidden />
+                  </span>
+                </div>
+                <div className="relative z-10 mt-3 w-full">
+                  <p className="truncate font-display text-sm font-bold text-white drop-shadow-sm" title={stat.name || "No Project"}>
+                    {stat.name || "No Project"}
+                  </p>
+                  <p className="font-display text-xl font-bold tabular-nums text-white sm:text-2xl">{stat.count}</p>
+                  <p className="mt-0.5 text-[10px] font-medium text-white/90">
+                    report{stat.count === 1 ? "" : "s"} filtered
+                  </p>
+                </div>
               </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      <div className="grid gap-3 rounded-xl border border-navy-200 bg-navy-50 p-3 md:grid-cols-4 dark:border-navy-700 dark:bg-navy-800">
-        <select
-          value={filters.projectName}
-          onChange={(e) => {
-            setFilters((prev) => ({ ...prev, projectName: e.target.value }));
-            setReportsPage(1);
-          }}
-          className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
-        >
-          <option value="">All Projects</option>
-          {projects.map((project) => (
-            <option key={project.id} value={project.name}>
-              {project.name}
-            </option>
-          ))}
-        </select>
-
-        <input
-          type="date"
-          value={filters.date}
-          onChange={(e) => {
-            setFilters((prev) => ({ ...prev, date: e.target.value }));
-            setReportsPage(1);
-          }}
-          className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
+      <div className="relative overflow-hidden rounded-2xl glass-card p-4 md:p-5">
+        <div
+          className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brand-400/20 blur-3xl dark:bg-brand-600/20"
+          aria-hidden
         />
+        <div className="relative mb-4 flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-accent-violet shadow-md">
+            <Filter className="h-4 w-4 text-white" aria-hidden />
+          </div>
+          <h2 className="font-display text-lg font-bold tracking-tight text-surface-900 dark:text-white">
+            Search & Filters
+          </h2>
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          <label className="group block">
+            <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400">Project</span>
+            <div className="flex items-stretch overflow-hidden rounded-2xl border border-surface-200 bg-white/50 shadow-sm transition-all focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10 dark:border-surface-700 dark:bg-surface-800/50">
+              <span className="flex shrink-0 items-center bg-surface-100/50 px-4 dark:bg-surface-800/50">
+                <FolderKanban
+                  className="h-4 w-4 text-brand-500 dark:text-brand-400"
+                  aria-hidden
+                />
+              </span>
+              <select
+                value={filters.projectName}
+                onChange={(e) => {
+                  setFilters((prev) => ({ ...prev, projectName: e.target.value }));
+                  setReportsPage(1);
+                }}
+                className="min-w-0 flex-1 cursor-pointer border-0 bg-transparent py-3 pl-2 pr-4 text-sm font-medium text-surface-900 outline-none ring-0 focus:ring-0 dark:text-white"
+              >
+                <option value="">All Projects</option>
+                {projects.map((project) => (
+                  <option key={project.id} value={project.name}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </label>
 
-        <input
-          type="text"
-          value={filters.employee}
-          placeholder="Employee name or No."
-          onChange={(e) => {
-            setFilters((prev) => ({ ...prev, employee: e.target.value }));
-            setReportsPage(1);
-          }}
-          className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-        />
+          <label className="group block">
+            <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400">Date</span>
+            <div className="flex items-stretch overflow-hidden rounded-2xl border border-surface-200 bg-white/50 shadow-sm transition-all focus-within:border-accent-cyan focus-within:ring-4 focus-within:ring-accent-cyan/10 dark:border-surface-700 dark:bg-surface-800/50">
+              <span className="flex shrink-0 items-center bg-surface-100/50 px-4 dark:bg-surface-800/50">
+                <CalendarDays
+                  className="h-4 w-4 text-accent-cyan dark:text-accent-cyan"
+                  aria-hidden
+                />
+              </span>
+              <input
+                type="date"
+                value={filters.date}
+                onChange={(e) => {
+                  setFilters((prev) => ({ ...prev, date: e.target.value }));
+                  setReportsPage(1);
+                }}
+                className="min-w-0 flex-1 border-0 bg-transparent py-3 pl-2 pr-4 text-sm font-medium text-surface-900 outline-none ring-0 [color-scheme:light] focus:ring-0 dark:text-white dark:[color-scheme:dark]"
+              />
+            </div>
+          </label>
+
+          <label className="group block">
+            <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400">Employee</span>
+            <div className="flex items-stretch overflow-hidden rounded-2xl border border-surface-200 bg-white/50 shadow-sm transition-all focus-within:border-accent-amber focus-within:ring-4 focus-within:ring-accent-amber/10 dark:border-surface-700 dark:bg-surface-800/50">
+              <span className="flex shrink-0 items-center bg-surface-100/50 px-4 dark:bg-surface-800/50">
+                <Search
+                  className="h-4 w-4 text-accent-amber dark:text-accent-amber"
+                  aria-hidden
+                />
+              </span>
+              <input
+                type="text"
+                value={filters.employee}
+                placeholder="Employee name or number…"
+                onChange={(e) => {
+                  setFilters((prev) => ({ ...prev, employee: e.target.value }));
+                  setReportsPage(1);
+                }}
+                className="min-w-0 flex-1 border-0 bg-transparent py-3 pl-2 pr-4 text-sm font-medium text-surface-900 outline-none ring-0 placeholder:text-surface-400 focus:ring-0 dark:text-white dark:placeholder:text-surface-500"
+              />
+            </div>
+          </label>
+        </div>
       </div>
 
       {error && (
@@ -735,12 +840,19 @@ export default function AdminDashboardPage() {
       )}
 
       {isLoading ? (
-        <div className="rounded-xl border border-navy-200 bg-white p-8 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
-          Loading reports...
+        <div className="flex min-h-[320px] items-center justify-center rounded-2xl glass-card p-6">
+          <div className="flex flex-col items-center gap-3">
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-500 border-t-transparent"></div>
+            <p className="text-sm font-medium text-surface-500 dark:text-surface-400">Loading reports...</p>
+          </div>
         </div>
       ) : filteredTotal === 0 ? (
-        <div className="rounded-xl border border-navy-200 bg-white p-8 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
-          No reports found for the current filters.
+        <div className="flex min-h-[280px] flex-col items-center justify-center rounded-2xl glass-card p-6 text-center">
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-surface-100 dark:bg-surface-800">
+            <Search className="h-8 w-8 text-surface-400" />
+          </div>
+          <h3 className="font-display text-lg font-semibold text-surface-900 dark:text-white">No reports found</h3>
+          <p className="mt-1 text-sm text-surface-500 dark:text-surface-400">Try adjusting your search or filters to find what you're looking for.</p>
         </div>
       ) : (
         <>
@@ -754,46 +866,58 @@ export default function AdminDashboardPage() {
               return (
                 <article
                   key={report.id}
-                  className="overflow-hidden rounded-xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-900"
+                  className="group overflow-hidden rounded-2xl glass-card"
                 >
                   <div className="flex items-start gap-3 p-3">
-                    <input
-                      type="checkbox"
-                      checked={selectedReportIds.includes(report.id)}
-                      onChange={() => toggleSelectReport(report.id)}
-                      className="mt-1 h-4 w-4 shrink-0 rounded border-navy-300 text-navy-900 focus:ring-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                    />
+                    <div className="mt-1 flex shrink-0 items-center justify-center">
+                      <input
+                        type="checkbox"
+                        checked={selectedReportIds.includes(report.id)}
+                        onChange={() => toggleSelectReport(report.id)}
+                        className="h-5 w-5 rounded-md border-surface-300 text-brand-600 transition-all focus:ring-brand-500 dark:border-surface-600 dark:bg-surface-800 dark:checked:bg-brand-500"
+                      />
+                    </div>
 
-                    <img
-                      src={getImageUrl(report.imageUrl)}
-                      alt={report.projectName || "Report"}
-                      className="h-20 w-20 shrink-0 rounded-md object-cover"
-                    />
+                    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl shadow-sm">
+                      <img
+                        src={getImageUrl(report.imageUrl)}
+                        alt={report.projectName || "Report"}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      />
+                    </div>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-navy-900 dark:text-white">
+                          <p className="truncate font-display text-sm font-bold text-surface-900 dark:text-white">
                             {report.projectName || "No Project"}
                           </p>
-                          <p className="mt-0.5 text-xs text-navy-700 dark:text-navy-300">
+                          <p className="mt-0.5 text-[11px] font-medium text-surface-500 dark:text-surface-400">
                             {new Date(report.capturedAt).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+
+                      <p className="mt-2 line-clamp-2 text-xs text-surface-600 dark:text-surface-300">
+                        {report.address}
+                      </p>
+                      
+                      <div className="mt-3 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 text-[9px] font-bold text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">
+                            {(employee?.fullName || "U").charAt(0).toUpperCase()}
+                          </div>
+                          <p className="truncate text-xs font-medium text-surface-700 dark:text-surface-300">
+                            {employee?.fullName || "Unknown"}
                           </p>
                         </div>
                         <Link
                           to={`/admin/reports/${report.id}`}
-                          className="shrink-0 rounded-lg bg-navy-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-800 dark:bg-navy-600 dark:hover:bg-navy-500"
+                          className="shrink-0 rounded-xl bg-surface-100 px-3 py-1.5 text-xs font-semibold text-surface-700 transition-colors hover:bg-brand-50 hover:text-brand-600 dark:bg-surface-800 dark:text-surface-300 dark:hover:bg-brand-500/20 dark:hover:text-brand-300"
                         >
                           View
                         </Link>
                       </div>
-
-                      <p className="mt-2 line-clamp-3 text-xs text-navy-700 dark:text-navy-300">
-                        {report.address}
-                      </p>
-                      <p className="mt-1 text-xs text-navy-700 dark:text-navy-300">
-                        Captured by: {employee?.fullName || "Unknown"} ({employee?.employeeNo || "N/A"})
-                      </p>
                     </div>
                   </div>
                 </article>
@@ -801,27 +925,27 @@ export default function AdminDashboardPage() {
             })}
           </div>
 
-          <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 md:block dark:border-navy-700">
-            <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-              <thead className="bg-navy-800 text-left text-xs uppercase tracking-wide text-white dark:bg-navy-800 dark:text-white">
+          <div className="hidden w-full overflow-x-auto rounded-2xl glass-card md:block">
+            <table className="min-w-full divide-y divide-surface-200 dark:divide-surface-700">
+              <thead className="bg-surface-50/50 dark:bg-surface-800/50">
                 <tr>
-                  <th className="px-3 py-3">
+                  <th className="px-4 py-3 text-left">
                     <input
                       type="checkbox"
                       checked={allVisibleSelected}
                       onChange={toggleSelectAll}
-                      className="h-4 w-4 rounded border-navy-300 text-navy-900 focus:ring-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                      className="h-4 w-4 rounded border-surface-300 text-brand-600 transition-all focus:ring-brand-500 dark:border-surface-600 dark:bg-surface-800 dark:checked:bg-brand-500"
                     />
                   </th>
-                  <th className="px-3 py-3">Photo</th>
-                  <th className="px-3 py-3">Project</th>
-                  <th className="px-3 py-3">Captured At</th>
-                  <th className="px-3 py-3">Address</th>
-                  <th className="px-3 py-3">Captured By</th>
-                  <th className="px-3 py-3">Action</th>
+                  <th className="px-4 py-3 text-left">Photo</th>
+                  <th className="px-4 py-3 text-left">Project</th>
+                  <th className="px-4 py-3 text-left">Captured At</th>
+                  <th className="px-4 py-3 text-left">Address</th>
+                  <th className="px-4 py-3 text-left">Captured By</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
+              <tbody className="divide-y divide-surface-100 dark:divide-surface-800">
                 {reports.map((report) => {
                   const employee =
                     typeof report.employee === "string"
@@ -829,39 +953,52 @@ export default function AdminDashboardPage() {
                       : (report.employee as EmployeeProfile);
 
                   return (
-                    <tr key={report.id} className="align-top">
-                      <td className="px-3 py-3">
+                    <tr key={report.id} className="group transition-colors hover:bg-surface-50/50 dark:hover:bg-surface-800/50">
+                      <td className="px-4 py-3">
                         <input
                           type="checkbox"
                           checked={selectedReportIds.includes(report.id)}
                           onChange={() => toggleSelectReport(report.id)}
-                          className="h-4 w-4 rounded border-navy-300 text-navy-900 focus:ring-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                          className="h-4 w-4 rounded border-surface-300 text-brand-600 transition-all focus:ring-brand-500 dark:border-surface-600 dark:bg-surface-800 dark:checked:bg-brand-500"
                         />
                       </td>
-                      <td className="px-3 py-3">
-                        <img
-                          src={getImageUrl(report.imageUrl)}
-                          alt={report.projectName || "Report"}
-                          className="h-14 w-20 rounded-md object-cover"
-                        />
+                      <td className="px-4 py-3">
+                        <div className="relative h-14 w-20 overflow-hidden rounded-xl shadow-sm">
+                          <img
+                            src={getImageUrl(report.imageUrl)}
+                            alt={report.projectName || "Report"}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                          />
+                        </div>
                       </td>
-                      <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">
+                      <td className="px-4 py-3 font-medium text-surface-900 dark:text-white">
                         {report.projectName || "No Project"}
                       </td>
-                      <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
+                      <td className="px-4 py-3 text-surface-600 dark:text-surface-300">
                         {new Date(report.capturedAt).toLocaleString()}
                       </td>
-                      <td className="max-w-xs px-3 py-3 text-navy-800 dark:text-navy-300">
-                        {report.address}
+                      <td className="max-w-xs px-4 py-3 text-surface-600 dark:text-surface-300">
+                        <p className="truncate" title={report.address}>{report.address}</p>
                       </td>
-                      <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
-                        Captured by: {employee?.fullName || "Unknown"} (
-                        {employee?.employeeNo || "N/A"})
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">
+                            {(employee?.fullName || "U").charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-surface-900 dark:text-white">
+                              {employee?.fullName || "Unknown"}
+                            </p>
+                            <p className="truncate text-[10px] text-surface-500 dark:text-surface-400">
+                              {employee?.employeeNo || "N/A"}
+                            </p>
+                          </div>
+                        </div>
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="px-4 py-3 text-right">
                         <Link
                           to={`/admin/reports/${report.id}`}
-                          className="rounded-lg bg-navy-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-800 dark:bg-navy-600 dark:hover:bg-navy-500"
+                          className="inline-flex items-center justify-center rounded-xl bg-surface-100 px-4 py-2 text-sm font-semibold text-surface-700 transition-all hover:bg-brand-50 hover:text-brand-600 dark:bg-surface-800 dark:text-surface-300 dark:hover:bg-brand-500/20 dark:hover:text-brand-300"
                         >
                           View
                         </Link>
@@ -874,23 +1011,23 @@ export default function AdminDashboardPage() {
           </div>
 
           {filteredTotal > 0 && (
-            <div className="flex flex-col items-stretch gap-3 rounded-xl border border-navy-200 bg-navy-50 px-3 py-3 dark:border-navy-700 dark:bg-navy-900/40 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <p className="text-center text-xs text-navy-600 dark:text-navy-400 sm:text-left">
+            <div className="flex flex-col items-stretch gap-3 rounded-2xl glass-card px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <p className="text-center text-sm text-surface-600 dark:text-surface-400 sm:text-left">
                 Showing{" "}
-                <span className="font-semibold text-navy-800 dark:text-navy-200">
+                <span className="font-semibold text-surface-900 dark:text-white">
                   {(reportsPage - 1) * reportsPageSize + 1}
                 </span>
                 –
-                <span className="font-semibold text-navy-800 dark:text-navy-200">
+                <span className="font-semibold text-surface-900 dark:text-white">
                   {Math.min(reportsPage * reportsPageSize, filteredTotal)}
                 </span>{" "}
                 of{" "}
-                <span className="font-semibold text-navy-800 dark:text-navy-200">
+                <span className="font-semibold text-surface-900 dark:text-white">
                   {filteredTotal}
                 </span>
               </p>
 
-              <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4">
+              <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
                 <TablePageSizeControl
                   inputId="admin-dashboard-rows-per-page"
                   value={reportsPageSize}
@@ -898,34 +1035,34 @@ export default function AdminDashboardPage() {
                 />
 
                 {totalReportPages > 1 && (
-                  <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-end">
+                  <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
                     <button
                       type="button"
                       onClick={() => setReportsPage((p) => Math.max(1, p - 1))}
                       disabled={reportsPage <= 1}
-                      className="rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700"
+                      className="rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-surface-700 transition-all hover:bg-surface-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-surface-700 dark:bg-surface-800 dark:text-surface-300 dark:hover:bg-surface-700"
                     >
-                      Previous
+                      Prev
                     </button>
 
-                    {totalReportPages <= 12 ? (
+                    {totalReportPages <= 7 ? (
                       Array.from({ length: totalReportPages }, (_, i) => i + 1).map((num) => (
                         <button
                           key={num}
                           type="button"
                           onClick={() => setReportsPage(num)}
-                          className={`min-w-[2rem] rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                          className={`min-w-[2.5rem] rounded-xl px-3 py-2 text-sm font-semibold transition-all ${
                             reportsPage === num
-                              ? "bg-navy-900 text-white dark:bg-navy-600"
-                              : "border border-navy-200 bg-white text-navy-800 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700"
+                              ? "bg-brand-600 text-white shadow-md"
+                              : "border border-surface-200 bg-white text-surface-700 hover:bg-surface-50 dark:border-surface-700 dark:bg-surface-800 dark:text-surface-300 dark:hover:bg-surface-700"
                           }`}
                         >
                           {num}
                         </button>
                       ))
                     ) : (
-                      <span className="px-2 text-xs font-medium text-navy-700 dark:text-navy-300">
-                        Page {reportsPage} / {totalReportPages}
+                      <span className="px-3 text-sm font-medium text-surface-600 dark:text-surface-400">
+                        Page {reportsPage} of {totalReportPages}
                       </span>
                     )}
 
@@ -935,7 +1072,7 @@ export default function AdminDashboardPage() {
                         setReportsPage((p) => Math.min(totalReportPages, p + 1))
                       }
                       disabled={reportsPage >= totalReportPages}
-                      className="rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700"
+                      className="rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm font-medium text-surface-700 transition-all hover:bg-surface-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-surface-700 dark:bg-surface-800 dark:text-surface-300 dark:hover:bg-surface-700"
                     >
                       Next
                     </button>
@@ -947,5 +1084,6 @@ export default function AdminDashboardPage() {
         </>
       )}
     </div>
+    </>
   );
 }

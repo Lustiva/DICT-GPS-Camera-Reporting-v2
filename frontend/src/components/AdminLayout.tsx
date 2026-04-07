@@ -1,19 +1,46 @@
-import { LayoutDashboard, Users, FolderKanban, MapPin, Settings, ScrollText, Menu, X } from "lucide-react";
+import {
+  LayoutDashboard,
+  Users,
+  FolderKanban,
+  MapPin,
+  Settings,
+  ScrollText,
+  Menu,
+  X,
+} from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
-import LogoutButton from "./LogoutButton";
 import { useAuth } from "../context/AuthContext";
+import { AdminHeaderToolbarContext } from "../context/AdminHeaderToolbarContext";
+import { isSystemAdmin } from "../lib/adminPermissions";
 import AppLogo from "./AppLogo";
+import { getImageUrl } from "../lib/api";
 
 export default function AdminLayout() {
   const { user } = useAuth();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [headerToolbarEl, setHeaderToolbarEl] = useState<HTMLDivElement | null>(null);
+  const [sidebarAvatarBroken, setSidebarAvatarBroken] = useState(false);
 
   const navLinkClass = (isActive: boolean) =>
     [
       "admin-sidebar-link text-xs sm:text-sm whitespace-nowrap",
       isActive ? "admin-sidebar-link--active" : "",
     ].join(" ");
+
+  const adminRoleTitle =
+    user?.adminScope === "PROJECT"
+      ? `Project admin — ${user.assignedProjects?.map((p) => p.name).join(", ") || "assigned projects"}`
+      : "";
+
+  const adminRoleLine =
+    user?.role === "ADMIN" && user?.adminScope === "PROJECT"
+      ? `Project admin${user.assignedProjects?.length ? ` · ${user.assignedProjects.map((p) => p.name).join(", ")}` : ""}`
+      : "";
+
+  useEffect(() => {
+    setSidebarAvatarBroken(false);
+  }, [user?.profileImageUrl]);
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -35,38 +62,43 @@ export default function AdminLayout() {
   }, [mobileNavOpen]);
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-gradient-to-br from-navy-50 via-white to-navy-100 dark:from-navy-950 dark:via-navy-950 dark:to-navy-900">
-      {/* Top bar — sticky so the page uses the browser’s main scrollbar */}
-      <header className="sticky top-0 z-50 flex-none h-14 shrink-0 whitespace-nowrap border-b border-navy-200 bg-white/90 backdrop-blur dark:border-navy-700 dark:bg-navy-900/90">
-        <div className="flex h-full w-full items-center justify-between px-3 sm:px-4">
-          <div className="flex items-center gap-2">
+    <AdminHeaderToolbarContext.Provider value={headerToolbarEl}>
+    <div className="flex min-h-screen w-full flex-col bg-mesh font-sans">
+      {/* Top bar — Glassmorphism */}
+      <header className="sticky top-0 z-50 flex h-16 flex-none shrink-0 items-center whitespace-nowrap glass-panel border-b-0 rounded-b-2xl mx-2 mt-2">
+        <div className="app-shell flex h-full min-w-0 items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
             {/* Mobile menu button */}
             <button
               type="button"
               onClick={() => setMobileNavOpen((o) => !o)}
-              className="mr-1 inline-flex items-center justify-center rounded-lg border border-navy-200 bg-white p-1.5 text-navy-800 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-navy-300 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700 md:hidden"
+              className="mr-1 inline-flex items-center justify-center rounded-xl p-2 text-surface-600 hover:bg-surface-100 focus:outline-none focus:ring-2 focus:ring-brand-500/50 dark:text-surface-300 dark:hover:bg-surface-800 md:hidden transition-colors"
               aria-label="Toggle admin menu"
             >
-              {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
+              {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
 
-            <Link to="/admin/dashboard" className="flex items-center gap-2">
-              <AppLogo imageClassName="h-9" labelClassName="leading-tight" />
+            <Link
+              to="/admin/dashboard"
+              className="rounded-xl transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            >
+              <AppLogo
+                className="gap-3 [&_p:first-of-type]:text-sm [&_p:first-of-type]:font-bold [&_p:first-of-type]:text-surface-900 dark:[&_p:first-of-type]:text-white sm:[&_p:first-of-type]:text-base [&_p:last-of-type]:text-[11px] [&_p:last-of-type]:text-surface-500 dark:[&_p:last-of-type]:text-surface-400"
+                imageClassName="h-10 w-auto object-contain sm:h-11 drop-shadow-md"
+                labelClassName="leading-tight"
+              />
             </Link>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="hidden sm:block text-right">
-              <p className="text-sm font-semibold text-navy-900 dark:text-white">{user?.fullName}</p>
-              <p className="text-xs text-navy-700 dark:text-navy-400">{user?.email}</p>
-            </div>
-            <LogoutButton />
-          </div>
+          <div
+            ref={setHeaderToolbarEl}
+            className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2"
+          />
         </div>
       </header>
 
       {/* Body: sidebar + content */}
-      <div className="flex w-full min-w-0 flex-1">
+      <div className="flex w-full min-w-0 flex-1 pt-3 sm:pt-4">
         {/* Sidebar */}
         <aside
           className={`
@@ -145,16 +177,17 @@ export default function AdminLayout() {
         {/* Backdrop for mobile when menu open */}
         {mobileNavOpen && (
           <div
-            className="fixed inset-0 top-14 z-40 bg-black/45 backdrop-blur-[1px] md:hidden"
+            className="fixed inset-0 z-40 bg-surface-900/40 backdrop-blur-sm md:hidden transition-opacity"
             onClick={() => setMobileNavOpen(false)}
           />
         )}
 
-        {/* Main content — scrolls with the document (native browser scrollbar) */}
-        <main className="flex min-w-0 flex-1 flex-col bg-white p-3 sm:p-4 lg:p-6 dark:bg-navy-950 md:ml-64">
+        {/* Main content */}
+        <main className="app-content-pad flex min-w-0 flex-1 flex-col md:ml-[17.5rem] animate-fade-in-up">
           <Outlet />
         </main>
       </div>
     </div>
+    </AdminHeaderToolbarContext.Provider>
   );
 }

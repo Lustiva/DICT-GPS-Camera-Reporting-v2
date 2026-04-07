@@ -8,6 +8,7 @@ import {
 } from "react";
 import { api } from "../lib/api";
 import { useAuth } from "./AuthContext";
+import { isSystemAdmin } from "../lib/adminPermissions";
 import type { Theme } from "../types";
 
 interface ThemeContextValue {
@@ -122,7 +123,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [theme, refreshProfile, isAdmin]);
 
   const toggleAutoSendReport = useCallback(async () => {
-    if (user?.role !== "ADMIN") return;
+    if (user?.role !== "ADMIN" || !isSystemAdmin(user)) return;
 
     const next = !autoSendReport;
     setIsAutoSendReportLoading(true);
@@ -141,7 +142,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsAutoSendReportLoading(false);
     }
-  }, [autoSendReport, user?.role]);
+  }, [autoSendReport, user]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({

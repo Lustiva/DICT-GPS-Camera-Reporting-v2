@@ -41,9 +41,22 @@ const userSchema = new mongoose.Schema(
       enum: ["light", "dark"],
       default: "light",
     },
+    /** Only for role ADMIN. SYSTEM = full access; PROJECT = limited to adminProjectIds. */
+    adminScope: {
+      type: String,
+      enum: ["SYSTEM", "PROJECT"],
+      default: "SYSTEM",
+    },
+    adminProjectIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Project" }],
+      default: [],
+    },
     pendingEmail: { type: String, default: "" },
     emailVerificationCode: { type: String, default: "" },
     emailVerificationExpires: { type: Date, default: null },
+    /** SHA-256 hex of raw reset token; cleared after successful reset */
+    passwordResetTokenHash: { type: String, default: "" },
+    passwordResetExpires: { type: Date, default: null },
     /** Capture IDs this admin has marked as viewed (notifications). */
     viewedCaptureIds: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Capture" }],
