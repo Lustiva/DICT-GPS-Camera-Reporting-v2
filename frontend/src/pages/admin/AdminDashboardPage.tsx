@@ -42,6 +42,151 @@ const REPORTS_PAGE_SIZE_STORAGE_KEY = "dict_admin_reports_page_size";
 /** Legacy export uses the same cap as GET /admin/reports?limit= */
 const EXPORT_REPORTS_MAX = 5000;
 
+const REPORT_HEADER_PUBLIC_PATH = "/report-header.png";
+const REPORT_FOOTER_PUBLIC_PATH = "/report-footer.png";
+
+function escapeHtml(text: unknown): string {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Embedded data URLs work in print windows and saved HTML; relative /public URLs often do not. */
+async function loadReportBrandingDataUrls(): Promise<{
+  header: string;
+  footer: string;
+} | null> {
+  const origin = window.location.origin;
+  try {
+    const [headerRes, footerRes] = await Promise.all([
+      fetch(`${origin}${REPORT_HEADER_PUBLIC_PATH}`),
+      fetch(`${origin}${REPORT_FOOTER_PUBLIC_PATH}`),
+    ]);
+    if (!headerRes.ok || !footerRes.ok) return null;
+    const [headerBlob, footerBlob] = await Promise.all([
+      headerRes.blob(),
+      footerRes.blob(),
+    ]);
+    const [header, footer] = await Promise.all([
+      blobToDataUrl(headerBlob),
+      blobToDataUrl(footerBlob),
+    ]);
+    return { header, footer };
+  } catch {
+    return null;
+  }
+}
+
+function buildReportsExportHtml(
+  sourceReports: Report[],
+  branding: { header: string; footer: string } | null,
+): string {
+  const rowsHtml = sourceReports
+    .map((report, index) => {
+      const employee =
+        typeof report.employee === "string"
+          ? null
+          : (report.employee as EmployeeProfile);
+
+      return `
+          <tr>
+            <td>${index + 1}</td>
+            <td>${escapeHtml(report.projectName || "No Project")}</td>
+            <td>${escapeHtml(new Date(report.capturedAt).toLocaleString())}</td>
+            <td>${escapeHtml(report.address ?? "")}</td>
+            <td>${escapeHtml(employee?.fullName || "Unknown")}</td>
+            <td>${escapeHtml(employee?.employeeNo || "N/A")}</td>
+          </tr>
+        `;
+    })
+    .join("");
+
+  const headerBlock = branding
+    ? `<div class="report-banner report-header"><img src="${branding.header}" alt="DICT Region 2 header" /></div>`
+    : "";
+  const footerBlock = branding
+    ? `<div class="report-banner report-footer"><img src="${branding.footer}" alt="DICT Region 2 footer" /></div>`
+    : "";
+
+  return `
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <title>Reports</title>
+          <style>
+            html, body { background: #ffffff; color: #0f172a; }
+            body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 16px; margin: 0; }
+            .report-banner { width: 100%; text-align: center; margin: 0 0 12px; background: #ffffff; }
+            .report-header img,
+            .report-footer img {
+              display: inline-block;
+              max-width: min(100%, 520px);
+              max-height: 72px;
+              width: auto;
+              height: auto;
+              object-fit: contain;
+              vertical-align: middle;
+            }
+            .report-header { page-break-after: avoid; break-after: avoid-page; }
+            .report-footer {
+              margin: 20px 0 0;
+              page-break-inside: avoid;
+              break-inside: avoid;
+              background: #ffffff;
+            }
+            h2 { font-size: 1.1rem; margin: 0 0 12px; page-break-after: avoid; break-after: avoid; }
+            table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
+            thead { display: table-header-group; }
+            tbody tr {
+              page-break-inside: avoid;
+              break-inside: avoid;
+            }
+            th, td { border: 1px solid #e2e8f0; padding: 8px; font-size: 11px; text-align: left; vertical-align: top; }
+            th { background-color: #f1f5f9; }
+            @media print {
+              html, body { background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+              body { padding: 8px; }
+              .report-header { margin-bottom: 10px; }
+              thead { display: table-header-group; }
+              tbody { display: table-row-group; }
+            }
+          </style>
+        </head>
+        <body>
+          ${headerBlock}
+          <h2>Reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"})</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>Project</th>
+                <th>Captured At</th>
+                <th>Address</th>
+                <th>Employee Name</th>
+                <th>Employee No.</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+          ${footerBlock}
+        </body>
+      </html>
+    `;
+}
+
 export default function AdminDashboardPage() {
   const { user } = useAuth();
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
@@ -265,19 +410,35 @@ export default function AdminDashboardPage() {
       )
       .join("\n");
 
-    const blob = new Blob([csvContent], {
+    const branding = await loadReportBrandingDataUrls();
+    const htmlDoc = buildReportsExportHtml(sourceReports, branding);
+    const htmlBlob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+    const htmlUrl = URL.createObjectURL(htmlBlob);
+    const htmlLink = document.createElement("a");
+    htmlLink.href = htmlUrl;
+    htmlLink.setAttribute("download", "reports.html");
+    document.body.appendChild(htmlLink);
+    htmlLink.click();
+    document.body.removeChild(htmlLink);
+    URL.revokeObjectURL(htmlUrl);
+
+    const csvBlob = new Blob([csvContent], {
       type: "text/csv;charset=utf-8;",
     });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", "reports.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const scheduleCsv = () => {
+      const url = URL.createObjectURL(csvBlob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "reports.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    };
+    window.setTimeout(scheduleCsv, 400);
+
     addActivityLog(
-      `Downloaded reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"})`,
+      `Downloaded reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"}) as HTML (with letterhead) and CSV`,
       adminLabel
     );
   };
@@ -300,57 +461,8 @@ export default function AdminDashboardPage() {
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
-    const rowsHtml = sourceReports
-      .map((report, index) => {
-        const employee =
-          typeof report.employee === "string"
-            ? null
-            : (report.employee as EmployeeProfile);
-
-        return `
-          <tr>
-            <td>${index + 1}</td>
-            <td>${report.projectName || "No Project"}</td>
-            <td>${new Date(report.capturedAt).toLocaleString()}</td>
-            <td>${report.address}</td>
-            <td>${employee?.fullName || "Unknown"}</td>
-            <td>${employee?.employeeNo || "N/A"}</td>
-          </tr>
-        `;
-      })
-      .join("");
-
-    const html = `
-      <html>
-        <head>
-          <title>Reports</title>
-          <style>
-            body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 16px; }
-            table { width: 100%; border-collapse: collapse; }
-            th, td { border: 1px solid #e2e8f0; padding: 8px; font-size: 11px; text-align: left; }
-            th { background-color: #f1f5f9; }
-          </style>
-        </head>
-        <body>
-          <h2>Reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"})</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>No.</th>
-                <th>Project</th>
-                <th>Captured At</th>
-                <th>Address</th>
-                <th>Employee Name</th>
-                <th>Employee No.</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-            </tbody>
-          </table>
-        </body>
-      </html>
-    `;
+    const branding = await loadReportBrandingDataUrls();
+    const html = buildReportsExportHtml(sourceReports, branding);
 
     printWindow.document.open();
     printWindow.document.write(html);
@@ -443,7 +555,7 @@ export default function AdminDashboardPage() {
             title={
               exportActionCount === 0
                 ? "No reports to export"
-                : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as CSV`
+                : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as HTML (DICT header/footer) and CSV`
             }
             className="rounded-lg bg-yellow-500 px-3 py-2 text-xs font-semibold text-white hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-yellow-400 dark:hover:bg-yellow-500 dark:focus:ring-yellow-500"
             disabled={exportActionCount === 0}

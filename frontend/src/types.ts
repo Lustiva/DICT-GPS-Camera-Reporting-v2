@@ -14,6 +14,7 @@ export interface UserProfile {
   position?: string;
   projects?: string;
   branch?: string;
+  profileImageUrl?: string;
   status?: UserStatus;
   theme?: Theme;
 }
@@ -28,6 +29,7 @@ export interface EmployeeProfile {
   position?: string;
   projects?: string;
   branch?: string;
+  profileImageUrl?: string;
   status?: UserStatus;
   createdAt?: string;
 }

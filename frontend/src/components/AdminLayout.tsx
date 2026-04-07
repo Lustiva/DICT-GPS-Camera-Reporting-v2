@@ -10,11 +10,10 @@ export default function AdminLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const navLinkClass = (isActive: boolean) =>
-    `flex items-center gap-2 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium whitespace-nowrap ${
-      isActive
-        ? "bg-navy-900 text-white dark:bg-navy-600"
-        : "text-navy-900 hover:bg-navy-50 dark:text-navy-200 dark:hover:bg-navy-800"
-    }`;
+    [
+      "admin-sidebar-link text-xs sm:text-sm whitespace-nowrap",
+      isActive ? "admin-sidebar-link--active" : "",
+    ].join(" ");
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -71,61 +70,74 @@ export default function AdminLayout() {
         {/* Sidebar */}
         <aside
           className={`
-            fixed left-0 top-14 z-50 h-[calc(100vh-3.5rem)] w-[88vw] max-w-[20rem] transform overflow-y-auto overscroll-contain bg-white p-4 shadow-2xl
-            border-r border-navy-200 dark:border-navy-700 dark:bg-navy-900
-            transition-transform duration-200 ease-out
+            fixed left-0 top-14 z-50 h-[calc(100vh-3.5rem)] w-[88vw] max-w-[20rem] transform overflow-y-auto overflow-x-hidden overscroll-contain bg-white p-4 shadow-2xl
+            border-r border-navy-200 transition-transform duration-200 ease-out
+            dark:border-navy-700 dark:bg-navy-900
             md:fixed md:left-0 md:top-14 md:z-30 md:h-[calc(100vh-3.5rem)] md:w-64 md:max-w-none md:translate-x-0 md:overflow-y-auto md:shadow-none
             ${mobileNavOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
           `}
         >
-          <nav className="space-y-2">
+          <nav className="flex flex-col gap-1 pt-1">
             <NavLink
               to="/admin/dashboard"
+              end
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) => navLinkClass(isActive)}
             >
-              <LayoutDashboard size={16} />
-              Dashboard
+              <span className="flex w-full items-center gap-3">
+                <LayoutDashboard size={18} strokeWidth={2} className="shrink-0" />
+                Dashboard
+              </span>
             </NavLink>
             <NavLink
               to="/admin/employees"
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) => navLinkClass(isActive)}
             >
-              <Users size={16} />
-              Employees
+              <span className="flex w-full items-center gap-3">
+                <Users size={18} strokeWidth={2} className="shrink-0" />
+                Employees
+              </span>
             </NavLink>
             <NavLink
               to="/admin/projects"
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) => navLinkClass(isActive)}
             >
-              <FolderKanban size={16} />
-              Projects
+              <span className="flex w-full items-center gap-3">
+                <FolderKanban size={18} strokeWidth={2} className="shrink-0" />
+                Projects
+              </span>
             </NavLink>
             <NavLink
               to="/admin/designations"
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) => navLinkClass(isActive)}
             >
-              <MapPin size={16} />
-              Designations
+              <span className="flex w-full items-center gap-3">
+                <MapPin size={18} strokeWidth={2} className="shrink-0" />
+                Designations
+              </span>
             </NavLink>
             <NavLink
               to="/admin/settings"
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) => navLinkClass(isActive)}
             >
-              <Settings size={16} />
-              Settings
+              <span className="flex w-full items-center gap-3">
+                <Settings size={18} strokeWidth={2} className="shrink-0" />
+                Settings
+              </span>
             </NavLink>
             <NavLink
               to="/admin/activity-log"
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) => navLinkClass(isActive)}
             >
-              <ScrollText size={16} />
-              Activity Log
+              <span className="flex w-full items-center gap-3">
+                <ScrollText size={18} strokeWidth={2} className="shrink-0" />
+                Activity Log
+              </span>
             </NavLink>
           </nav>
         </aside>
