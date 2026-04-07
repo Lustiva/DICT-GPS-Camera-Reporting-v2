@@ -1,5 +1,5 @@
 import axios from "axios";
-import { CheckCircle2, Eye, SquarePen, Trash2, X } from "lucide-react";
+import { CheckCircle2, Eye, SquarePen, Trash2, Users, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -250,6 +250,15 @@ export default function AdminEmployeesPage() {
     count: employeesProjectCounts[project.name] ?? 0,
   }));
 
+  const EMPLOYEE_CARD_GRADIENTS = [
+    "from-violet-600 to-purple-600",
+    "from-teal-500 to-emerald-600",
+    "from-rose-500 to-pink-600",
+    "from-sky-500 to-blue-600",
+    "from-fuchsia-600 to-purple-500",
+    "from-amber-500 to-orange-500",
+  ] as const;
+
   const getApiErrorMessage = (err: unknown, fallback: string) => {
     if (axios.isAxiosError(err)) {
       const data = err.response?.data as
@@ -423,6 +432,28 @@ export default function AdminEmployeesPage() {
 
   return (
     <div className="space-y-6">
+      {/* Page header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0f3d6b] to-indigo-700 shadow-md">
+            <Users size={20} className="text-white" aria-hidden />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-navy-950 dark:text-white sm:text-2xl">
+              Employee Management
+            </h1>
+            <p className="text-xs text-navy-600 dark:text-navy-400">
+              Manage employee and admin accounts
+            </p>
+          </div>
+        </div>
+        {employeesTotal > 0 && (
+          <span className="w-fit rounded-full border border-navy-200 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-700 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-300">
+            {employeesTotal} account{employeesTotal === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
+
       {createSuccess && (
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-4">
           <div className="max-h-[min(calc(100dvh-2rem),90vh)] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-emerald-300 bg-white px-6 py-6 text-center shadow-soft sm:px-8 sm:py-7 dark:border-emerald-600 dark:bg-navy-800">
@@ -1093,36 +1124,47 @@ export default function AdminEmployeesPage() {
           <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-200">
             Projects Overview
           </h2>
-          <div className="flex flex-wrap gap-2 pt-1 pb-2 sm:gap-3">
-            <div
-              className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
-            >
-              <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
-                All Projects
-              </span>
+          <div className="flex flex-wrap gap-2 pb-2 pt-1 sm:gap-3">
+            <div className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.4)]">
+              <div className="flex w-full items-start justify-between gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
+                  All Projects
+                </span>
+                <span className="shrink-0 rounded-md bg-white/20 p-1">
+                  <Users className="h-3.5 w-3.5 text-white" aria-hidden />
+                </span>
+              </div>
               <p className="mt-0.5 text-[10px] font-semibold sm:text-[11px]">All accounts</p>
-              <p className="mt-1 text-lg font-bold sm:text-xl">{employeesTotal}</p>
+              <p className="mt-1 text-lg font-bold tabular-nums sm:text-xl">{employeesTotal}</p>
               <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
                 total account{employeesTotal === 1 ? "" : "s"}
               </p>
             </div>
-            {projectEmployeeStats.map((stat) => (
-              <div
-                key={stat.id}
-                className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
-              >
-                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
-                  Project
-                </span>
-                <p className="mt-0.5 line-clamp-2 text-[10px] font-semibold sm:text-[11px]">
-                  {stat.name}
-                </p>
-                <p className="mt-1 text-lg font-bold sm:text-xl">{stat.count}</p>
-                <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
-                  account{stat.count === 1 ? "" : "s"} in this project
-                </p>
-              </div>
-            ))}
+            {projectEmployeeStats.map((stat, i) => {
+              const grad = EMPLOYEE_CARD_GRADIENTS[i % EMPLOYEE_CARD_GRADIENTS.length];
+              return (
+                <div
+                  key={stat.id}
+                  className={`flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.4)] ${grad}`}
+                >
+                  <div className="flex w-full items-start justify-between gap-1">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
+                      Project
+                    </span>
+                    <span className="shrink-0 rounded-md bg-white/20 p-1">
+                      <Users className="h-3.5 w-3.5 text-white" aria-hidden />
+                    </span>
+                  </div>
+                  <p className="mt-0.5 line-clamp-2 text-[10px] font-semibold leading-snug sm:text-[11px]">
+                    {stat.name}
+                  </p>
+                  <p className="mt-1 text-lg font-bold tabular-nums sm:text-xl">{stat.count}</p>
+                  <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
+                    account{stat.count === 1 ? "" : "s"} in this project
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
@@ -1195,12 +1237,13 @@ export default function AdminEmployeesPage() {
                       <p className="truncate text-sm font-semibold text-navy-950 dark:text-white">
                         {employee.fullName}
                       </p>
+                      <p className="text-[11px] text-navy-500 dark:text-navy-400">{employee.employeeNo}</p>
                       <p className="mt-1 text-xs text-navy-700 dark:text-navy-300">
                         <span className="font-medium text-navy-800 dark:text-navy-200">Project:</span>{" "}
                         {employee.projects || "—"}
                       </p>
                       <p className="mt-0.5 text-xs text-navy-700 dark:text-navy-300">
-                        <span className="font-medium text-navy-800 dark:text-navy-200">Role:</span>{" "}
+                        <span className="font-medium text-navy-800 dark:text-navy-200">Position:</span>{" "}
                         {employee.position || "—"}
                       </p>
                     </div>
@@ -1260,11 +1303,11 @@ export default function AdminEmployeesPage() {
 
             <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700 md:block">
               <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-                <thead className="bg-navy-800 text-xs uppercase tracking-wide text-white dark:bg-navy-800 dark:text-white">
+                <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800 text-xs uppercase tracking-wide text-white">
                   <tr>
                     <th className="px-3 py-3 text-left">Name</th>
                     <th className="px-3 py-3 text-left">Project</th>
-                    <th className="px-3 py-3 text-left">Role</th>
+                    <th className="px-3 py-3 text-left">Position</th>
                     <th className="px-3 py-3 text-left">Status</th>
                     <th className="px-3 py-3 text-center">Actions</th>
                   </tr>
@@ -1272,8 +1315,9 @@ export default function AdminEmployeesPage() {
                 <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
                   {employees.map((employee) => (
                     <tr key={employee.id}>
-                      <td className="px-3 py-3 text-left font-medium text-navy-900 dark:text-white">
-                        {employee.fullName}
+                      <td className="px-3 py-3 text-left">
+                        <p className="font-medium text-navy-900 dark:text-white">{employee.fullName}</p>
+                        <p className="mt-0.5 text-[11px] text-navy-500 dark:text-navy-400">{employee.employeeNo}</p>
                       </td>
                       <td className="max-w-[12rem] truncate px-3 py-3 text-left text-navy-800 dark:text-navy-300">
                         {employee.projects || "—"}

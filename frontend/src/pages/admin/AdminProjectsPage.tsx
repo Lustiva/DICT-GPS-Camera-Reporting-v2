@@ -1,5 +1,5 @@
 import axios from "axios";
-import { CheckCircle2, SquarePen, Trash2, X } from "lucide-react";
+import { CheckCircle2, FolderKanban, SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { isSystemAdmin } from "../../lib/adminPermissions";
@@ -184,6 +184,28 @@ export default function AdminProjectsPage() {
 
   return (
     <div className="space-y-6">
+      {/* Page header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 shadow-md">
+            <FolderKanban size={20} className="text-white" aria-hidden />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-navy-950 dark:text-white sm:text-2xl">
+              Projects
+            </h1>
+            <p className="text-xs text-navy-600 dark:text-navy-400">
+              Manage all project entries
+            </p>
+          </div>
+        </div>
+        {projectsTotal > 0 && (
+          <span className="w-fit rounded-full border border-navy-200 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-700 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-300">
+            {projectsTotal} project{projectsTotal === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
+
       {createSuccess && (
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-2xl border-2 border-emerald-300 bg-white px-8 py-7 text-center shadow-soft dark:border-emerald-600 dark:bg-navy-800">
@@ -323,7 +345,9 @@ export default function AdminProjectsPage() {
       )}
 
       <section className="space-y-3">
-        <h1 className="text-lg font-semibold text-navy-950 dark:text-white">Projects</h1>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-200">
+          All Projects
+        </h2>
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
@@ -359,7 +383,7 @@ export default function AdminProjectsPage() {
           <div className="space-y-3">
             <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
               <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-                <thead className="bg-navy-50 text-left text-xs uppercase tracking-wide text-navy-800 dark:bg-navy-800 dark:text-navy-300">
+                <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800 text-left text-xs uppercase tracking-wide text-white">
                   <tr>
                     <th className="px-3 py-3">Project Name</th>
                     <th className="px-3 py-3">Created</th>

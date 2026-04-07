@@ -658,10 +658,10 @@ export default function EmployeeCameraPage() {
   const displayAddress = address || (geoLoading ? "Resolving address..." : lat !== null ? `${lat.toFixed(6)}, ${lng?.toFixed(6)}` : "GPS not ready");
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 w-full flex-col overflow-hidden bg-slate-50 dark:bg-navy-950 pb-12 md:pb-14">
+    <div className="flex min-h-0 min-w-0 flex-1 w-full flex-col overflow-hidden bg-black pb-12 md:pb-14">
       {/* STATE 1: LIVE CAMERA - Only render when NOT in preview mode */}
       {!capturePreview && (
-        <div className="employee-camera-root relative min-h-0 min-w-0 flex-1 w-full overflow-hidden bg-black">
+        <div className="employee-camera-root relative min-h-0 min-w-0 flex-1 w-full overflow-hidden bg-black rounded-3xl md:rounded-[2.5rem] md:m-4 md:shadow-2xl md:border md:border-white/10">
           <Webcam
             ref={webcamRef}
             audio={false}
@@ -681,35 +681,35 @@ export default function EmployeeCameraPage() {
             }}
           />
 
-          {/* Top gradient overlay - covers entire camera area */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/80 via-black/35 to-transparent" />
-          {/* Bottom gradient overlay - covers entire camera area */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+          {/* Top gradient overlay */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/80 via-black/40 to-transparent" />
+          {/* Bottom gradient overlay */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
 
           {/* Camera Shutter Flash Animation */}
           <div
-            className={`absolute inset-0 z-50 pointer-events-none bg-white transition-opacity duration-200 ease-in-out ${
+            className={`absolute inset-0 z-50 pointer-events-none bg-white transition-opacity duration-150 ease-out ${
               isFlashing ? "opacity-100" : "opacity-0"
             }`}
           />
 
           {/* Auto-Upload Notification Toast */}
           {showAutoUploadToast && isAutoSendReportEnabled && (
-            <div className="absolute top-20 left-1/2 -translate-x-1/2 z-40 animate-in fade-in slide-in-from-top-2 duration-300">
-              <div className="flex items-center gap-2 bg-black/80 backdrop-blur-sm text-white px-4 py-2 rounded-full shadow-lg border border-white/20">
-                <Loader2 size={14} className="animate-spin text-blue-400" />
-                <span className="text-sm font-medium">Photo captured & saving...</span>
+            <div className="absolute top-20 left-1/2 -translate-x-1/2 z-40 animate-fade-in-up">
+              <div className="flex items-center gap-3 bg-black/60 backdrop-blur-xl text-white px-5 py-3 rounded-full shadow-glass border border-white/20">
+                <Loader2 size={16} className="animate-spin text-brand-400" />
+                <span className="text-sm font-medium tracking-wide">Saving photo...</span>
               </div>
             </div>
           )}
 
           {/* Top Left Container - Map and Address side by side */}
           {showMiniMap && lat !== null && lng !== null && (
-            <div className="absolute top-3 left-3 right-3 z-10 flex flex-row items-start gap-2 sm:top-4 sm:left-4 sm:right-auto">
+            <div className="absolute top-4 left-4 right-4 z-10 flex flex-row items-start gap-3 sm:top-6 sm:left-6 sm:right-auto">
               {/* Live Mini Map - Left side */}
-              <div className="w-32 h-24 shrink-0 rounded-lg overflow-hidden border border-white/30 shadow-lg bg-black/50">
-                <div className="flex items-center gap-1 bg-black/45 px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.1em] text-white">
-                  <MapPin size={9} />
+              <div className="w-32 h-24 shrink-0 rounded-2xl overflow-hidden border border-white/20 shadow-glass bg-black/40 backdrop-blur-md transition-transform hover:scale-105">
+                <div className="flex items-center gap-1.5 bg-black/40 px-3 py-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-white/90 backdrop-blur-md">
+                  <MapPin size={10} className="text-accent-cyan" />
                   Live Map
                 </div>
                 <div className="h-20 sm:h-24">
@@ -735,21 +735,21 @@ export default function EmployeeCameraPage() {
               </div>
 
               {/* Address Display - right of map */}
-              <div className="min-w-0 flex-1 bg-black/70 text-white px-3 py-2 rounded-lg text-[10px] backdrop-blur-sm shadow-lg">
+              <div className="min-w-0 flex-1 bg-black/40 text-white px-4 py-3 rounded-2xl text-[10px] backdrop-blur-md shadow-glass border border-white/10">
                 {/* Latitude & Longitude */}
-                <p className="font-mono text-[9px] text-blue-300">
-                  Lat {lat?.toFixed(6)}° Long {lng?.toFixed(6)}°
+                <p className="font-mono text-[10px] text-accent-cyan/90 tracking-wider">
+                  {lat?.toFixed(6)}° N, {lng?.toFixed(6)}° E
                 </p>
                 {/* Time & Date */}
-                <p className="text-[9px] text-gray-300 mt-0.5">
-                  {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} - {new Date().toLocaleDateString('en-GB')}
+                <p className="text-[10px] font-medium text-white/60 mt-1 uppercase tracking-wider">
+                  {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} • {new Date().toLocaleDateString('en-GB')}
                 </p>
                 {/* Full Address - wraps within panel */}
-                <p className="break-words font-medium text-white text-xs mt-1">
+                <p className="break-words font-medium text-white/90 text-xs mt-2 leading-relaxed">
                   {displayAddress}
                 </p>
                 {(geoError || cameraError) && (
-                  <p className="mt-1 rounded bg-red-600/85 px-2 py-1 text-[9px] text-white">
+                  <p className="mt-2 rounded-lg bg-red-500/20 px-2 py-1 text-[10px] text-red-200 border border-red-500/30">
                     {geoError || cameraError}
                   </p>
                 )}
@@ -757,39 +757,41 @@ export default function EmployeeCameraPage() {
             </div>
           )}
 
-          {/* Bottom Controls - moved lower, thin gap above bottom nav */}
-          <div className="absolute inset-x-0 bottom-4 md:bottom-6 px-4 pb-2 pt-12 z-10">
-            <div className="space-y-3">
-              <div className="text-center text-white">
-                <p className="text-xs font-semibold text-yellow-400 uppercase tracking-[0.14em]">
+          {/* Bottom Controls - iOS Style */}
+          <div className="absolute inset-x-0 bottom-6 md:bottom-8 px-6 z-10">
+            <div className="flex flex-col items-center gap-6">
+              <div className="text-center">
+                <span className="inline-flex items-center rounded-full bg-black/40 px-3 py-1 text-xs font-bold uppercase tracking-widest text-brand-400 backdrop-blur-md border border-white/10">
                   {projectName}
-                </p>
-                <p className="text-xs text-white/70 mt-1">
-                  {user?.fullName} ({user?.employeeNo})
+                </span>
+                <p className="text-xs font-medium text-white/60 mt-2 tracking-wide">
+                  {user?.fullName} • {user?.employeeNo}
                 </p>
               </div>
 
-              <div className="flex items-center justify-center gap-8">
-                {/* On mobile/tablet we always use the back camera, so hide the switch UI; show only on md+ */}
+              <div className="flex w-full max-w-sm items-center justify-between px-4">
+                {/* Switch Camera Button */}
                 <button
                   type="button"
                   onClick={handleSwitchCamera}
-                  className="hidden md:inline-flex rounded-full border border-white/40 bg-black/50 p-3 text-white hover:bg-black/60"
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-110 active:scale-95 border border-white/10"
                   title="Switch camera"
                 >
                   <Repeat size={20} />
                 </button>
 
+                {/* Shutter Button */}
                 <button
                   type="button"
                   onClick={handleCapture}
-                  className="h-20 w-20 rounded-full border-4 border-white bg-white/20 p-1 shadow-lg"
+                  className="group relative flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/80 bg-transparent transition-transform active:scale-95"
                   title="Capture photo"
                 >
-                  <span className="block h-full w-full rounded-full bg-white" />
+                  <span className="absolute h-[4.25rem] w-[4.25rem] rounded-full bg-white transition-transform group-hover:scale-95 group-active:scale-90" />
                 </button>
 
-                <div className="hidden w-11 md:block" /> {/* Spacer to balance layout on desktop only */}
+                {/* Empty spacer to balance flex-between */}
+                <div className="h-12 w-12" />
               </div>
             </div>
           </div>
@@ -798,10 +800,10 @@ export default function EmployeeCameraPage() {
 
       {/* STATE 2: CAPTURED PREVIEW - FULL ORIENTATION-AWARE LAYOUT */}
       {capturePreview && (
-        /* Main Preview Wrapper — full-bleed inside the page, no margins */
-        <div className="flex flex-1 w-full min-h-0 flex-col overflow-hidden bg-black landscape:flex-row md:flex-row">
-          {/* Image: thinner min height on mobile so less big space; photo still visible */}
-          <div className="flex min-h-[28vh] min-w-0 flex-1 items-center justify-center bg-gray-900 relative py-1 md:min-h-0 md:py-0">
+        /* Main Preview Wrapper */
+        <div className="flex flex-1 w-full min-h-0 flex-col overflow-hidden bg-black landscape:flex-row md:flex-row md:p-4 gap-4">
+          {/* Image */}
+          <div className="flex min-h-[28vh] min-w-0 flex-1 items-center justify-center bg-black relative rounded-3xl overflow-hidden md:border md:border-white/10 md:shadow-2xl">
             <img
               src={capturePreview}
               alt="Stamped capture preview"
@@ -809,93 +811,100 @@ export default function EmployeeCameraPage() {
             />
           </div>
 
-          {/* Panel: scrollable details + buttons; minimal bottom padding (page root already reserves nav space) */}
-          <div className="flex max-h-[55vh] min-h-0 w-full shrink-0 flex-col overflow-hidden border-t border-gray-700 bg-gray-900 pb-2 landscape:max-h-none landscape:w-80 landscape:border-t-0 landscape:border-l md:max-h-none md:w-96">
-            {/* Scrollable details — flex-1 overflow-y-auto so PROJECT/LOCATION never hidden by buttons */}
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm text-white">
-              <div className="flex items-center gap-2 mb-3">
-                <CheckCircle2 size={16} className="text-emerald-400" />
-                <span className="font-medium text-emerald-300">Stamped photo ready</span>
+          {/* Panel: scrollable details + buttons */}
+          <div className="flex max-h-[55vh] min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-t-3xl bg-surface-900 landscape:max-h-none landscape:w-80 landscape:rounded-3xl md:max-h-none md:w-96 md:rounded-3xl md:border md:border-white/10">
+            {/* Scrollable details */}
+            <div className="min-h-0 flex-1 overflow-y-auto p-6 text-sm text-white">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+                  <CheckCircle2 size={18} />
+                </div>
+                <span className="font-display text-lg font-semibold text-white">Photo Ready</span>
               </div>
-              <div className="space-y-2 text-white/90">
+              
+              <div className="space-y-4 rounded-2xl bg-white/5 p-5 border border-white/5">
                 <div>
-                  <p className="text-xs text-white/50 uppercase tracking-wider">Project</p>
-                  <p className="font-medium text-yellow-400">{projectName}</p>
+                  <p className="text-[10px] font-bold text-surface-400 uppercase tracking-widest mb-1">Project</p>
+                  <p className="font-medium text-brand-400">{projectName}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-white/50 uppercase tracking-wider">Location</p>
-                  <p className="text-xs">{address || `${lat?.toFixed(6)}, ${lng?.toFixed(6)}`}</p>
+                  <p className="text-[10px] font-bold text-surface-400 uppercase tracking-widest mb-1">Location</p>
+                  <p className="text-sm text-white/90 leading-relaxed">{address || `${lat?.toFixed(6)}, ${lng?.toFixed(6)}`}</p>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-xs text-white/50 uppercase tracking-wider">Latitude</p>
-                    <p className="text-xs font-mono">{lat?.toFixed(6)}</p>
+                    <p className="text-[10px] font-bold text-surface-400 uppercase tracking-widest mb-1">Latitude</p>
+                    <p className="text-sm font-mono text-white/80">{lat?.toFixed(6)}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-white/50 uppercase tracking-wider">Longitude</p>
-                    <p className="text-xs font-mono">{lng?.toFixed(6)}</p>
+                    <p className="text-[10px] font-bold text-surface-400 uppercase tracking-widest mb-1">Longitude</p>
+                    <p className="text-sm font-mono text-white/80">{lng?.toFixed(6)}</p>
                   </div>
                 </div>
                 {capturedAt && (
                   <div>
-                    <p className="text-xs text-white/50 uppercase tracking-wider">Captured</p>
-                    <p className="text-xs">{new Date(capturedAt).toLocaleString()}</p>
+                    <p className="text-[10px] font-bold text-surface-400 uppercase tracking-widest mb-1">Captured</p>
+                    <p className="text-sm text-white/90">{new Date(capturedAt).toLocaleString()}</p>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Retake / Upload — at bottom with thin space only above nav */}
-            <div className="mt-auto shrink-0 flex flex-col gap-3 border-t border-gray-700 bg-gray-900 p-4 pb-2">
+            {/* Retake / Upload */}
+            <div className="mt-auto shrink-0 flex flex-col gap-3 bg-surface-900/80 backdrop-blur-md p-6 border-t border-white/5">
               {isAutoSendReportEnabled ? (
-                /* FLOW B: AUTO SEND REPORT IS ON - Show loading spinner or error recovery */
+                /* FLOW B: AUTO SEND REPORT IS ON */
                 captureError ? (
-                  /* Auto-capture failed - show error with retry option */
-                  <div className="flex flex-col items-center justify-center gap-3 py-4">
-                    <p className="text-sm font-medium text-red-400 text-center">
+                  <div className="flex flex-col items-center justify-center gap-4">
+                    <p className="text-sm font-medium text-red-400 text-center bg-red-400/10 px-4 py-2 rounded-lg border border-red-400/20">
                       Upload failed: {captureError}
                     </p>
                     <button
                       type="button"
                       onClick={handleRetake}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-gray-800 px-4 py-3 text-sm font-semibold text-white hover:bg-gray-700"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-surface-800 px-4 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-surface-700"
                     >
-                      <RotateCcw size={16} />
+                      <RotateCcw size={18} />
                       Retake Photo
                     </button>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center justify-center gap-3 py-4">
-                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
-                    <p className="text-sm font-medium text-blue-400">
-                      Uploading automatically...
-                    </p>
-                    <p className="text-xs text-gray-400">
-                      Photo will be uploaded and camera will reset
-                    </p>
+                  <div className="flex flex-col items-center justify-center gap-4 py-2">
+                    <div className="relative flex h-12 w-12 items-center justify-center">
+                      <div className="absolute inset-0 rounded-full border-4 border-surface-700"></div>
+                      <div className="absolute inset-0 animate-spin rounded-full border-4 border-brand-500 border-t-transparent"></div>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-sm font-semibold text-white">
+                        Uploading automatically...
+                      </p>
+                      <p className="text-xs text-surface-400 mt-1">
+                        Please wait while we save your report
+                      </p>
+                    </div>
                   </div>
                 )
               ) : (
-                /* FLOW A: AUTO SEND REPORT IS OFF - Show manual Retake and Upload buttons */
-                <>
+                /* FLOW A: AUTO SEND REPORT IS OFF */
+                <div className="flex gap-3">
                   <button
                     type="button"
                     onClick={handleRetake}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-gray-800 px-4 py-3 text-sm font-semibold text-white hover:bg-gray-700"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-surface-800 px-4 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-surface-700"
                   >
-                    <RotateCcw size={16} />
+                    <RotateCcw size={18} />
                     Retake
                   </button>
                   <button
                     type="button"
                     onClick={handleUpload}
                     disabled={isUploading}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3.5 text-sm font-semibold text-white transition-all hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-60 shadow-glow"
                   >
-                    <UploadCloud size={16} />
+                    <UploadCloud size={18} />
                     {isUploading ? "Uploading..." : "Upload"}
                   </button>
-                </>
+                </div>
               )}
             </div>
           </div>
@@ -903,14 +912,18 @@ export default function EmployeeCameraPage() {
       )}
 
       {captureError && (
-        <p className="mx-4 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/30 px-3 py-2 text-sm text-red-700 dark:text-red-400 sm:mx-0">
-          {captureError}
-        </p>
+        <div className="absolute top-4 left-4 right-4 z-50 animate-fade-in-up">
+          <p className="rounded-xl border border-red-500/30 bg-red-500/10 backdrop-blur-md px-4 py-3 text-sm font-medium text-red-200 shadow-glass">
+            {captureError}
+          </p>
+        </div>
       )}
       {uploadMessage && (
-        <p className="mx-4 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/30 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-400 sm:mx-0">
-          {uploadMessage}
-        </p>
+        <div className="absolute top-4 left-4 right-4 z-50 animate-fade-in-up">
+          <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 backdrop-blur-md px-4 py-3 text-sm font-medium text-emerald-200 shadow-glass">
+            {uploadMessage}
+          </p>
+        </div>
       )}
     </div>
   );

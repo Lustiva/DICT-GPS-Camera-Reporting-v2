@@ -142,9 +142,9 @@ export default function AdminEmployeeDetailPage() {
                     <span
                       className={`h-2.5 w-2.5 shrink-0 rounded-full ${
                         employee.status === "ACTIVE"
-                          ? "bg-blue-500 dark:bg-blue-400"
+                          ? "bg-green-500 dark:bg-green-400"
                           : employee.status === "INACTIVE"
-                            ? "bg-slate-400 dark:bg-navy-500"
+                            ? "bg-red-500 dark:bg-red-400"
                             : "bg-slate-300 dark:bg-navy-600"
                       }`}
                       aria-hidden
