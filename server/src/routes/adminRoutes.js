@@ -9,10 +9,20 @@ const Capture = require("../models/Capture");
 const Designation = require("../models/Designation");
 const AdminActivity = require("../models/AdminActivity");
 const AppSetting = require("../models/AppSetting");
-const { requireAuth, requireRole } = require("../middleware/auth");
+const { requireAuth, requireRole, requireSystemAdmin } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
 const { getClientIp } = require("../utils/clientIp");
+const {
+  isGlobalAdmin,
+  projectScopedAllowedNames,
+  mergeProjectsFilter,
+  mergeCaptureFilter,
+  canAccessProjectName,
+  canAccessProjectId,
+  parseAdminProjectIdsFromBody,
+  assertEmployeeProjectsAllowed,
+} = require("../utils/adminAccess");
 
 const router = express.Router();
 
@@ -22,9 +32,13 @@ function isValidObjectId(val) {
   return mongoose.Types.ObjectId.isValid(val);
 }
 
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function mapEmployeeRow(user) {
-  return {
-    id: user._id || user.id,
+  const row = {
+    id: String(user._id ?? user.id ?? ""),
     role: user.role,
     employeeNo: user.employeeNo,
     fullName: user.fullName,
@@ -36,6 +50,45 @@ function mapEmployeeRow(user) {
     status: user.status,
     createdAt: user.createdAt,
   };
+  if (user.role === "ADMIN") {
+    row.adminScope =
+      String(user.adminScope || "SYSTEM").toUpperCase() === "PROJECT" ? "PROJECT" : "SYSTEM";
+    row.adminProjectIds = (user.adminProjectIds || []).map((id) => String(id));
+  }
+  return row;
+}
+
+function buildEmployeeListFilter(reqUser, q, projectName) {
+  const names = projectScopedAllowedNames(reqUser);
+  let filter = {};
+
+  if (isGlobalAdmin(reqUser)) {
+    filter.role = { $in: ["EMPLOYEE", "ADMIN"] };
+    if (projectName) {
+      filter.projects = projectName;
+    }
+  } else {
+    if (!names.length) {
+      return { _id: { $in: [] } };
+    }
+    filter.role = "EMPLOYEE";
+    filter.projects = projectName ? projectName : { $in: names };
+  }
+
+  if (q) {
+    const regex = new RegExp(q, "i");
+    const orClause = [
+      { fullName: regex },
+      { employeeNo: regex },
+      { email: regex },
+      { cpNumber: regex },
+      { position: regex },
+      { role: regex },
+    ];
+    filter = { $and: [filter, { $or: orClause }] };
+  }
+
+  return filter;
 }
 
 router.post(
@@ -67,6 +120,8 @@ router.post(
       .notEmpty()
       .isLength({ min: 8 })
       .withMessage("Password must be at least 8 characters and is required"),
+    body("adminScope").optional().isIn(["SYSTEM", "PROJECT"]),
+    body("adminProjectIds").optional().isArray(),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
@@ -85,8 +140,36 @@ router.post(
     const rawPassword = req.body.password;
     const passwordHash = await bcrypt.hash(rawPassword, 10);
 
+    const isSys = isGlobalAdmin(req.user);
+    let role = req.body.role;
+    let adminScope = "SYSTEM";
+    let adminProjectIds = [];
+
+    if (!isSys) {
+      role = "EMPLOYEE";
+      const projCheck = assertEmployeeProjectsAllowed(req.user, req.body.projects);
+      if (!projCheck.ok) {
+        return res.status(403).json({ message: projCheck.message });
+      }
+    } else if (role === "ADMIN") {
+      adminScope = req.body.adminScope === "PROJECT" ? "PROJECT" : "SYSTEM";
+      adminProjectIds = parseAdminProjectIdsFromBody(req.body);
+      if (adminScope === "PROJECT") {
+        if (!adminProjectIds.length) {
+          return res
+            .status(400)
+            .json({ message: "Project administrators must be assigned at least one project." });
+        }
+        const oidList = adminProjectIds.map((id) => new mongoose.Types.ObjectId(id));
+        const count = await Project.countDocuments({ _id: { $in: oidList } });
+        if (count !== adminProjectIds.length) {
+          return res.status(400).json({ message: "One or more project ids are invalid." });
+        }
+      }
+    }
+
     const newUser = await User.create({
-      role: req.body.role,
+      role,
       employeeNo,
       fullName: req.body.fullName.trim(),
       email,
@@ -96,6 +179,8 @@ router.post(
       branch: (req.body.branch || "").trim(),
       status: req.body.status || "ACTIVE",
       passwordHash,
+      adminScope: role === "ADMIN" ? adminScope : "SYSTEM",
+      adminProjectIds: role === "ADMIN" && adminScope === "PROJECT" ? adminProjectIds : [],
     });
     res.status(201).json({ employee: mapEmployeeRow(newUser) });
 
@@ -186,22 +271,15 @@ router.get(
   asyncHandler(async (req, res) => {
     const q = (req.query.q || "").trim();
     const projectName = (req.query.projectName || "").trim();
-    const filter = { role: { $in: ["EMPLOYEE", "ADMIN"] } };
 
-    if (q) {
-      const regex = new RegExp(q, "i");
-      filter.$or = [
-        { fullName: regex },
-        { employeeNo: regex },
-        { email: regex },
-        { cpNumber: regex },
-        { position: regex },
-        { role: regex },
-      ];
+    if (!isGlobalAdmin(req.user) && projectName) {
+      const names = projectScopedAllowedNames(req.user);
+      if (!names.includes(projectName)) {
+        return res.status(403).json({ message: "You do not have access to that project." });
+      }
     }
-    if (projectName) {
-      filter.projects = projectName;
-    }
+
+    const filter = buildEmployeeListFilter(req.user, q, projectName);
 
     const pageRaw = req.query.page;
     const pageSizeRaw = req.query.pageSize;
@@ -273,6 +351,17 @@ router.get(
       return res.status(404).json({ message: "Employee not found" });
     }
 
+    if (!isGlobalAdmin(req.user)) {
+      if (user.role === "ADMIN") {
+        return res.status(404).json({ message: "Employee not found" });
+      }
+      const names = projectScopedAllowedNames(req.user);
+      const proj = (user.projects || "").trim();
+      if (!names.includes(proj)) {
+        return res.status(404).json({ message: "Employee not found" });
+      }
+    }
+
     return res.json({ employee: mapEmployeeRow(user) });
   })
 );
@@ -307,6 +396,8 @@ router.put(
       .isString()
       .isLength({ min: 8 })
       .withMessage("Password must be at least 8 characters"),
+    body("adminScope").optional().isIn(["SYSTEM", "PROJECT"]),
+    body("adminProjectIds").optional().isArray(),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
@@ -318,6 +409,24 @@ router.put(
     const employee = await User.findById(employeeId).lean();
     if (!employee) {
       return res.status(404).json({ message: "Employee not found" });
+    }
+
+    if (!isGlobalAdmin(req.user)) {
+      if (employee.role === "ADMIN") {
+        return res.status(403).json({ message: "You cannot modify administrator accounts." });
+      }
+      const names = projectScopedAllowedNames(req.user);
+      const prevProj = (employee.projects || "").trim();
+      if (!names.includes(prevProj)) {
+        return res.status(404).json({ message: "Employee not found" });
+      }
+      if (req.body.role !== "EMPLOYEE") {
+        return res.status(403).json({ message: "You cannot assign the administrator role." });
+      }
+      const projCheck = assertEmployeeProjectsAllowed(req.user, req.body.projects);
+      if (!projCheck.ok) {
+        return res.status(403).json({ message: projCheck.message });
+      }
     }
 
     const email = req.body.email.toLowerCase().trim();
@@ -343,6 +452,32 @@ router.put(
       branch: (req.body.branch || "").trim(),
       status: req.body.status || "ACTIVE",
     };
+
+    if (isGlobalAdmin(req.user)) {
+      if (req.body.role === "ADMIN") {
+        const adminScope = req.body.adminScope === "PROJECT" ? "PROJECT" : "SYSTEM";
+        const adminProjectIds = parseAdminProjectIdsFromBody(req.body);
+        updateData.adminScope = adminScope;
+        if (adminScope === "PROJECT") {
+          if (!adminProjectIds.length) {
+            return res
+              .status(400)
+              .json({ message: "Project administrators must be assigned at least one project." });
+          }
+          const oidList = adminProjectIds.map((id) => new mongoose.Types.ObjectId(id));
+          const count = await Project.countDocuments({ _id: { $in: oidList } });
+          if (count !== adminProjectIds.length) {
+            return res.status(400).json({ message: "One or more project ids are invalid." });
+          }
+          updateData.adminProjectIds = adminProjectIds;
+        } else {
+          updateData.adminProjectIds = [];
+        }
+      } else {
+        updateData.adminScope = "SYSTEM";
+        updateData.adminProjectIds = [];
+      }
+    }
 
     if (req.body.password && req.body.password.trim()) {
       updateData.passwordHash = await bcrypt.hash(req.body.password, 10);
@@ -371,6 +506,17 @@ router.delete(
     const employee = await User.findById(employeeId).lean();
     if (!employee) {
       return res.status(404).json({ message: "Employee not found" });
+    }
+
+    if (!isGlobalAdmin(req.user)) {
+      if (employee.role === "ADMIN") {
+        return res.status(403).json({ message: "You cannot delete administrator accounts." });
+      }
+      const names = projectScopedAllowedNames(req.user);
+      const proj = (employee.projects || "").trim();
+      if (!names.includes(proj)) {
+        return res.status(404).json({ message: "Employee not found" });
+      }
     }
 
     await User.findByIdAndDelete(employeeId);
@@ -429,7 +575,11 @@ router.get(
       if (to) filter.capturedAt.$lte = new Date(to);
     }
     if (projectName && projectName.trim()) {
-      filter.projectName = projectName.trim();
+      const pn = projectName.trim();
+      if (!canAccessProjectName(req.user, pn)) {
+        return res.status(403).json({ message: "You do not have access to that project." });
+      }
+      filter.projectName = pn;
     }
 
     let employeeIds = null;
@@ -444,9 +594,11 @@ router.get(
       filter.employeeId = { $in: employeeIds };
     }
 
+    const scopedFilter = mergeCaptureFilter(req.user, filter);
+
     const countOnlyFlag = countOnly === "1" || countOnly === "true";
     if (countOnlyFlag) {
-      const total = await Capture.countDocuments(filter);
+      const total = await Capture.countDocuments(scopedFilter);
       return res.json({ total });
     }
 
@@ -461,10 +613,10 @@ router.get(
     ) {
       const ps = Math.min(Math.max(pageSizeNum, 1), 100);
       const pg = Math.max(pageNum, 1);
-      const total = await Capture.countDocuments(filter);
+      const total = await Capture.countDocuments(scopedFilter);
       const skip = (pg - 1) * ps;
 
-      const captures = await Capture.find(filter)
+      const captures = await Capture.find(scopedFilter)
         .sort({ capturedAt: -1, createdAt: -1 })
         .skip(skip)
         .limit(ps)
@@ -472,7 +624,7 @@ router.get(
         .lean();
 
       const projectAgg = await Capture.aggregate([
-        { $match: filter },
+        { $match: scopedFilter },
         { $group: { _id: "$projectName", count: { $sum: 1 } } },
       ]);
       const projectCounts = {};
@@ -496,7 +648,7 @@ router.get(
 
     const rowLimit = limit ? Math.min(parseInt(limit, 10), 5000) : 2000;
 
-    const captures = await Capture.find(filter)
+    const captures = await Capture.find(scopedFilter)
       .sort({ capturedAt: -1, createdAt: -1 })
       .limit(rowLimit)
       .populate("employeeId", "fullName employeeNo email role branch")
@@ -527,8 +679,11 @@ router.post(
     if (!isValidObjectId(captureId)) {
       return res.status(400).json({ message: "Invalid report id" });
     }
-    const captureExists = await Capture.findById(captureId).select("_id").lean();
-    if (!captureExists) {
+    const captureRow = await Capture.findById(captureId).select("projectName").lean();
+    if (!captureRow) {
+      return res.status(404).json({ message: "Report not found" });
+    }
+    if (!canAccessProjectName(req.user, captureRow.projectName || "")) {
       return res.status(404).json({ message: "Report not found" });
     }
     await User.findByIdAndUpdate(req.user.id, {
@@ -553,6 +708,10 @@ router.get(
       .lean();
 
     if (!c) {
+      return res.status(404).json({ message: "Report not found" });
+    }
+
+    if (!canAccessProjectName(req.user, c.projectName || "")) {
       return res.status(404).json({ message: "Report not found" });
     }
 
@@ -584,6 +743,7 @@ router.get(
 
 router.patch(
   "/app-settings/auto-send-report",
+  requireSystemAdmin,
   [
     body("enabled").isBoolean().withMessage("enabled is required"),
   ],
@@ -643,6 +803,7 @@ router.post(
 
 router.get(
   "/activity-log",
+  requireSystemAdmin,
   [
     query("page").optional().isInt({ min: 1 }),
     query("pageSize").optional().isInt({ min: 1, max: 100 }),
@@ -708,6 +869,7 @@ router.get(
 
 router.post(
   "/projects",
+  requireSystemAdmin,
   [
     body("name").isString().trim().notEmpty().withMessage("name is required"),
   ],
@@ -715,9 +877,13 @@ router.post(
   asyncHandler(async (req, res) => {
     const name = req.body.name.trim();
 
-    const existing = await Project.findOne({ name }).lean();
-    if (existing) {
-      return res.status(409).json({ message: "Project name already exists" });
+    const existingCi = await Project.findOne({
+      name: new RegExp(`^${escapeRegex(name)}$`, "i"),
+    }).lean();
+    if (existingCi) {
+      return res.status(409).json({
+        message: "A project with this name already exists (matching is case-insensitive).",
+      });
     }
 
     const project = await Project.create({
@@ -740,10 +906,11 @@ router.get(
   validateRequest,
   asyncHandler(async (req, res) => {
     const q = (req.query.q || "").trim();
-    const filter = {};
+    let filter = {};
     if (q) {
       filter.name = new RegExp(q, "i");
     }
+    filter = mergeProjectsFilter(req.user, filter);
 
     const pageRaw = req.query.page;
     const pageSizeRaw = req.query.pageSize;
@@ -771,7 +938,7 @@ router.get(
         .lean();
 
       const mapped = projects.map((p) => ({
-        id: p._id,
+        id: String(p._id),
         name: p.name,
         createdAt: p.createdAt,
       }));
@@ -797,7 +964,7 @@ router.get(
       .lean();
 
     const mapped = projects.map((p) => ({
-      id: p._id,
+      id: String(p._id),
       name: p.name,
       createdAt: p.createdAt,
     }));
@@ -824,10 +991,20 @@ router.put(
       return res.status(404).json({ message: "Project not found" });
     }
 
+    const allowed = await canAccessProjectId(req.user, projectId);
+    if (!allowed) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
     const name = req.body.name.trim();
-    const existing = await Project.findOne({ name, _id: { $ne: projectId } }).lean();
-    if (existing) {
-      return res.status(409).json({ message: "Project name already exists" });
+    const existingCi = await Project.findOne({
+      name: new RegExp(`^${escapeRegex(name)}$`, "i"),
+      _id: { $ne: projectId },
+    }).lean();
+    if (existingCi) {
+      return res.status(409).json({
+        message: "A project with this name already exists (matching is case-insensitive).",
+      });
     }
 
     const updated = await Project.findByIdAndUpdate(projectId, { name }, { returnDocument: "after" }).lean();
@@ -845,6 +1022,7 @@ router.put(
 
 router.delete(
   "/projects/:id",
+  requireSystemAdmin,
   [param("id").isString().withMessage("Invalid project id")],
   validateRequest,
   asyncHandler(async (req, res) => {
@@ -867,6 +1045,7 @@ router.delete(
 
 router.post(
   "/designations",
+  requireSystemAdmin,
   [body("name").isString().trim().notEmpty().withMessage("name is required")],
   validateRequest,
   asyncHandler(async (req, res) => {
@@ -960,6 +1139,7 @@ router.get(
 
 router.put(
   "/designations/:id",
+  requireSystemAdmin,
   [
     param("id").isString().withMessage("Invalid designation id"),
     body("name").isString().trim().notEmpty().withMessage("name is required"),
@@ -995,6 +1175,7 @@ router.put(
 
 router.delete(
   "/designations/:id",
+  requireSystemAdmin,
   [param("id").isString().withMessage("Invalid designation id")],
   validateRequest,
   asyncHandler(async (req, res) => {

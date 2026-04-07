@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { Moon, Send, Sun } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
+import { isSystemAdmin } from "../../lib/adminPermissions";
 import { addActivityLog } from "../../lib/adminActivityLog";
 
 export default function AdminSettingsPage() {
@@ -13,6 +14,7 @@ export default function AdminSettingsPage() {
     toggleAutoSendReport,
   } = useTheme();
   const { user } = useAuth();
+  const canChangeGlobalSettings = isSystemAdmin(user);
   const isDark = theme === "dark";
 
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
@@ -70,32 +72,34 @@ export default function AdminSettingsPage() {
             </button>
           </div>
 
-          <div className="flex w-full items-center justify-between gap-4 rounded-xl border border-navy-100 p-5 dark:border-navy-700">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <Send size={20} className={autoSendReport ? "text-navy-600 dark:text-navy-400" : "text-navy-400 dark:text-navy-500"} />
-              <div>
-                <p className="text-sm font-medium text-navy-900 dark:text-white">Auto Send Report</p>
-                <p className="text-xs text-navy-600 dark:text-navy-400">
-                  {autoSendReport ? "Auto send report is enabled" : "Auto send report is disabled"}
-                </p>
+          {canChangeGlobalSettings && (
+            <div className="flex w-full items-center justify-between gap-4 rounded-xl border border-navy-100 p-5 dark:border-navy-700">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Send size={20} className={autoSendReport ? "text-navy-600 dark:text-navy-400" : "text-navy-400 dark:text-navy-500"} />
+                <div>
+                  <p className="text-sm font-medium text-navy-900 dark:text-white">Auto Send Report</p>
+                  <p className="text-xs text-navy-600 dark:text-navy-400">
+                    {autoSendReport ? "Auto send report is enabled" : "Auto send report is disabled"}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => void addActivityAndToggleAutoSend()}
-              disabled={isAutoSendReportLoading}
-              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
-                autoSendReport ? "bg-navy-500" : "bg-navy-200"
-              } ${isAutoSendReportLoading ? "opacity-60 cursor-not-allowed" : ""}`}
-            >
-              <span
-                className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                  autoSendReport ? "translate-x-6" : "translate-x-1"
-                }`}
-              />
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => void addActivityAndToggleAutoSend()}
+                disabled={isAutoSendReportLoading}
+                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
+                  autoSendReport ? "bg-navy-500" : "bg-navy-200"
+                } ${isAutoSendReportLoading ? "opacity-60 cursor-not-allowed" : ""}`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                    autoSendReport ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

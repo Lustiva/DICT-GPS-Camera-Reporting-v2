@@ -2,15 +2,27 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 const nodemailer = require("nodemailer");
 const { body } = require("express-validator");
 const User = require("../models/User");
+const Project = require("../models/Project");
 const AppSetting = require("../models/AppSetting");
 const { requireAuth } = require("../middleware/auth");
 const validateRequest = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
 
 const router = express.Router();
+
+async function assignedProjectsForIds(rawIds) {
+  const oidList = (rawIds || [])
+    .map((id) => String(id))
+    .filter((id) => mongoose.Types.ObjectId.isValid(id))
+    .map((id) => new mongoose.Types.ObjectId(id));
+  if (!oidList.length) return [];
+  const rows = await Project.find({ _id: { $in: oidList } }).select("name").lean();
+  return rows.map((p) => ({ id: String(p._id), name: p.name }));
+}
 
 function signToken(user) {
   return jwt.sign(
@@ -50,6 +62,15 @@ router.post(
 
     const role = (user.role && String(user.role).toUpperCase()) === "ADMIN" ? "ADMIN" : "EMPLOYEE";
     const token = signToken({ ...user, role });
+    const adminScope =
+      role === "ADMIN"
+        ? String(user.adminScope || "SYSTEM").toUpperCase() === "PROJECT"
+          ? "PROJECT"
+          : "SYSTEM"
+        : undefined;
+    const assignedProjects =
+      role === "ADMIN" && adminScope === "PROJECT" ? await assignedProjectsForIds(user.adminProjectIds) : undefined;
+
     return res.json({
       token,
       role,
@@ -65,6 +86,8 @@ router.post(
         status: user.status || "ACTIVE",
         role,
         theme: user.theme || "light",
+        ...(role === "ADMIN" ? { adminScope } : {}),
+        ...(assignedProjects !== undefined ? { assignedProjects } : {}),
       },
     });
   })
@@ -75,6 +98,17 @@ router.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const role = (req.user.role && String(req.user.role).toUpperCase()) === "ADMIN" ? "ADMIN" : "EMPLOYEE";
+    const adminScope =
+      role === "ADMIN"
+        ? String(req.user.adminScope || "SYSTEM").toUpperCase() === "PROJECT"
+          ? "PROJECT"
+          : "SYSTEM"
+        : undefined;
+    const assignedProjects =
+      role === "ADMIN" && adminScope === "PROJECT"
+        ? await assignedProjectsForIds(req.user.adminProjectIds)
+        : undefined;
+
     res.json({
       profile: {
         id: req.user.id,
@@ -88,6 +122,8 @@ router.get(
         status: req.user.status || "ACTIVE",
         role,
         theme: req.user.theme || "light",
+        ...(role === "ADMIN" ? { adminScope } : {}),
+        ...(assignedProjects !== undefined ? { assignedProjects } : {}),
       },
     });
   })

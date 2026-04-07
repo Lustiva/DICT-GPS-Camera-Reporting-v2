@@ -2,6 +2,7 @@ import axios from "axios";
 import { CheckCircle2, SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
+import { isSystemAdmin } from "../../lib/adminPermissions";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api } from "../../lib/api";
 import {
@@ -15,6 +16,7 @@ const PROJECTS_PAGE_STORAGE_KEY = "dict_admin_projects_page_size";
 
 export default function AdminProjectsPage() {
   const { user } = useAuth();
+  const canManageAllProjects = isSystemAdmin(user);
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectsPage, setProjectsPage] = useState(1);
@@ -288,35 +290,37 @@ export default function AdminProjectsPage() {
         </div>
       )}
 
-      <section className="rounded-xl border border-navy-200 bg-navy-50 p-3 dark:border-navy-700 dark:bg-navy-800">
-        <form
-          onSubmit={handleCreateProject}
-          className="flex flex-col gap-2 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-3"
-        >
-          <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-            Add project
-          </span>
-          <input
-            type="text"
-            value={newProjectName}
-            onChange={(e) => setNewProjectName(e.target.value)}
-            placeholder="Enter project name"
-            className="h-9 min-w-0 flex-1 rounded-lg border border-navy-200 bg-white px-2.5 text-sm text-navy-900 outline-none focus:border-navy-400 sm:max-w-md dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-          />
-          <button
-            type="submit"
-            disabled={creating}
-            className="h-9 shrink-0 rounded-lg bg-navy-900 px-4 text-xs font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
+      {canManageAllProjects && (
+        <section className="rounded-xl border border-navy-200 bg-navy-50 p-3 dark:border-navy-700 dark:bg-navy-800">
+          <form
+            onSubmit={handleCreateProject}
+            className="flex flex-col gap-2 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-3"
           >
-            {creating ? "Saving…" : "Add Project"}
-          </button>
-        </form>
-        {createError && !editingProjectId && (
-          <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
-            {createError}
-          </p>
-        )}
-      </section>
+            <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+              Add project
+            </span>
+            <input
+              type="text"
+              value={newProjectName}
+              onChange={(e) => setNewProjectName(e.target.value)}
+              placeholder="Enter project name"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-navy-200 bg-white px-2.5 text-sm text-navy-900 outline-none focus:border-navy-400 sm:max-w-md dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
+            />
+            <button
+              type="submit"
+              disabled={creating}
+              className="h-9 shrink-0 rounded-lg bg-navy-900 px-4 text-xs font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
+            >
+              {creating ? "Saving…" : "Add Project"}
+            </button>
+          </form>
+          {createError && !editingProjectId && (
+            <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400">
+              {createError}
+            </p>
+          )}
+        </section>
+      )}
 
       <section className="space-y-3">
         <h1 className="text-lg font-semibold text-navy-950 dark:text-white">Projects</h1>
@@ -383,14 +387,16 @@ export default function AdminProjectsPage() {
                           >
                             <SquarePen size={16} />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeletingProject(project)}
-                            className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
-                            title="Delete project"
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                          {canManageAllProjects && (
+                            <button
+                              type="button"
+                              onClick={() => setDeletingProject(project)}
+                              className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
+                              title="Delete project"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

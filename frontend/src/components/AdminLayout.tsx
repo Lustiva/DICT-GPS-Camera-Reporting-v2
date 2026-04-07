@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
 import LogoutButton from "./LogoutButton";
 import { useAuth } from "../context/AuthContext";
+import { isSystemAdmin } from "../lib/adminPermissions";
 import AppLogo from "./AppLogo";
 
 export default function AdminLayout() {
@@ -57,9 +58,23 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="hidden sm:block text-right">
-              <p className="text-sm font-semibold text-navy-900 dark:text-white">{user?.fullName}</p>
-              <p className="text-xs text-navy-700 dark:text-navy-400">{user?.email}</p>
+            <div className="max-w-[min(100vw-8rem,14rem)] text-right sm:max-w-none">
+              <p className="truncate text-sm font-semibold text-navy-900 dark:text-white">{user?.fullName}</p>
+              <p className="truncate text-xs text-navy-700 dark:text-navy-400">{user?.email}</p>
+              {user?.role === "ADMIN" && (
+                <p
+                  className="mt-0.5 truncate text-[11px] font-semibold text-emerald-800 dark:text-emerald-400"
+                  title={
+                    user.adminScope === "PROJECT"
+                      ? `Project admin — ${user.assignedProjects?.map((p) => p.name).join(", ") || "assigned projects"}`
+                      : "Full access to all projects and settings"
+                  }
+                >
+                  {user.adminScope === "PROJECT"
+                    ? `Project admin${user.assignedProjects?.length ? ` · ${user.assignedProjects.map((p) => p.name).join(", ")}` : ""}`
+                    : "System administrator"}
+                </p>
+              )}
             </div>
             <LogoutButton />
           </div>
@@ -119,14 +134,16 @@ export default function AdminLayout() {
               <Settings size={16} />
               Settings
             </NavLink>
-            <NavLink
-              to="/admin/activity-log"
-              onClick={() => setMobileNavOpen(false)}
-              className={({ isActive }) => navLinkClass(isActive)}
-            >
-              <ScrollText size={16} />
-              Activity Log
-            </NavLink>
+            {isSystemAdmin(user) && (
+              <NavLink
+                to="/admin/activity-log"
+                onClick={() => setMobileNavOpen(false)}
+                className={({ isActive }) => navLinkClass(isActive)}
+              >
+                <ScrollText size={16} />
+                Activity Log
+              </NavLink>
+            )}
           </nav>
         </aside>
 
