@@ -79,59 +79,58 @@ export default function AdminReportDetailPage() {
 
       <div className="grid gap-5 xl:grid-cols-[1.3fr_1fr]">
         <section className="space-y-3">
-          <h1 className="text-xl font-semibold text-navy-950">
+          <h1 className="text-xl font-semibold text-navy-950 dark:text-white">
             {report.projectName || 'No Project'} Report
           </h1>
           <img
             src={getImageUrl(report.imageUrl)}
             alt={report.projectName || 'Report'}
-            className="w-full rounded-xl border border-navy-200"
+            className="w-full rounded-xl border border-navy-200 dark:border-navy-700"
           />
         </section>
 
         <section className="space-y-4">
-          <div className="rounded-xl border border-navy-200 bg-navy-50 p-4 dark:border-navy-700 dark:bg-navy-800">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+          <div className="rounded-xl border border-navy-200 bg-gradient-to-br from-navy-50 to-sky-50/60 p-4 dark:border-navy-700 dark:from-navy-800 dark:to-navy-800/80">
+            <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-navy-700 dark:text-navy-300">
               Employee Profile
             </h2>
-            <div className="mt-2 space-y-1 text-sm text-navy-900 dark:text-navy-100">
-              <p>
-                <span className="font-medium">Full Name:</span>{" "}
-                {employee?.fullName || "Unknown"}
-              </p>
-              <p>
-                <span className="font-medium">Employee No:</span>{" "}
-                {employee?.employeeNo || "N/A"}
-              </p>
-              <p>
-                <span className="font-medium">Email:</span>{" "}
-                {employee?.email || "N/A"}
-              </p>
+            <div className="space-y-2">
+              {[
+                ["Full Name", employee?.fullName || "Unknown"],
+                ["Employee No", employee?.employeeNo || "N/A"],
+                ["Email", employee?.email || "N/A"],
+                ...(employee?.position ? [["Position", employee.position] as const] : []),
+                ...(employee?.branch ? [["Branch / Office", employee.branch] as const] : []),
+              ].map(([label, value]) => (
+                <div key={label} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className="min-w-[7rem] shrink-0 text-xs font-semibold text-navy-600 dark:text-navy-400">
+                    {label}
+                  </span>
+                  <span className="text-sm text-navy-900 dark:text-navy-100 break-all">{value}</span>
+                </div>
+              ))}
             </div>
           </div>
 
           <div className="rounded-xl border border-navy-200 bg-white p-4 dark:border-navy-700 dark:bg-navy-900">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+            <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-navy-700 dark:text-navy-300">
               Capture Metadata
             </h2>
-            <div className="mt-2 space-y-1 text-sm text-navy-900 dark:text-navy-100">
-              <p>
-                <span className="font-medium">Address:</span> {report.address}
-              </p>
-              <p>
-                <span className="font-medium">Coordinates:</span>{" "}
-                {Number(report.lat).toFixed(6)}, {Number(report.lng).toFixed(6)}
-              </p>
-              <p>
-                <span className="font-medium">Captured At:</span>{" "}
-                {new Date(report.capturedAt).toLocaleString()}
-              </p>
-              {report.projectName && (
-                <p>
-                  <span className="font-medium">Project:</span>{" "}
-                  {report.projectName}
-                </p>
-              )}
+            <div className="space-y-2">
+              {[
+                ["Project", report.projectName || "No Project"],
+                ["Address", report.address],
+                ["Coordinates", `${Number(report.lat).toFixed(6)}, ${Number(report.lng).toFixed(6)}`],
+                ["Captured At", new Date(report.capturedAt).toLocaleString()],
+                ...(report.createdAt ? [["Submitted At", new Date(report.createdAt).toLocaleString()] as const] : []),
+              ].map(([label, value]) => (
+                <div key={label} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className="min-w-[7rem] shrink-0 text-xs font-semibold text-navy-600 dark:text-navy-400">
+                    {label}
+                  </span>
+                  <span className="text-sm text-navy-900 dark:text-navy-100 break-words">{value}</span>
+                </div>
+              ))}
             </div>
           </div>
         </section>

@@ -59,6 +59,7 @@ const requireAuth = asyncHandler(async (req, res, next) => {
       branch: user.branch || "",
       status: user.status,
       theme: user.theme || "light",
+      profileImageUrl: user.profileImageUrl || "",
       adminScope,
       adminProjectIds,
       allowedProjectNames,

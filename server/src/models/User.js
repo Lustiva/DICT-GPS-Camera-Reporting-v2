@@ -29,6 +29,8 @@ const userSchema = new mongoose.Schema(
     position: { type: String, default: "", trim: true },
     projects: { type: String, default: "", trim: true },
     branch: { type: String, default: "", trim: true },
+    /** Public URL path served from /uploads (e.g. /uploads/profile-....jpg) */
+    profileImageUrl: { type: String, default: "", trim: true },
     status: {
       type: String,
       enum: ["ACTIVE", "INACTIVE"],
@@ -53,6 +55,9 @@ const userSchema = new mongoose.Schema(
     pendingEmail: { type: String, default: "" },
     emailVerificationCode: { type: String, default: "" },
     emailVerificationExpires: { type: Date, default: null },
+    /** SHA-256 hex of raw reset token; cleared after successful reset */
+    passwordResetTokenHash: { type: String, default: "" },
+    passwordResetExpires: { type: Date, default: null },
     /** Capture IDs this admin has marked as viewed (notifications). */
     viewedCaptureIds: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Capture" }],

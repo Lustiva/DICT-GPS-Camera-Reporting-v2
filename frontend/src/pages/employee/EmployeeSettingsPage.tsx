@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Moon,
   Sun,
@@ -11,10 +11,12 @@ import {
   AlertCircle,
   Loader2,
   X,
+  Pencil,
 } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
-import { api } from "../../lib/api";
+import { api, getImageUrl } from "../../lib/api";
+import EditProfileModal from "../../components/EditProfileModal";
 import axios from "axios";
 
 interface AlertState {
@@ -29,6 +31,8 @@ export default function EmployeeSettingsPage() {
 
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
+  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
+  const [avatarBroken, setAvatarBroken] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -133,6 +137,10 @@ export default function EmployeeSettingsPage() {
     }
   };
 
+  useEffect(() => {
+    setAvatarBroken(false);
+  }, [user?.profileImageUrl]);
+
   const handleVerifyEmailChange = async () => {
     setEmailAlert(null);
 
@@ -166,6 +174,38 @@ export default function EmployeeSettingsPage() {
     <div className="h-full min-h-0 overflow-y-auto bg-slate-50 dark:bg-navy-950 pb-16">
       <div className="mx-auto w-full max-w-6xl space-y-6 p-4">
       <h1 className="text-2xl font-bold text-navy-950 dark:text-white">Settings</h1>
+
+      <div className="rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
+        <h2 className="mb-4 text-lg font-semibold text-navy-950 dark:text-white">Profile</h2>
+        <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+          <div className="flex shrink-0 items-center">
+            {user?.profileImageUrl && !avatarBroken ? (
+              <img
+                src={getImageUrl(user.profileImageUrl)}
+                alt=""
+                onError={() => setAvatarBroken(true)}
+                className="h-20 w-20 rounded-full object-cover ring-4 ring-navy-100 dark:ring-navy-700"
+              />
+            ) : (
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-navy-600 to-navy-800 text-2xl font-bold text-white ring-4 ring-navy-100 dark:ring-navy-700">
+                {(user?.fullName || user?.email || "?").charAt(0).toUpperCase()}
+              </div>
+            )}
+          </div>
+          <div className="min-w-0 flex-1 text-center sm:text-left">
+            <p className="text-lg font-semibold text-navy-950 dark:text-white">{user?.fullName}</p>
+            <p className="text-sm text-navy-600 dark:text-navy-400">{user?.email}</p>
+            <button
+              type="button"
+              onClick={() => setShowEditProfileModal(true)}
+              className="mt-3 inline-flex items-center gap-2 rounded-lg border-2 border-navy-300 bg-white px-4 py-2 text-sm font-medium text-navy-700 shadow-sm transition-colors hover:border-navy-400 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-200 dark:hover:bg-navy-800"
+            >
+              <Pencil size={16} aria-hidden />
+              Edit profile
+            </button>
+          </div>
+        </div>
+      </div>
 
       <div className="rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
         <h2 className="mb-4 text-lg font-semibold text-navy-950 dark:text-white">Appearance</h2>
@@ -480,6 +520,8 @@ export default function EmployeeSettingsPage() {
           </div>
         </div>
       )}
+
+      <EditProfileModal open={showEditProfileModal} onClose={() => setShowEditProfileModal(false)} />
       </div>
     </div>
   );

@@ -12,6 +12,8 @@ export interface UserProfile {
   employeeNo: string;
   fullName: string;
   email: string;
+  /** Server path e.g. /uploads/profile-....jpg */
+  profileImageUrl?: string;
   cpNumber?: string;
   position?: string;
   projects?: string;
