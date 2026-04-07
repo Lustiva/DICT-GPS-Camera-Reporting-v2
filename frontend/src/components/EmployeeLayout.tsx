@@ -7,13 +7,13 @@ export default function EmployeeLayout() {
     <div className="flex min-h-screen w-full flex-col bg-mesh font-sans">
       <TopNavbar />
 
-      <main className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden bg-transparent pt-4 pb-24 px-4 animate-fade-in-up">
+      <main className="app-shell flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden bg-transparent pt-3 sm:pt-4 pb-24 animate-fade-in-up">
         <Outlet />
       </main>
 
       {/* Floating Bottom Navigation */}
-      <div className="fixed bottom-6 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
-        <nav className="flex h-16 w-full max-w-sm items-center justify-around rounded-full glass-panel pointer-events-auto px-2 shadow-glass">
+      <div className="fixed bottom-4 sm:bottom-6 left-0 right-0 z-50 flex justify-center px-4 sm:px-6 pointer-events-none">
+        <nav className="flex h-16 w-full max-w-sm sm:max-w-md items-center justify-around rounded-full glass-panel pointer-events-auto px-2 shadow-glass">
           <NavLink
             to="/employee/camera"
             className={({ isActive }) =>

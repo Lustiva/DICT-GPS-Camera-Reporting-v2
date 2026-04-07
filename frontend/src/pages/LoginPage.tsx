@@ -241,7 +241,7 @@ export default function LoginPage() {
         aria-hidden
       />
 
-      <div className="relative z-10 mx-auto grid min-h-screen w-full max-w-[1200px] grid-cols-1 gap-10 px-6 py-10 sm:px-10 lg:grid-cols-2 lg:items-center lg:px-16">
+      <div className="relative z-10 mx-auto grid min-h-screen w-full max-w-[1200px] grid-cols-1 gap-8 sm:gap-10 app-shell py-8 sm:py-10 lg:grid-cols-2 lg:items-center">
         <div className="flex flex-col justify-center text-center lg:text-left">
           <div className="mb-5 inline-flex items-center justify-center gap-3 lg:justify-start">
             <MatrixPixelLogo src="/dict-logo.png" size={96} />
@@ -283,7 +283,7 @@ export default function LoginPage() {
         </div>
 
         <div className="mx-auto w-full max-w-[460px] lg:ml-auto lg:mr-0">
-          <div className="rounded-2xl border border-white/20 bg-white/12 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+          <div className="rounded-2xl border border-white/20 bg-white/12 p-5 sm:p-6 lg:p-8 shadow-2xl backdrop-blur-xl">
             {!panelOpen ? (
               <div className="space-y-4">
                 <div>
@@ -440,7 +440,7 @@ export default function LoginPage() {
           aria-modal="true"
           aria-label="Reset password"
         >
-          <div className="relative w-full max-w-md rounded-2xl border border-white/15 bg-[#0f172a]/95 p-6 shadow-2xl">
+          <div className="relative w-full max-w-md rounded-2xl border border-white/15 bg-[#0f172a]/95 p-4 sm:p-6 shadow-2xl">
             <button
               type="button"
               onClick={() => setForgotOpen(false)}

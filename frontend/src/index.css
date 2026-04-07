@@ -61,6 +61,14 @@ body {
 
 /* Glassmorphism Utilities */
 @layer utilities {
+  .app-shell {
+    @apply w-full px-4 sm:px-6 lg:px-8 xl:px-10;
+  }
+
+  .app-content-pad {
+    @apply p-4 sm:p-6 lg:p-8;
+  }
+
   .glass-panel {
     @apply bg-white/70 backdrop-blur-xl border border-white/40 shadow-glass;
   }

@@ -15,8 +15,8 @@ export default function TopNavbar() {
   }, [user?.profileImageUrl]);
 
   return (
-    <header className="sticky top-2 z-40 shrink-0 mx-4 mt-2 rounded-2xl glass-panel">
-      <div className="flex h-14 w-full items-center justify-between px-4">
+    <header className="sticky top-2 z-40 shrink-0 mx-3 sm:mx-4 mt-2 rounded-2xl glass-panel">
+      <div className="flex h-14 w-full items-center justify-between px-3 sm:px-4">
         <Link to="/employee/camera" className="shrink-0 transition-transform hover:scale-105">
           <AppLogo
             showLabel={true}
@@ -47,7 +47,7 @@ export default function TopNavbar() {
             </div>
           )}
           
-          <div className="h-6 w-px bg-surface-200 dark:bg-surface-700 mx-1"></div>
+          <div className="mx-0.5 sm:mx-1 h-6 w-px bg-surface-200 dark:bg-surface-700"></div>
 
           <button
             onClick={() => navigate("/employee/settings")}
