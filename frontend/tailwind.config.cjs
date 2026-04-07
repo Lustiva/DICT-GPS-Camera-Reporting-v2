@@ -20,7 +20,12 @@ module.exports = {
         }
       },
       boxShadow: {
-        soft: "0 10px 30px rgba(17, 27, 61, 0.12)"
+        soft: "0 10px 30px rgba(17, 27, 61, 0.12)",
+        lift: "0 12px 40px -8px rgba(15, 23, 42, 0.15), 0 4px 16px -4px rgba(59, 130, 246, 0.12)",
+        card: "0 8px 32px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04)"
+      },
+      borderRadius: {
+        "4xl": "2rem"
       },
       keyframes: {
         matrixFloat: {

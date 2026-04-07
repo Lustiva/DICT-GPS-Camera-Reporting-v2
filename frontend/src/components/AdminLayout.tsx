@@ -1,21 +1,49 @@
-import { LayoutDashboard, Users, FolderKanban, MapPin, Settings, ScrollText, Menu, X } from "lucide-react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import {
+  LayoutDashboard,
+  Users,
+  FolderKanban,
+  MapPin,
+  Settings,
+  ScrollText,
+  Menu,
+  X,
+  LogOut,
+} from "lucide-react";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import LogoutButton from "./LogoutButton";
 import { useAuth } from "../context/AuthContext";
+import { AdminHeaderToolbarContext } from "../context/AdminHeaderToolbarContext";
 import { isSystemAdmin } from "../lib/adminPermissions";
 import AppLogo from "./AppLogo";
 
 export default function AdminLayout() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [headerToolbarEl, setHeaderToolbarEl] = useState<HTMLDivElement | null>(null);
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+    setMobileNavOpen(false);
+  };
 
   const navLinkClass = (isActive: boolean) =>
-    `flex items-center gap-2 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium whitespace-nowrap ${
+    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
       isActive
-        ? "bg-navy-900 text-white dark:bg-navy-600"
-        : "text-navy-900 hover:bg-navy-50 dark:text-navy-200 dark:hover:bg-navy-800"
+        ? "bg-white/20 text-white shadow-inner ring-1 ring-white/20"
+        : "text-sky-100/90 hover:bg-white/10 hover:text-white"
     }`;
+
+  const adminRoleTitle =
+    user?.adminScope === "PROJECT"
+      ? `Project admin — ${user.assignedProjects?.map((p) => p.name).join(", ") || "assigned projects"}`
+      : "";
+
+  const adminRoleLine =
+    user?.role === "ADMIN" && user?.adminScope === "PROJECT"
+      ? `Project admin${user.assignedProjects?.length ? ` · ${user.assignedProjects.map((p) => p.name).join(", ")}` : ""}`
+      : "";
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -37,47 +65,38 @@ export default function AdminLayout() {
   }, [mobileNavOpen]);
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-gradient-to-br from-navy-50 via-white to-navy-100 dark:from-navy-950 dark:via-navy-950 dark:to-navy-900">
-      {/* Top bar — sticky so the page uses the browser’s main scrollbar */}
-      <header className="sticky top-0 z-50 flex-none h-14 shrink-0 whitespace-nowrap border-b border-navy-200 bg-white/90 backdrop-blur dark:border-navy-700 dark:bg-navy-900/90">
-        <div className="flex h-full w-full items-center justify-between px-3 sm:px-4">
-          <div className="flex items-center gap-2">
+    <AdminHeaderToolbarContext.Provider value={headerToolbarEl}>
+    <div className="flex min-h-screen w-full flex-col dark:bg-navy-950">
+      {/* Top bar — darker blue; toolbar via portal */}
+      <header className="sticky top-0 z-50 flex h-14 flex-none shrink-0 items-center whitespace-nowrap border-b border-sky-400/25 bg-gradient-to-r from-[#0f3d6b] via-[#0c2847] to-[#0a2540] shadow-md shadow-black/25">
+        <div className="flex h-full w-full min-w-0 items-center justify-between gap-2 px-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2">
             {/* Mobile menu button */}
             <button
               type="button"
               onClick={() => setMobileNavOpen((o) => !o)}
-              className="mr-1 inline-flex items-center justify-center rounded-lg border border-navy-200 bg-white p-1.5 text-navy-800 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-navy-300 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-200 dark:hover:bg-navy-700 md:hidden"
+              className="mr-1 inline-flex items-center justify-center rounded-lg border border-white/20 bg-white/10 p-1.5 text-white hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-sky-400/50 md:hidden"
               aria-label="Toggle admin menu"
             >
               {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
 
-            <Link to="/admin/dashboard" className="flex items-center gap-2">
-              <AppLogo imageClassName="h-9" labelClassName="leading-tight" />
+            <Link
+              to="/admin/dashboard"
+              className="rounded-xl ring-1 ring-transparent transition-shadow hover:ring-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              <AppLogo
+                className="gap-2.5 [&_p:first-of-type]:text-sm [&_p:first-of-type]:font-bold [&_p:first-of-type]:text-white sm:[&_p:first-of-type]:text-base [&_p:last-of-type]:text-[11px] [&_p:last-of-type]:text-sky-200/90"
+                imageClassName="h-10 w-auto object-contain sm:h-11"
+                labelClassName="leading-tight"
+              />
             </Link>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="max-w-[min(100vw-8rem,14rem)] text-right sm:max-w-none">
-              <p className="truncate text-sm font-semibold text-navy-900 dark:text-white">{user?.fullName}</p>
-              <p className="truncate text-xs text-navy-700 dark:text-navy-400">{user?.email}</p>
-              {user?.role === "ADMIN" && (
-                <p
-                  className="mt-0.5 truncate text-[11px] font-semibold text-emerald-800 dark:text-emerald-400"
-                  title={
-                    user.adminScope === "PROJECT"
-                      ? `Project admin — ${user.assignedProjects?.map((p) => p.name).join(", ") || "assigned projects"}`
-                      : "Full access to all projects and settings"
-                  }
-                >
-                  {user.adminScope === "PROJECT"
-                    ? `Project admin${user.assignedProjects?.length ? ` · ${user.assignedProjects.map((p) => p.name).join(", ")}` : ""}`
-                    : "System administrator"}
-                </p>
-              )}
-            </div>
-            <LogoutButton />
-          </div>
+          <div
+            ref={setHeaderToolbarEl}
+            className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1"
+          />
         </div>
       </header>
 
@@ -86,14 +105,37 @@ export default function AdminLayout() {
         {/* Sidebar */}
         <aside
           className={`
-            fixed left-0 top-14 z-50 h-[calc(100vh-3.5rem)] w-[88vw] max-w-[20rem] transform overflow-y-auto overscroll-contain bg-white p-4 shadow-2xl
-            border-r border-navy-200 dark:border-navy-700 dark:bg-navy-900
+            fixed left-0 top-14 z-50 h-[calc(100vh-3.5rem)] w-[88vw] max-w-[20rem] transform overflow-y-auto overscroll-contain border-r border-white/10 bg-gradient-to-b from-[#0f3d6b] via-[#0c2847] to-[#071a2e] p-4 shadow-2xl
             transition-transform duration-200 ease-out
-            md:fixed md:left-0 md:top-14 md:z-30 md:h-[calc(100vh-3.5rem)] md:w-64 md:max-w-none md:translate-x-0 md:overflow-y-auto md:shadow-none
+            md:fixed md:left-0 md:top-14 md:z-30 md:h-[calc(100vh-3.5rem)] md:w-64 md:max-w-none md:translate-x-0 md:overflow-y-auto md:border-r md:shadow-none
             ${mobileNavOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
           `}
         >
-          <nav className="space-y-2">
+          <div className="mb-5 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-sky-400/15 via-white/10 to-violet-500/15 p-3 ring-1 ring-white/15">
+            <div
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-orange-400 text-xs font-bold text-slate-900 shadow-sm ring-2 ring-amber-200/40"
+              aria-hidden
+            >
+              {(user?.fullName || user?.email || "A").charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold leading-tight text-white">
+                {user?.fullName || "Admin"}
+              </p>
+              <p className="mt-0.5 truncate text-[11px] font-normal text-sky-200/90">
+                {user?.email}
+              </p>
+              {adminRoleLine ? (
+                <p
+                  className="mt-0.5 truncate text-[11px] font-semibold text-amber-300"
+                  title={adminRoleTitle}
+                >
+                  {adminRoleLine}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <nav className="space-y-1.5">
             <NavLink
               to="/admin/dashboard"
               onClick={() => setMobileNavOpen(false)}
@@ -144,6 +186,14 @@ export default function AdminLayout() {
                 Activity Log
               </NavLink>
             )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className={`${navLinkClass(false)} w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30`}
+            >
+              <LogOut size={16} aria-hidden />
+              Logout
+            </button>
           </nav>
         </aside>
 
@@ -156,10 +206,11 @@ export default function AdminLayout() {
         )}
 
         {/* Main content — scrolls with the document (native browser scrollbar) */}
-        <main className="flex min-w-0 flex-1 flex-col bg-white p-3 sm:p-4 lg:p-6 dark:bg-navy-950 md:ml-64">
+        <main className="flex min-w-0 flex-1 flex-col p-3 sm:p-4 lg:p-6 md:ml-64">
           <Outlet />
         </main>
       </div>
     </div>
+    </AdminHeaderToolbarContext.Provider>
   );
 }

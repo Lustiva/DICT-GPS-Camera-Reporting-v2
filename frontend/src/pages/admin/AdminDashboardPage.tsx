@@ -1,8 +1,21 @@
 import axios from "axios";
-import { useRef, useEffect, useCallback, useState } from "react";
+import { useRef, useEffect, useCallback, useState, useContext } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { Bell } from "lucide-react";
+import {
+  Bell,
+  CalendarDays,
+  Camera,
+  FileSpreadsheet,
+  Filter,
+  FolderKanban,
+  Layers,
+  Printer,
+  Search,
+  Sparkles,
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { AdminHeaderToolbarContext } from "../../context/AdminHeaderToolbarContext";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api, getImageUrl } from "../../lib/api";
 import {
@@ -42,7 +55,20 @@ const REPORTS_PAGE_SIZE_STORAGE_KEY = "dict_admin_reports_page_size";
 /** Legacy export uses the same cap as GET /admin/reports?limit= */
 const EXPORT_REPORTS_MAX = 5000;
 
+/** Rotating vibrant gradients for project summary cards (mockup-style). */
+const PROJECT_CARD_GRADIENTS = [
+  "from-violet-600 to-purple-600",
+  "from-teal-500 to-emerald-600",
+  "from-rose-500 to-pink-600",
+  "from-sky-500 to-blue-600",
+  "from-fuchsia-600 to-purple-500",
+  "from-amber-500 to-orange-500",
+] as const;
+
+const PROJECT_CARD_ICONS = [Camera, FolderKanban, Layers, Sparkles, Camera, FolderKanban] as const;
+
 export default function AdminDashboardPage() {
+  const headerToolbarEl = useContext(AdminHeaderToolbarContext);
   const { user } = useAuth();
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [reports, setReports] = useState<Report[]>([]);
@@ -415,70 +441,66 @@ export default function AdminDashboardPage() {
       ? selectedReportIds.length
       : Math.min(filteredTotal, EXPORT_REPORTS_MAX);
 
-  const exportActionDescription =
-    selectedReportIds.length > 0
-      ? selectedReportIds.length === 1
-        ? "Download and print will include 1 selected report."
-        : `Download and print will include ${selectedReportIds.length} selected reports.`
-      : filteredTotal === 0
-        ? "No reports match your filters — nothing to download or print."
-        : filteredTotal > EXPORT_REPORTS_MAX
-          ? `Download and print will include up to ${EXPORT_REPORTS_MAX} reports (${filteredTotal} match your filters; export is limited to ${EXPORT_REPORTS_MAX}).`
-          : filteredTotal === 1
-            ? "Download and print will include 1 report matching your filters."
-            : `Download and print will include all ${filteredTotal} reports matching your filters.`;
+  /** Square icon buttons in the header (same width × height) */
+  const headerToolbarBtnClass =
+    "relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg p-0 shadow-sm focus:outline-none focus:ring-1 disabled:cursor-not-allowed disabled:opacity-50";
 
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-        <h1 className="text-xl font-semibold text-navy-950 dark:text-white">Report Dashboard</h1>
-        <div className="flex w-full flex-col items-stretch gap-1.5 sm:w-auto sm:items-end">
-          <p className="text-right text-[11px] leading-snug text-navy-600 dark:text-navy-400 sm:max-w-xs">
-            {exportActionDescription}
-          </p>
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
+  const headerToolbar =
+    headerToolbarEl &&
+    createPortal(
+      <>
+        <button
+          type="button"
+          onClick={handleDownloadExcel}
+          title={
+            exportActionCount === 0
+              ? "No reports to export"
+              : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as CSV (Excel)`
+          }
+          aria-label={
+            exportActionCount === 0
+              ? "Download Excel — no reports"
+              : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as CSV`
+          }
+          className={`${headerToolbarBtnClass} bg-gradient-to-br from-amber-500 to-yellow-500 text-white hover:from-amber-600 hover:to-yellow-600 focus:ring-amber-300`}
+          disabled={exportActionCount === 0}
+        >
+          <FileSpreadsheet className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+        </button>
+        <button
+          type="button"
+          onClick={handlePrint}
+          title={
+            exportActionCount === 0
+              ? "No reports to print"
+              : `Print ${exportActionCount} report${exportActionCount === 1 ? "" : "s"}`
+          }
+          aria-label={
+            exportActionCount === 0
+              ? "Print — no reports"
+              : `Print ${exportActionCount} report${exportActionCount === 1 ? "" : "s"}`
+          }
+          className={`${headerToolbarBtnClass} bg-gradient-to-br from-sky-500 to-blue-600 text-white hover:from-sky-600 hover:to-blue-700 focus:ring-sky-300`}
+          disabled={exportActionCount === 0}
+        >
+          <Printer className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+        </button>
+        <div className="relative" ref={notificationRef}>
           <button
             type="button"
-            onClick={handleDownloadExcel}
-            title={
-              exportActionCount === 0
-                ? "No reports to export"
-                : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as CSV`
-            }
-            className="rounded-lg bg-yellow-500 px-3 py-2 text-xs font-semibold text-white hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-yellow-400 dark:hover:bg-yellow-500 dark:focus:ring-yellow-500"
-            disabled={exportActionCount === 0}
+            onClick={() => setNotificationOpen((o) => !o)}
+            className={`${headerToolbarBtnClass} bg-gradient-to-br from-rose-500 to-red-600 text-white hover:from-rose-600 hover:to-red-700 focus:ring-rose-300`}
+            aria-label="Notifications"
           >
-            Download Excel
-          </button>
-          <button
-            type="button"
-            onClick={handlePrint}
-            title={
-              exportActionCount === 0
-                ? "No reports to print"
-                : `Print ${exportActionCount} report${exportActionCount === 1 ? "" : "s"}`
-            }
-            className="rounded-lg bg-blue-500 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-500 dark:hover:bg-blue-600 dark:focus:ring-blue-600"
-            disabled={exportActionCount === 0}
-          >
-            Print
-          </button>
-          <div className="relative" ref={notificationRef}>
-            <button
-              type="button"
-              onClick={() => setNotificationOpen((o) => !o)}
-              className="relative rounded-lg bg-red-500 p-2.5 text-xs font-semibold text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-300 dark:bg-red-500 dark:hover:bg-red-600 dark:focus:ring-red-600"
-              aria-label="Notifications"
-            >
-              <Bell size={20} />
+            <Bell className="h-4 w-4" strokeWidth={2.25} aria-hidden />
             {visibleNotifications.length > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-700 px-1 text-[10px] font-bold text-white">
+              <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-full bg-red-800 px-px text-[8px] font-bold leading-none text-white">
                 {visibleNotifications.length > 15 ? "15+" : visibleNotifications.length}
-                </span>
-              )}
-            </button>
-            {notificationOpen && (
-              <div className="absolute right-0 top-full z-50 mt-1 w-80 overflow-hidden rounded-xl border border-navy-200 bg-white shadow-lg dark:border-navy-700 dark:bg-navy-800">
+              </span>
+            )}
+          </button>
+          {notificationOpen && (
+            <div className="absolute right-0 top-full z-[60] mt-2 w-80 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-lift dark:border-navy-600 dark:bg-navy-800">
                 <div className="border-b border-navy-100 bg-navy-50 px-3 py-2 dark:border-navy-700 dark:bg-navy-900">
                   <h3 className="text-sm font-semibold text-navy-900 dark:text-white">
                     New reports
@@ -538,82 +560,150 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
             )}
+        </div>
+      </>,
+      headerToolbarEl,
+    );
+
+  return (
+    <>
+      {headerToolbar}
+      <div className="space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+              Report Dashboard
+            </h1>
           </div>
         </div>
-        </div>
-      </div>
 
       {projectStats.length > 0 && (
         <div className="flex flex-wrap gap-2 pb-2 pt-1 sm:gap-3">
-          <div
-            className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
-          >
-            <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
-              All Projects
-            </span>
-            <p className="mt-0.5 text-[10px] font-semibold sm:text-[11px]">All reports</p>
-            <p className="mt-1 text-lg font-bold sm:text-xl">{totalReportsLabel}</p>
+          <div className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.4)]">
+            <div className="flex w-full items-start justify-between gap-1">
+              <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
+                All Projects
+              </span>
+              <span className="shrink-0 rounded-md bg-white/20 p-1">
+                <Layers className="h-3.5 w-3.5 text-white" aria-hidden />
+              </span>
+            </div>
+            <p className="mt-1 text-lg font-bold tabular-nums sm:text-xl">{totalReportsLabel}</p>
             <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
-              total report{totalReportsLabel === 1 ? "" : "s"}
+              Total reports in the system
             </p>
           </div>
-          {projectStats.map((stat) => (
+          {projectStats.map((stat, i) => {
+            const grad = PROJECT_CARD_GRADIENTS[i % PROJECT_CARD_GRADIENTS.length];
+            const Icon = PROJECT_CARD_ICONS[i % PROJECT_CARD_ICONS.length];
+            return (
               <div
                 key={stat.id}
-                className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-navy-900 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.45)]"
+                className={`flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.4)] ${grad}`}
               >
-                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
-                  Project
-                </span>
-                <p className="mt-0.5 line-clamp-2 text-[10px] font-semibold sm:text-[11px]">
+                <div className="flex w-full items-start justify-between gap-1">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
+                    Project
+                  </span>
+                  <span className="shrink-0 rounded-md bg-white/20 p-1">
+                    <Icon className="h-3.5 w-3.5 text-white" aria-hidden />
+                  </span>
+                </div>
+                <p className="mt-0.5 line-clamp-2 text-[10px] font-semibold leading-snug sm:text-[11px]">
                   {stat.name || "No Project"}
                 </p>
-                <p className="mt-1 text-lg font-bold sm:text-xl">{stat.count}</p>
+                <p className="mt-1 text-lg font-bold tabular-nums sm:text-xl">{stat.count}</p>
                 <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
-                  report{stat.count === 1 ? "" : "s"} in this project
+                  report{stat.count === 1 ? "" : "s"} (current filters)
                 </p>
               </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      <div className="grid gap-3 rounded-xl border border-navy-200 bg-navy-50 p-3 md:grid-cols-4 dark:border-navy-700 dark:bg-navy-800">
-        <select
-          value={filters.projectName}
-          onChange={(e) => {
-            setFilters((prev) => ({ ...prev, projectName: e.target.value }));
-            setReportsPage(1);
-          }}
-          className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
-        >
-          <option value="">All Projects</option>
-          {projects.map((project) => (
-            <option key={project.id} value={project.name}>
-              {project.name}
-            </option>
-          ))}
-        </select>
-
-        <input
-          type="date"
-          value={filters.date}
-          onChange={(e) => {
-            setFilters((prev) => ({ ...prev, date: e.target.value }));
-            setReportsPage(1);
-          }}
-          className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
+      <div className="relative overflow-hidden rounded-3xl border border-indigo-200/60 bg-gradient-to-br from-sky-50/95 via-white to-violet-50/90 p-4 shadow-[0_12px_40px_-12px_rgba(79,70,229,0.18)] backdrop-blur-sm dark:border-indigo-500/25 dark:from-navy-900 dark:via-navy-900/95 dark:to-indigo-950/80 dark:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)]">
+        <div
+          className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-gradient-to-br from-sky-300/35 to-indigo-400/25 blur-2xl dark:from-indigo-600/20 dark:to-violet-600/15"
+          aria-hidden
         />
+        <div className="relative mb-3 flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 shadow-sm ring-2 ring-white/80 dark:ring-navy-800/80" />
+          <p className="bg-gradient-to-r from-indigo-700 via-violet-600 to-sky-600 bg-clip-text text-xs font-bold uppercase tracking-[0.12em] text-transparent dark:from-indigo-300 dark:via-violet-300 dark:to-sky-300">
+            Search & filters
+          </p>
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          <label className="group block">
+            <span className="sr-only">Project</span>
+            <div className="flex items-stretch overflow-hidden rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/90 to-white shadow-sm transition-[box-shadow,border-color] focus-within:border-indigo-400 focus-within:shadow-[0_0_0_3px_rgba(99,102,241,0.2)] dark:border-indigo-600/45 dark:from-indigo-950/50 dark:to-navy-950 dark:focus-within:border-indigo-400 dark:focus-within:shadow-[0_0_0_3px_rgba(129,140,248,0.25)]">
+              <span className="flex shrink-0 items-center bg-indigo-100/80 px-3 dark:bg-indigo-950/60">
+                <Filter
+                  className="h-4 w-4 text-indigo-600 dark:text-indigo-300"
+                  aria-hidden
+                />
+              </span>
+              <select
+                value={filters.projectName}
+                onChange={(e) => {
+                  setFilters((prev) => ({ ...prev, projectName: e.target.value }));
+                  setReportsPage(1);
+                }}
+                className="min-w-0 flex-1 cursor-pointer border-0 bg-transparent py-2.5 pl-2 pr-3 text-sm text-slate-900 outline-none ring-0 focus:ring-0 dark:text-navy-100"
+              >
+                <option value="">All Projects</option>
+                {projects.map((project) => (
+                  <option key={project.id} value={project.name}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </label>
 
-        <input
-          type="text"
-          value={filters.employee}
-          placeholder="Employee name or No."
-          onChange={(e) => {
-            setFilters((prev) => ({ ...prev, employee: e.target.value }));
-            setReportsPage(1);
-          }}
-          className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-        />
+          <label className="group block">
+            <span className="sr-only">Date</span>
+            <div className="flex items-stretch overflow-hidden rounded-2xl border border-teal-200/80 bg-gradient-to-br from-teal-50/90 to-white shadow-sm transition-[box-shadow,border-color] focus-within:border-teal-400 focus-within:shadow-[0_0_0_3px_rgba(45,212,191,0.22)] dark:border-teal-600/40 dark:from-teal-950/40 dark:to-navy-950 dark:focus-within:border-teal-400 dark:focus-within:shadow-[0_0_0_3px_rgba(45,212,191,0.2)]">
+              <span className="flex shrink-0 items-center bg-teal-100/80 px-3 dark:bg-teal-950/50">
+                <CalendarDays
+                  className="h-4 w-4 text-teal-600 dark:text-teal-300"
+                  aria-hidden
+                />
+              </span>
+              <input
+                type="date"
+                value={filters.date}
+                onChange={(e) => {
+                  setFilters((prev) => ({ ...prev, date: e.target.value }));
+                  setReportsPage(1);
+                }}
+                className="min-w-0 flex-1 border-0 bg-transparent py-2.5 pl-2 pr-3 text-sm text-slate-900 outline-none ring-0 [color-scheme:light] focus:ring-0 dark:text-navy-100 dark:[color-scheme:dark]"
+              />
+            </div>
+          </label>
+
+          <label className="group block">
+            <span className="sr-only">Employee</span>
+            <div className="flex items-stretch overflow-hidden rounded-2xl border border-amber-200/85 bg-gradient-to-br from-amber-50/90 to-white shadow-sm transition-[box-shadow,border-color] focus-within:border-amber-400 focus-within:shadow-[0_0_0_3px_rgba(251,191,36,0.28)] dark:border-amber-600/35 dark:from-amber-950/35 dark:to-navy-950 dark:focus-within:border-amber-400 dark:focus-within:shadow-[0_0_0_3px_rgba(251,191,36,0.22)]">
+              <span className="flex shrink-0 items-center bg-amber-100/80 px-3 dark:bg-amber-950/45">
+                <Search
+                  className="h-4 w-4 text-amber-600 dark:text-amber-300"
+                  aria-hidden
+                />
+              </span>
+              <input
+                type="text"
+                value={filters.employee}
+                placeholder="Employee name or number…"
+                onChange={(e) => {
+                  setFilters((prev) => ({ ...prev, employee: e.target.value }));
+                  setReportsPage(1);
+                }}
+                className="min-w-0 flex-1 border-0 bg-transparent py-2.5 pl-2 pr-3 text-sm text-black outline-none ring-0 placeholder:text-black focus:ring-0 dark:text-navy-100 dark:placeholder:text-navy-300"
+              />
+            </div>
+          </label>
+        </div>
       </div>
 
       {error && (
@@ -623,11 +713,11 @@ export default function AdminDashboardPage() {
       )}
 
       {isLoading ? (
-        <div className="rounded-xl border border-navy-200 bg-white p-8 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
-          Loading reports...
+        <div className="rounded-3xl border border-slate-200/80 bg-white/90 p-10 text-center text-sm text-slate-600 shadow-card backdrop-blur-sm dark:border-navy-700 dark:bg-navy-900/70 dark:text-navy-400">
+          Loading reports…
         </div>
       ) : filteredTotal === 0 ? (
-        <div className="rounded-xl border border-navy-200 bg-white p-8 text-center text-sm text-navy-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-400">
+        <div className="rounded-3xl border border-dashed border-slate-300 bg-white/60 p-10 text-center text-sm text-slate-600 dark:border-navy-600 dark:bg-navy-900/40 dark:text-navy-400">
           No reports found for the current filters.
         </div>
       ) : (
@@ -642,7 +732,7 @@ export default function AdminDashboardPage() {
               return (
                 <article
                   key={report.id}
-                  className="overflow-hidden rounded-xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-900"
+                  className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card dark:border-navy-600 dark:bg-navy-900/80"
                 >
                   <div className="flex items-start gap-3 p-3">
                     <input
@@ -689,9 +779,9 @@ export default function AdminDashboardPage() {
             })}
           </div>
 
-          <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 md:block dark:border-navy-700">
-            <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-              <thead className="bg-navy-800 text-left text-xs uppercase tracking-wide text-white dark:bg-navy-800 dark:text-white">
+          <div className="hidden w-full overflow-x-auto rounded-3xl border border-slate-200/80 bg-white shadow-card md:block dark:border-navy-600 dark:bg-navy-900/70">
+            <table className="min-w-full divide-y divide-slate-100 bg-white dark:divide-navy-700 dark:bg-navy-900/50">
+              <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800 text-left text-xs uppercase tracking-wide text-white">
                 <tr>
                   <th className="px-3 py-3">
                     <input
@@ -717,7 +807,7 @@ export default function AdminDashboardPage() {
                       : (report.employee as EmployeeProfile);
 
                   return (
-                    <tr key={report.id} className="align-top">
+                    <tr key={report.id} className="align-top transition-colors hover:bg-sky-50/60 dark:hover:bg-navy-800/50">
                       <td className="px-3 py-3">
                         <input
                           type="checkbox"
@@ -762,7 +852,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {filteredTotal > 0 && (
-            <div className="flex flex-col items-stretch gap-3 rounded-xl border border-navy-200 bg-navy-50 px-3 py-3 dark:border-navy-700 dark:bg-navy-900/40 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="flex flex-col items-stretch gap-3 rounded-3xl border border-slate-200/80 bg-white/90 px-4 py-3 shadow-card backdrop-blur-sm dark:border-navy-600 dark:bg-navy-900/60 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <p className="text-center text-xs text-navy-600 dark:text-navy-400 sm:text-left">
                 Showing{" "}
                 <span className="font-semibold text-navy-800 dark:text-navy-200">
@@ -835,5 +925,6 @@ export default function AdminDashboardPage() {
         </>
       )}
     </div>
+    </>
   );
 }
