@@ -65,8 +65,8 @@ export default function AdminLayout() {
     <AdminHeaderToolbarContext.Provider value={headerToolbarEl}>
     <div className="flex min-h-screen w-full flex-col bg-mesh font-sans">
       {/* Top bar — Glassmorphism */}
-      <header className="sticky top-0 z-50 flex h-16 flex-none shrink-0 items-center whitespace-nowrap glass-panel border-b-0 rounded-b-2xl mx-2 mt-2">
-        <div className="app-shell flex h-full min-w-0 items-center justify-between gap-2">
+      <header className="fixed left-0 right-0 top-0 z-50 flex h-16 flex-none shrink-0 items-center whitespace-nowrap glass-panel border-b-0 rounded-none">
+        <div className="flex h-full w-full min-w-0 items-center justify-between gap-2 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             {/* Mobile menu button */}
             <button
@@ -98,7 +98,7 @@ export default function AdminLayout() {
       </header>
 
       {/* Body: sidebar + content */}
-      <div className="flex w-full min-w-0 flex-1 pt-3 sm:pt-4">
+      <div className="flex w-full min-w-0 flex-1 pt-16">
         {/* Sidebar */}
         <aside
           className={`
@@ -183,7 +183,7 @@ export default function AdminLayout() {
         )}
 
         {/* Main content */}
-        <main className="app-content-pad flex min-w-0 flex-1 flex-col md:ml-[17.5rem] animate-fade-in-up">
+        <main className="flex min-w-0 flex-1 flex-col p-4 sm:p-6 lg:p-8 md:ml-[17.5rem]">
           <Outlet />
         </main>
       </div>

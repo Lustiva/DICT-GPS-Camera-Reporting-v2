@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useRef, useEffect, useCallback, useState, useContext } from "react";
+import { useRef, useEffect, useCallback, useState, useContext, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import {
@@ -8,11 +8,12 @@ import {
   Camera,
   FileSpreadsheet,
   Filter,
+  FileText,
   FolderKanban,
   Layers,
   Printer,
   Search,
-  Sparkles,
+  Users,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { AdminHeaderToolbarContext } from "../../context/AdminHeaderToolbarContext";
@@ -55,151 +56,6 @@ const REPORTS_PAGE_SIZE_STORAGE_KEY = "dict_admin_reports_page_size";
 /** Legacy export uses the same cap as GET /admin/reports?limit= */
 const EXPORT_REPORTS_MAX = 5000;
 
-const REPORT_HEADER_PUBLIC_PATH = "/report-header.png";
-const REPORT_FOOTER_PUBLIC_PATH = "/report-footer.png";
-
-function escapeHtml(text: unknown): string {
-  return String(text)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
-
-/** Embedded data URLs work in print windows and saved HTML; relative /public URLs often do not. */
-async function loadReportBrandingDataUrls(): Promise<{
-  header: string;
-  footer: string;
-} | null> {
-  const origin = window.location.origin;
-  try {
-    const [headerRes, footerRes] = await Promise.all([
-      fetch(`${origin}${REPORT_HEADER_PUBLIC_PATH}`),
-      fetch(`${origin}${REPORT_FOOTER_PUBLIC_PATH}`),
-    ]);
-    if (!headerRes.ok || !footerRes.ok) return null;
-    const [headerBlob, footerBlob] = await Promise.all([
-      headerRes.blob(),
-      footerRes.blob(),
-    ]);
-    const [header, footer] = await Promise.all([
-      blobToDataUrl(headerBlob),
-      blobToDataUrl(footerBlob),
-    ]);
-    return { header, footer };
-  } catch {
-    return null;
-  }
-}
-
-function buildReportsExportHtml(
-  sourceReports: Report[],
-  branding: { header: string; footer: string } | null,
-): string {
-  const rowsHtml = sourceReports
-    .map((report, index) => {
-      const employee =
-        typeof report.employee === "string"
-          ? null
-          : (report.employee as EmployeeProfile);
-
-      return `
-          <tr>
-            <td>${index + 1}</td>
-            <td>${escapeHtml(report.projectName || "No Project")}</td>
-            <td>${escapeHtml(new Date(report.capturedAt).toLocaleString())}</td>
-            <td>${escapeHtml(report.address ?? "")}</td>
-            <td>${escapeHtml(employee?.fullName || "Unknown")}</td>
-            <td>${escapeHtml(employee?.employeeNo || "N/A")}</td>
-          </tr>
-        `;
-    })
-    .join("");
-
-  const headerBlock = branding
-    ? `<div class="report-banner report-header"><img src="${branding.header}" alt="DICT Region 2 header" /></div>`
-    : "";
-  const footerBlock = branding
-    ? `<div class="report-banner report-footer"><img src="${branding.footer}" alt="DICT Region 2 footer" /></div>`
-    : "";
-
-  return `
-      <html>
-        <head>
-          <meta charset="utf-8" />
-          <title>Reports</title>
-          <style>
-            html, body { background: #ffffff; color: #0f172a; }
-            body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 16px; margin: 0; }
-            .report-banner { width: 100%; text-align: center; margin: 0 0 12px; background: #ffffff; }
-            .report-header img,
-            .report-footer img {
-              display: inline-block;
-              max-width: min(100%, 520px);
-              max-height: 72px;
-              width: auto;
-              height: auto;
-              object-fit: contain;
-              vertical-align: middle;
-            }
-            .report-header { page-break-after: avoid; break-after: avoid-page; }
-            .report-footer {
-              margin: 20px 0 0;
-              page-break-inside: avoid;
-              break-inside: avoid;
-              background: #ffffff;
-            }
-            h2 { font-size: 1.1rem; margin: 0 0 12px; page-break-after: avoid; break-after: avoid; }
-            table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
-            thead { display: table-header-group; }
-            tbody tr {
-              page-break-inside: avoid;
-              break-inside: avoid;
-            }
-            th, td { border: 1px solid #e2e8f0; padding: 8px; font-size: 11px; text-align: left; vertical-align: top; }
-            th { background-color: #f1f5f9; }
-            @media print {
-              html, body { background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-              body { padding: 8px; }
-              .report-header { margin-bottom: 10px; }
-              thead { display: table-header-group; }
-              tbody { display: table-row-group; }
-            }
-          </style>
-        </head>
-        <body>
-          ${headerBlock}
-          <h2>Reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"})</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>No.</th>
-                <th>Project</th>
-                <th>Captured At</th>
-                <th>Address</th>
-                <th>Employee Name</th>
-                <th>Employee No.</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-            </tbody>
-          </table>
-          ${footerBlock}
-        </body>
-      </html>
-    `;
-}
-
 export default function AdminDashboardPage() {
   const headerToolbarEl = useContext(AdminHeaderToolbarContext);
   const { user } = useAuth();
@@ -214,6 +70,7 @@ export default function AdminDashboardPage() {
     date: "",
   });
   const [totalReports, setTotalReports] = useState(0);
+  const [totalEmployees, setTotalEmployees] = useState(0);
   const [projects, setProjects] = useState<Project[]>([]);
   const [recentReports, setRecentReports] = useState<Report[]>([]);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
@@ -226,9 +83,6 @@ export default function AdminDashboardPage() {
   /** Total rows matching current filters (from API). */
   const [filteredTotal, setFilteredTotal] = useState(0);
   const [totalReportPages, setTotalReportPages] = useState(1);
-  /** Per-projectName counts for current filter (from API aggregate). */
-  const [projectCounts, setProjectCounts] = useState<Record<string, number>>({});
-
   const loadViewedReportIds = async () => {
     try {
       const res = await api.get<{ viewedIds: string[] }>("/admin/viewed-report-ids");
@@ -271,7 +125,6 @@ export default function AdminDashboardPage() {
         setReports(response.data.reports ?? []);
         setFilteredTotal(response.data.total ?? 0);
         setTotalReportPages(Math.max(1, response.data.totalPages ?? 1));
-        setProjectCounts(response.data.projectCounts ?? {});
       } catch (err) {
         if (axios.isAxiosError(err)) {
           setError(err.response?.data?.message || "Failed to load reports.");
@@ -281,7 +134,6 @@ export default function AdminDashboardPage() {
         setReports([]);
         setFilteredTotal(0);
         setTotalReportPages(1);
-        setProjectCounts({});
       } finally {
         setIsLoading(false);
       }
@@ -327,9 +179,20 @@ export default function AdminDashboardPage() {
         // ignore count load errors
       }
     };
+    const loadOverallEmployeeCount = async () => {
+      try {
+        const response = await api.get<{ total: number }>("/admin/employees", {
+          params: { page: "1", pageSize: "1" },
+        });
+        setTotalEmployees(response.data.total ?? 0);
+      } catch {
+        // ignore employee count load errors
+      }
+    };
 
     loadProjects();
     loadOverallReportCount();
+    loadOverallEmployeeCount();
   }, []);
 
   useEffect(() => {
@@ -475,8 +338,58 @@ export default function AdminDashboardPage() {
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
-    const branding = await loadReportBrandingDataUrls();
-    const html = buildReportsExportHtml(sourceReports, branding);
+    const rowsHtml = sourceReports
+      .map((report, index) => {
+        const employee =
+          typeof report.employee === "string"
+            ? null
+            : (report.employee as EmployeeProfile);
+
+        return `
+          <tr>
+            <td>${index + 1}</td>
+            <td>${report.projectName || "No Project"}</td>
+            <td>${new Date(report.capturedAt).toLocaleString()}</td>
+            <td>${report.address}</td>
+            <td>${employee?.fullName || "Unknown"}</td>
+            <td>${employee?.employeeNo || "N/A"}</td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    const html = `
+      <html>
+        <head>
+          <title>Reports</title>
+          <style>
+            body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 16px; }
+            table { width: 100%; border-collapse: collapse; }
+            th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
+            th { background: linear-gradient(90deg, #0f3d6b, #3730a3); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+            td { font-size: 11px; }
+          </style>
+        </head>
+        <body>
+          <h2>Reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"})</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>Project</th>
+                <th>Captured At</th>
+                <th>Address</th>
+                <th>Employee Name</th>
+                <th>Employee No.</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </body>
+      </html>
+    `;
 
     printWindow.document.open();
     printWindow.document.write(html);
@@ -507,12 +420,14 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const projectStats = projects.map((project) => {
-    const count = projectCounts[project.name] ?? 0;
-    return { id: project.id, name: project.name, count };
-  });
-
-  const totalReportsLabel = totalReports;
+  const totalProjects = useMemo(() => {
+    const names = new Set(
+      projects
+        .map((project) => (project.name || "").trim().toLowerCase())
+        .filter(Boolean),
+    );
+    return names.size;
+  }, [projects]);
 
   const currentPageIds = reports.map((r) => r.id);
 
@@ -696,9 +611,9 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-      {projectStats.length > 0 && (
-        <div className="flex flex-wrap gap-3 pb-2 pt-0">
-          <div className="group relative flex min-w-[140px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-surface-800 to-surface-950 p-4 text-left text-white shadow-soft-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-glass-dark">
+      <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <div className="flex flex-nowrap gap-3 pt-0">
+          <div className="group relative flex min-w-[180px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-surface-800 to-surface-950 p-4 text-left text-white shadow-soft-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-glass-dark">
             <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/5 blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
             <div className="relative z-10 flex w-full items-start justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-surface-300">
@@ -709,43 +624,50 @@ export default function AdminDashboardPage() {
               </span>
             </div>
             <div className="relative z-10 mt-3">
-              <p className="font-display text-xl font-bold tabular-nums text-white sm:text-2xl">{totalReportsLabel}</p>
+              <p className="font-display text-xl font-bold tabular-nums text-white sm:text-2xl">{totalProjects}</p>
               <p className="mt-0.5 text-[10px] font-medium text-surface-400">
+                Total projects in system
+              </p>
+            </div>
+          </div>
+
+          <div className="group relative flex min-w-[180px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-violet-600 to-purple-600 p-4 text-left text-white shadow-soft-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-glass">
+            <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
+            <div className="relative z-10 flex w-full items-start justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-white/95">
+                Number of Reports
+              </span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/25 shadow-inner backdrop-blur-md">
+                <FileText className="h-3.5 w-3.5 text-white" aria-hidden />
+              </span>
+            </div>
+            <div className="relative z-10 mt-3">
+              <p className="font-display text-xl font-bold tabular-nums text-white sm:text-2xl">{totalReports}</p>
+              <p className="mt-0.5 text-[10px] font-medium text-white/90">
                 Total reports in system
               </p>
             </div>
           </div>
-          {projectStats.map((stat, i) => {
-            const grad = PROJECT_CARD_GRADIENTS[i % PROJECT_CARD_GRADIENTS.length];
-            const Icon = PROJECT_CARD_ICONS[i % PROJECT_CARD_ICONS.length];
-            return (
-              <div
-                key={stat.id}
-                className={`group relative flex min-w-[140px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-left text-white shadow-soft-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-glass ${grad}`}
-              >
-                <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
-                <div className="relative z-10 flex w-full items-start justify-between gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-white drop-shadow-sm sm:text-xs">
-                    Project
-                  </span>
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/25 shadow-inner backdrop-blur-md">
-                    <Icon className="h-3.5 w-3.5 text-white" aria-hidden />
-                  </span>
-                </div>
-                <div className="relative z-10 mt-3 w-full">
-                  <p className="truncate font-display text-sm font-bold text-white drop-shadow-sm" title={stat.name || "No Project"}>
-                    {stat.name || "No Project"}
-                  </p>
-                  <p className="font-display text-xl font-bold tabular-nums text-white sm:text-2xl">{stat.count}</p>
-                  <p className="mt-0.5 text-[10px] font-medium text-white/90">
-                    report{stat.count === 1 ? "" : "s"} filtered
-                  </p>
-                </div>
-              </div>
-            );
-          })}
+
+          <div className="group relative flex min-w-[180px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 p-4 text-left text-white shadow-soft-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-glass">
+            <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
+            <div className="relative z-10 flex w-full items-start justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-white/95">
+                Total Employees
+              </span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/25 shadow-inner backdrop-blur-md">
+                <Users className="h-3.5 w-3.5 text-white" aria-hidden />
+              </span>
+            </div>
+            <div className="relative z-10 mt-3">
+              <p className="font-display text-xl font-bold tabular-nums text-white sm:text-2xl">{totalEmployees}</p>
+              <p className="mt-0.5 text-[10px] font-medium text-white/90">
+                Active and inactive users
+              </p>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
 
       <div className="relative overflow-hidden rounded-2xl glass-card p-4 md:p-5">
         <div
@@ -762,7 +684,7 @@ export default function AdminDashboardPage() {
         </div>
         <div className="grid gap-3 md:grid-cols-3">
           <label className="group block">
-            <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400">Project</span>
+            <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-surface-800 dark:text-surface-200">Project</span>
             <div className="flex items-stretch overflow-hidden rounded-2xl border border-surface-200 bg-white/50 shadow-sm transition-all focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10 dark:border-surface-700 dark:bg-surface-800/50">
               <span className="flex shrink-0 items-center bg-surface-100/50 px-4 dark:bg-surface-800/50">
                 <FolderKanban
@@ -789,7 +711,7 @@ export default function AdminDashboardPage() {
           </label>
 
           <label className="group block">
-            <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400">Date</span>
+            <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-surface-800 dark:text-surface-200">Date</span>
             <div className="flex items-stretch overflow-hidden rounded-2xl border border-surface-200 bg-white/50 shadow-sm transition-all focus-within:border-accent-cyan focus-within:ring-4 focus-within:ring-accent-cyan/10 dark:border-surface-700 dark:bg-surface-800/50">
               <span className="flex shrink-0 items-center bg-surface-100/50 px-4 dark:bg-surface-800/50">
                 <CalendarDays
@@ -810,7 +732,7 @@ export default function AdminDashboardPage() {
           </label>
 
           <label className="group block">
-            <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400">Employee</span>
+            <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-surface-800 dark:text-surface-200">Employee</span>
             <div className="flex items-stretch overflow-hidden rounded-2xl border border-surface-200 bg-white/50 shadow-sm transition-all focus-within:border-accent-amber focus-within:ring-4 focus-within:ring-accent-amber/10 dark:border-surface-700 dark:bg-surface-800/50">
               <span className="flex shrink-0 items-center bg-surface-100/50 px-4 dark:bg-surface-800/50">
                 <Search
@@ -927,7 +849,7 @@ export default function AdminDashboardPage() {
 
           <div className="hidden w-full overflow-x-auto rounded-2xl glass-card md:block">
             <table className="min-w-full divide-y divide-surface-200 dark:divide-surface-700">
-              <thead className="bg-surface-50/50 dark:bg-surface-800/50">
+              <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800 text-left">
                 <tr>
                   <th className="px-4 py-3 text-left">
                     <input
@@ -940,9 +862,9 @@ export default function AdminDashboardPage() {
                   <th className="px-4 py-3 text-left">Photo</th>
                   <th className="px-4 py-3 text-left">Project</th>
                   <th className="px-4 py-3 text-left">Captured At</th>
-                  <th className="px-4 py-3 text-left">Address</th>
+                  <th className="px-4 py-3 text-center">Address</th>
                   <th className="px-4 py-3 text-left">Captured By</th>
-                  <th className="px-4 py-3 text-right">Action</th>
+                  <th className="px-4 py-3 text-center whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-100 dark:divide-surface-800">
@@ -977,7 +899,7 @@ export default function AdminDashboardPage() {
                       <td className="px-4 py-3 text-surface-600 dark:text-surface-300">
                         {new Date(report.capturedAt).toLocaleString()}
                       </td>
-                      <td className="max-w-xs px-4 py-3 text-surface-600 dark:text-surface-300">
+                      <td className="max-w-xs px-4 py-3 text-center text-surface-600 dark:text-surface-300">
                         <p className="truncate" title={report.address}>{report.address}</p>
                       </td>
                       <td className="px-4 py-3">
@@ -995,10 +917,10 @@ export default function AdminDashboardPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-center whitespace-nowrap">
                         <Link
                           to={`/admin/reports/${report.id}`}
-                          className="inline-flex items-center justify-center rounded-xl bg-surface-100 px-4 py-2 text-sm font-semibold text-surface-700 transition-all hover:bg-brand-50 hover:text-brand-600 dark:bg-surface-800 dark:text-surface-300 dark:hover:bg-brand-500/20 dark:hover:text-brand-300"
+                          className="inline-flex min-w-[88px] items-center justify-center rounded-xl bg-surface-100 px-4 py-2 text-sm font-semibold text-surface-700 shadow-sm transition-all hover:bg-surface-200 dark:bg-surface-700 dark:text-surface-200 dark:hover:bg-surface-600"
                         >
                           View
                         </Link>
