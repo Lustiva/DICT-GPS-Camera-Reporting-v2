@@ -1,6 +1,5 @@
 import axios from "axios";
 import { CheckCircle2, Eye, SquarePen, Trash2, Users, X } from "lucide-react";
-import { createPortal } from "react-dom";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -1259,8 +1258,6 @@ export default function AdminEmployeesPage() {
               </form>
             </div>
           </div>
-          ,
-          document.body,
         )}
 
       {projectEmployeeStats.length > 0 && (
