@@ -10,7 +10,6 @@ import {
   writeStoredTablePageSize,
 } from "../../lib/tablePageSize";
 import type { Designation } from "../../types";
-import AdminPageTitleBanner from "../../components/AdminPageTitleBanner";
 import AdminTablePaginationFooter from "../../components/AdminTablePaginationFooter";
 
 const DESIGNATIONS_PAGE_STORAGE_KEY = "dict_admin_designations_page_size";
@@ -185,19 +184,27 @@ export default function AdminDesignationsPage() {
 
   return (
     <div className="space-y-6">
-      <AdminPageTitleBanner
-        icon={MapPin}
-        iconBoxClassName="bg-gradient-to-br from-rose-500 to-pink-600"
-        title="Designations"
-        description="Manage office branch / designation entries"
-        endSlot={
-          designationsTotal > 0 ? (
-            <span className="w-fit rounded-full border border-navy-200 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-700 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-300">
-              {designationsTotal} designation{designationsTotal === 1 ? "" : "s"}
-            </span>
-          ) : null
-        }
-      />
+      {/* Page header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 shadow-md">
+            <MapPin size={20} className="text-white" aria-hidden />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-navy-950 dark:text-white sm:text-2xl">
+              Designations
+            </h1>
+            <p className="text-xs text-navy-600 dark:text-navy-400">
+              Manage office branch / designation entries
+            </p>
+          </div>
+        </div>
+        {designationsTotal > 0 && (
+          <span className="w-fit rounded-full border border-navy-200 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-700 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-300">
+            {designationsTotal} designation{designationsTotal === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
 
       {createSuccess && (
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -376,7 +383,7 @@ export default function AdminDesignationsPage() {
           <div className="space-y-3">
             <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
               <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-                <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800 text-left">
+                <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800 text-left text-xs uppercase tracking-wide text-white">
                   <tr>
                     <th className="px-3 py-3">Designation</th>
                     <th className="px-3 py-3">Created</th>

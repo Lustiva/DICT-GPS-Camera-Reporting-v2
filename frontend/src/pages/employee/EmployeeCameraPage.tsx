@@ -661,7 +661,7 @@ export default function EmployeeCameraPage() {
     <div className="flex min-h-0 min-w-0 flex-1 w-full flex-col overflow-hidden bg-black pb-12 md:pb-14">
       {/* STATE 1: LIVE CAMERA - Only render when NOT in preview mode */}
       {!capturePreview && (
-        <div className="employee-camera-root relative min-h-0 min-w-0 flex-1 w-full overflow-hidden bg-black rounded-3xl md:rounded-[2.5rem] md:m-4 md:shadow-2xl md:border md:border-white/10">
+        <div className="employee-camera-root relative min-h-0 min-w-0 flex-1 w-full overflow-hidden bg-black md:m-0 md:rounded-none md:border-0 md:shadow-none">
           <Webcam
             ref={webcamRef}
             audio={false}
@@ -682,9 +682,9 @@ export default function EmployeeCameraPage() {
           />
 
           {/* Top gradient overlay */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/80 via-black/40 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/75 via-black/35 to-transparent" />
           {/* Bottom gradient overlay */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
 
           {/* Camera Shutter Flash Animation */}
           <div
@@ -703,16 +703,16 @@ export default function EmployeeCameraPage() {
             </div>
           )}
 
-          {/* Top Left Container - Map and Address side by side */}
+          {/* Top overlay - map card + compact address strip */}
           {showMiniMap && lat !== null && lng !== null && (
-            <div className="absolute top-4 left-4 right-4 z-10 flex flex-row items-start gap-3 sm:top-6 sm:left-6 sm:right-auto">
-              {/* Live Mini Map - Left side */}
-              <div className="w-32 h-24 shrink-0 rounded-2xl overflow-hidden border border-white/20 shadow-glass bg-black/40 backdrop-blur-md transition-transform hover:scale-105">
-                <div className="flex items-center gap-1.5 bg-black/40 px-3 py-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-white/90 backdrop-blur-md">
-                  <MapPin size={10} className="text-accent-cyan" />
+            <div className="absolute top-3 left-3 right-3 z-10 flex items-start gap-2 sm:top-4 sm:left-4 sm:right-4">
+              {/* Live Mini Map */}
+              <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-white/30 bg-black/45 shadow-lg backdrop-blur-sm">
+                <div className="flex items-center gap-1 border-b border-white/15 bg-black/55 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-white">
+                  <MapPin size={9} className="text-red-300" />
                   Live Map
                 </div>
-                <div className="h-20 sm:h-24">
+                <div className="h-[74px]">
                 <MapContainer
                   key={`${lat}-${lng}`}
                   center={[lat, lng]}
@@ -734,22 +734,19 @@ export default function EmployeeCameraPage() {
                 </div>
               </div>
 
-              {/* Address Display - right of map */}
-              <div className="min-w-0 flex-1 bg-black/40 text-white px-4 py-3 rounded-2xl text-[10px] backdrop-blur-md shadow-glass border border-white/10">
-                {/* Latitude & Longitude */}
-                <p className="font-mono text-[10px] text-accent-cyan/90 tracking-wider">
-                  {lat?.toFixed(6)}° N, {lng?.toFixed(6)}° E
+              {/* Address + telemetry strip */}
+              <div className="min-w-0 flex-1 rounded-lg border border-white/20 bg-black/55 px-3 py-2 text-white shadow-lg backdrop-blur-sm">
+                <p className="font-mono text-[10px] text-white/75">
+                  Lat: {lat?.toFixed(6)}  Long: {lng?.toFixed(6)}
                 </p>
-                {/* Time & Date */}
-                <p className="text-[10px] font-medium text-white/60 mt-1 uppercase tracking-wider">
-                  {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} • {new Date().toLocaleDateString('en-GB')}
+                <p className="mt-0.5 text-[10px] text-white/60">
+                  {new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true })} • {new Date().toLocaleDateString("en-GB")}
                 </p>
-                {/* Full Address - wraps within panel */}
-                <p className="break-words font-medium text-white/90 text-xs mt-2 leading-relaxed">
+                <p className="mt-1.5 break-words text-[11px] font-semibold leading-snug text-white">
                   {displayAddress}
                 </p>
                 {(geoError || cameraError) && (
-                  <p className="mt-2 rounded-lg bg-red-500/20 px-2 py-1 text-[10px] text-red-200 border border-red-500/30">
+                  <p className="mt-1.5 rounded bg-red-500/20 px-2 py-1 text-[10px] text-red-200 border border-red-500/30">
                     {geoError || cameraError}
                   </p>
                 )}
@@ -757,24 +754,24 @@ export default function EmployeeCameraPage() {
             </div>
           )}
 
-          {/* Bottom Controls - iOS Style */}
-          <div className="absolute inset-x-0 bottom-6 md:bottom-8 px-6 z-10">
-            <div className="flex flex-col items-center gap-6">
+          {/* Bottom Controls - classic camera style */}
+          <div className="absolute inset-x-0 bottom-5 z-10 px-4 sm:px-6">
+            <div className="flex flex-col items-center gap-4">
               <div className="text-center">
-                <span className="inline-flex items-center rounded-full bg-black/40 px-3 py-1 text-xs font-bold uppercase tracking-widest text-brand-400 backdrop-blur-md border border-white/10">
+                <span className="inline-flex items-center rounded-full border border-white/20 bg-black/50 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-yellow-300 backdrop-blur-sm">
                   {projectName}
                 </span>
-                <p className="text-xs font-medium text-white/60 mt-2 tracking-wide">
+                <p className="mt-1 text-[11px] font-medium tracking-wide text-white/75">
                   {user?.fullName} • {user?.employeeNo}
                 </p>
               </div>
 
-              <div className="flex w-full max-w-sm items-center justify-between px-4">
+              <div className="flex w-full max-w-xs items-center justify-between">
                 {/* Switch Camera Button */}
                 <button
                   type="button"
                   onClick={handleSwitchCamera}
-                  className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-110 active:scale-95 border border-white/10"
+                  className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white transition-all hover:bg-black/65 active:scale-95"
                   title="Switch camera"
                 >
                   <Repeat size={20} />
@@ -784,10 +781,10 @@ export default function EmployeeCameraPage() {
                 <button
                   type="button"
                   onClick={handleCapture}
-                  className="group relative flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/80 bg-transparent transition-transform active:scale-95"
+                  className="group relative flex h-[78px] w-[78px] items-center justify-center rounded-full border-4 border-white/85 bg-transparent transition-transform active:scale-95"
                   title="Capture photo"
                 >
-                  <span className="absolute h-[4.25rem] w-[4.25rem] rounded-full bg-white transition-transform group-hover:scale-95 group-active:scale-90" />
+                  <span className="absolute h-16 w-16 rounded-full bg-white transition-transform group-hover:scale-95 group-active:scale-90" />
                 </button>
 
                 {/* Empty spacer to balance flex-between */}

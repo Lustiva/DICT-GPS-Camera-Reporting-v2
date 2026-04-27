@@ -1,6 +1,5 @@
 import axios from "axios";
 import { CheckCircle2, Eye, SquarePen, Trash2, Users, X } from "lucide-react";
-import { createPortal } from "react-dom";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -11,7 +10,6 @@ import {
   reconcileAdminProjectIds,
   toggleAdminProjectSelection,
 } from "../../lib/projectPicker";
-import AdminPageTitleBanner from "../../components/AdminPageTitleBanner";
 import AdminTablePaginationFooter from "../../components/AdminTablePaginationFooter";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api } from "../../lib/api";
@@ -246,27 +244,11 @@ export default function AdminEmployeesPage() {
     return () => window.clearTimeout(timer);
   }, [createSuccess]);
 
-  const normalizedEmployeeProjectCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const [projectName, count] of Object.entries(employeesProjectCounts)) {
-      const key = projectName.trim().replace(/\s+/g, " ").toLowerCase();
-      counts.set(key, (counts.get(key) ?? 0) + (count ?? 0));
-    }
-    return counts;
-  }, [employeesProjectCounts]);
-
-  const projectEmployeeStats = useMemo(
-    () =>
-      dedupeProjectsByName(projects, []).map((project) => ({
-        id: project.id,
-        name: project.name.trim().replace(/\s+/g, " "),
-        count:
-          normalizedEmployeeProjectCounts.get(
-            project.name.trim().replace(/\s+/g, " ").toLowerCase(),
-          ) ?? 0,
-      })),
-    [projects, normalizedEmployeeProjectCounts],
-  );
+  const projectEmployeeStats = projects.map((project) => ({
+    id: project.id,
+    name: project.name,
+    count: employeesProjectCounts[project.name] ?? 0,
+  }));
 
   const EMPLOYEE_CARD_GRADIENTS = [
     "from-violet-600 to-purple-600",
@@ -450,19 +432,27 @@ export default function AdminEmployeesPage() {
 
   return (
     <div className="space-y-6">
-      <AdminPageTitleBanner
-        icon={Users}
-        iconBoxClassName="bg-gradient-to-br from-[#0f3d6b] to-indigo-700"
-        title="Employee Management"
-        description="Manage employee and admin accounts"
-        endSlot={
-          employeesTotal > 0 ? (
-            <span className="w-fit rounded-full border border-navy-200 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-700 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-300">
-              {employeesTotal} account{employeesTotal === 1 ? "" : "s"}
-            </span>
-          ) : null
-        }
-      />
+      {/* Page header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0f3d6b] to-indigo-700 shadow-md">
+            <Users size={20} className="text-white" aria-hidden />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-navy-950 dark:text-white sm:text-2xl">
+              Employee Management
+            </h1>
+            <p className="text-xs text-navy-600 dark:text-navy-400">
+              Manage employee and admin accounts
+            </p>
+          </div>
+        </div>
+        {employeesTotal > 0 && (
+          <span className="w-fit rounded-full border border-navy-200 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-700 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-300">
+            {employeesTotal} account{employeesTotal === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
 
       {createSuccess && (
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-4">
@@ -823,20 +813,19 @@ export default function AdminEmployeesPage() {
         </div>
       )}
 
-      {isCreateModalOpen &&
-        createPortal(
-          <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 p-3 sm:p-4">
-            <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-800">
-              <div className="flex shrink-0 items-center justify-between border-b border-navy-200 px-4 py-3 dark:border-navy-700">
-                <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Add Employee Account</h2>
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(false)}
-                  className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
-                >
-                  <X size={18} />
-                </button>
-              </div>
+      {isCreateModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 p-3 sm:p-4">
+          <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-800">
+            <div className="flex shrink-0 items-center justify-between border-b border-navy-200 px-4 py-3 dark:border-navy-700">
+              <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Add Employee Account</h2>
+              <button
+                type="button"
+                onClick={() => setIsCreateModalOpen(false)}
+                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
+              >
+                <X size={18} />
+              </button>
+            </div>
 
             <form
               onSubmit={handleCreateEmployee}
@@ -1125,20 +1114,32 @@ export default function AdminEmployeesPage() {
                   </button>
                 </div>
               </div>
-              </form>
-            </div>
+            </form>
           </div>
-          ,
-          document.body,
-        )}
+        </div>
+      )}
 
       {projectEmployeeStats.length > 0 && (
         <section className="space-y-1">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-200">
             Projects Overview
           </h2>
-          <div className="-mx-4 overflow-x-auto px-4 pb-2 pt-1 sm:mx-0 sm:px-0">
-            <div className="flex flex-nowrap gap-2 sm:gap-3">
+          <div className="flex flex-wrap gap-2 pb-2 pt-1 sm:gap-3">
+            <div className="flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.4)]">
+              <div className="flex w-full items-start justify-between gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
+                  All Projects
+                </span>
+                <span className="shrink-0 rounded-md bg-white/20 p-1">
+                  <Users className="h-3.5 w-3.5 text-white" aria-hidden />
+                </span>
+              </div>
+              <p className="mt-0.5 text-[10px] font-semibold sm:text-[11px]">All accounts</p>
+              <p className="mt-1 text-lg font-bold tabular-nums sm:text-xl">{employeesTotal}</p>
+              <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
+                total account{employeesTotal === 1 ? "" : "s"}
+              </p>
+            </div>
             {projectEmployeeStats.map((stat, i) => {
               const grad = EMPLOYEE_CARD_GRADIENTS[i % EMPLOYEE_CARD_GRADIENTS.length];
               return (
@@ -1164,7 +1165,6 @@ export default function AdminEmployeesPage() {
                 </div>
               );
             })}
-            </div>
           </div>
         </section>
       )}
@@ -1303,7 +1303,7 @@ export default function AdminEmployeesPage() {
 
             <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700 md:block">
               <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-                <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800">
+                <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800 text-xs uppercase tracking-wide text-white">
                   <tr>
                     <th className="px-3 py-3 text-left">Name</th>
                     <th className="px-3 py-3 text-left">Project</th>

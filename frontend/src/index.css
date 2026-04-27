@@ -100,6 +100,17 @@ body {
   .dark .bg-mesh {
     @apply bg-[#020617] bg-mesh-dark;
   }
+
+  /* Hide scrollbar but keep overflow scroll (e.g. admin sidebar) */
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
 }
 
 /* Employee live camera: force video to fill container (Safari / react-webcam) */
@@ -114,8 +125,8 @@ body {
   table {
     @apply text-sm leading-relaxed;
   }
-  thead th {
-    @apply whitespace-nowrap text-[0.9375rem] font-semibold tracking-wide uppercase text-white;
+  th {
+    @apply font-semibold tracking-wider text-xs uppercase text-surface-500 dark:text-surface-400;
   }
 }
 

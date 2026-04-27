@@ -66,8 +66,8 @@ export default function AdminLayout() {
     <AdminHeaderToolbarContext.Provider value={headerToolbarEl}>
     <div className="flex min-h-screen w-full flex-col bg-mesh font-sans">
       {/* Top bar — Glassmorphism */}
-      <header className="fixed left-0 right-0 top-0 z-50 flex h-16 flex-none shrink-0 items-center whitespace-nowrap glass-panel border-b-0 rounded-none">
-        <div className="flex h-full w-full min-w-0 items-center justify-between gap-2 px-4 sm:px-6">
+      <header className="sticky top-0 z-50 flex h-16 flex-none shrink-0 items-center whitespace-nowrap glass-panel border-b-0 rounded-b-2xl mx-2 mt-2">
+        <div className="app-shell flex h-full min-w-0 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
             {/* Mobile menu button */}
             <button
@@ -99,11 +99,11 @@ export default function AdminLayout() {
       </header>
 
       {/* Body: sidebar + content */}
-      <div className="flex w-full min-w-0 flex-1 pt-16">
+      <div className="flex w-full min-w-0 flex-1 pt-3 sm:pt-4">
         {/* Sidebar */}
         <aside
           className={`
-            fixed left-4 right-4 top-24 z-50 h-[calc(100vh-7rem)] w-auto max-w-[20rem] transform overflow-y-auto overscroll-contain rounded-3xl glass-panel p-4 sm:p-5
+            fixed left-4 right-4 top-24 z-50 h-[calc(100vh-7rem)] w-auto max-w-[20rem] transform overflow-y-auto overscroll-contain scrollbar-none rounded-3xl glass-panel p-4 sm:p-5
             transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
             md:fixed md:left-4 md:top-24 md:z-30 md:h-[calc(100vh-7rem)] md:w-64 md:max-w-none md:translate-x-0 md:shadow-glass
             ${mobileNavOpen ? "translate-x-0 shadow-2xl" : "-translate-x-[120%] md:translate-x-0"}
@@ -205,7 +205,7 @@ export default function AdminLayout() {
         )}
 
         {/* Main content */}
-        <main className="flex min-w-0 flex-1 flex-col p-4 sm:p-6 lg:p-8 md:ml-[17.5rem]">
+        <main className="app-content-pad flex min-w-0 flex-1 flex-col md:ml-[17.5rem] animate-fade-in-up">
           <Outlet />
         </main>
       </div>
