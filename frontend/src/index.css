@@ -61,6 +61,14 @@ body {
 
 /* Glassmorphism Utilities */
 @layer utilities {
+  .app-shell {
+    @apply w-full px-4 sm:px-6 lg:px-8 xl:px-10;
+  }
+
+  .app-content-pad {
+    @apply p-4 sm:p-6 lg:p-8;
+  }
+
   .glass-panel {
     @apply bg-white/70 backdrop-blur-xl border border-white/40 shadow-glass;
   }
@@ -111,7 +119,23 @@ body {
   }
 }
 
-/* Smooth Transitions */
-* {
-  @apply transition-colors duration-200;
+/* Admin sidebar: light/dark rail + active item as a pill that meets the main area */
+@layer components {
+  .admin-sidebar-link {
+    @apply relative flex items-center gap-3 rounded-none px-3 py-2.5 text-sm font-medium transition-colors duration-200;
+  }
+
+  .admin-sidebar-link:not(.admin-sidebar-link--active) {
+    @apply text-navy-900 hover:bg-navy-50 dark:text-navy-200 dark:hover:bg-navy-800;
+  }
+
+  .admin-sidebar-link--active {
+    @apply bg-navy-900 text-white dark:bg-navy-600;
+    margin-left: 0.375rem;
+    /* Pull to the sidebar’s right edge (aside uses p-4) so the pill meets the page */
+    margin-right: -1rem;
+    border-radius: 9999px;
+    padding-left: 0.875rem;
+    padding-right: 1rem;
+  }
 }

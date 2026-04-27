@@ -23,11 +23,10 @@ export default function AdminLayout() {
   const [sidebarAvatarBroken, setSidebarAvatarBroken] = useState(false);
 
   const navLinkClass = (isActive: boolean) =>
-    `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 ${
-      isActive
-        ? "bg-brand-500/10 text-brand-600 dark:bg-brand-400/10 dark:text-brand-400 shadow-sm"
-        : "text-surface-600 hover:bg-surface-100 hover:text-surface-900 dark:text-surface-400 dark:hover:bg-surface-800 dark:hover:text-surface-100"
-    }`;
+    [
+      "admin-sidebar-link text-xs sm:text-sm whitespace-nowrap",
+      isActive ? "admin-sidebar-link--active" : "",
+    ].join(" ");
 
   const adminRoleTitle =
     user?.adminScope === "PROJECT"
@@ -103,96 +102,75 @@ export default function AdminLayout() {
         {/* Sidebar */}
         <aside
           className={`
-            fixed left-4 top-24 z-50 h-[calc(100vh-7rem)] w-[88vw] max-w-[18rem] transform overflow-y-auto overscroll-contain rounded-3xl glass-panel p-5
-            transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
-            md:fixed md:left-4 md:top-24 md:z-30 md:h-[calc(100vh-7rem)] md:w-64 md:max-w-none md:translate-x-0 md:shadow-glass
-            ${mobileNavOpen ? "translate-x-0 shadow-2xl" : "-translate-x-[120%] md:translate-x-0"}
+            fixed left-0 top-14 z-50 h-[calc(100vh-3.5rem)] w-[88vw] max-w-[20rem] transform overflow-y-auto overflow-x-hidden overscroll-contain bg-white p-4 shadow-2xl
+            border-r border-navy-200 transition-transform duration-200 ease-out
+            dark:border-navy-700 dark:bg-navy-900
+            md:fixed md:left-0 md:top-14 md:z-30 md:h-[calc(100vh-3.5rem)] md:w-64 md:max-w-none md:translate-x-0 md:overflow-y-auto md:shadow-none
+            ${mobileNavOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
           `}
         >
-          <div className="mb-8 flex items-center gap-4 rounded-2xl bg-surface-50/50 p-4 shadow-sm ring-1 ring-surface-200/50 dark:bg-surface-800/50 dark:ring-surface-700/50 backdrop-blur-sm">
-            {user?.profileImageUrl && !sidebarAvatarBroken ? (
-              <img
-                src={getImageUrl(user.profileImageUrl)}
-                alt=""
-                onError={() => setSidebarAvatarBroken(true)}
-                className="h-12 w-12 shrink-0 rounded-full object-cover shadow-md ring-2 ring-white dark:ring-surface-700"
-              />
-            ) : (
-              <div
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-accent-violet text-lg font-bold text-white shadow-md ring-2 ring-white dark:ring-surface-700"
-                aria-hidden
-              >
-                {(user?.fullName || user?.email || "A").charAt(0).toUpperCase()}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold leading-tight text-surface-900 dark:text-white">
-                {user?.fullName || "Admin"}
-              </p>
-              <p className="mt-1 truncate text-xs font-medium text-surface-500 dark:text-surface-400">
-                {user?.email}
-              </p>
-              {adminRoleLine ? (
-                <p
-                  className="mt-1 truncate text-[10px] font-bold uppercase tracking-wider text-accent-cyan"
-                  title={adminRoleTitle}
-                >
-                  {adminRoleLine}
-                </p>
-              ) : null}
-            </div>
-          </div>
-          <nav className="space-y-2">
+          <nav className="flex flex-col gap-1 pt-1">
             <NavLink
               to="/admin/dashboard"
+              end
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) => navLinkClass(isActive)}
             >
-              <LayoutDashboard size={18} className="transition-transform group-hover:scale-110" />
-              Dashboard
+              <span className="flex w-full items-center gap-3">
+                <LayoutDashboard size={18} strokeWidth={2} className="shrink-0" />
+                Dashboard
+              </span>
             </NavLink>
             <NavLink
               to="/admin/employees"
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) => navLinkClass(isActive)}
             >
-              <Users size={18} className="transition-transform group-hover:scale-110" />
-              Employees
+              <span className="flex w-full items-center gap-3">
+                <Users size={18} strokeWidth={2} className="shrink-0" />
+                Employees
+              </span>
             </NavLink>
             <NavLink
               to="/admin/projects"
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) => navLinkClass(isActive)}
             >
-              <FolderKanban size={18} className="transition-transform group-hover:scale-110" />
-              Projects
+              <span className="flex w-full items-center gap-3">
+                <FolderKanban size={18} strokeWidth={2} className="shrink-0" />
+                Projects
+              </span>
             </NavLink>
             <NavLink
               to="/admin/designations"
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) => navLinkClass(isActive)}
             >
-              <MapPin size={18} className="transition-transform group-hover:scale-110" />
-              Designations
+              <span className="flex w-full items-center gap-3">
+                <MapPin size={18} strokeWidth={2} className="shrink-0" />
+                Designations
+              </span>
             </NavLink>
             <NavLink
               to="/admin/settings"
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) => navLinkClass(isActive)}
             >
-              <Settings size={18} className="transition-transform group-hover:scale-110" />
-              Settings
+              <span className="flex w-full items-center gap-3">
+                <Settings size={18} strokeWidth={2} className="shrink-0" />
+                Settings
+              </span>
             </NavLink>
-            {isSystemAdmin(user) && (
-              <NavLink
-                to="/admin/activity-log"
-                onClick={() => setMobileNavOpen(false)}
-                className={({ isActive }) => navLinkClass(isActive)}
-              >
-                <ScrollText size={18} className="transition-transform group-hover:scale-110" />
+            <NavLink
+              to="/admin/activity-log"
+              onClick={() => setMobileNavOpen(false)}
+              className={({ isActive }) => navLinkClass(isActive)}
+            >
+              <span className="flex w-full items-center gap-3">
+                <ScrollText size={18} strokeWidth={2} className="shrink-0" />
                 Activity Log
-              </NavLink>
-            )}
+              </span>
+            </NavLink>
           </nav>
         </aside>
 

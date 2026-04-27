@@ -287,19 +287,35 @@ export default function AdminDashboardPage() {
       )
       .join("\n");
 
-    const blob = new Blob([csvContent], {
+    const branding = await loadReportBrandingDataUrls();
+    const htmlDoc = buildReportsExportHtml(sourceReports, branding);
+    const htmlBlob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+    const htmlUrl = URL.createObjectURL(htmlBlob);
+    const htmlLink = document.createElement("a");
+    htmlLink.href = htmlUrl;
+    htmlLink.setAttribute("download", "reports.html");
+    document.body.appendChild(htmlLink);
+    htmlLink.click();
+    document.body.removeChild(htmlLink);
+    URL.revokeObjectURL(htmlUrl);
+
+    const csvBlob = new Blob([csvContent], {
       type: "text/csv;charset=utf-8;",
     });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", "reports.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const scheduleCsv = () => {
+      const url = URL.createObjectURL(csvBlob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "reports.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    };
+    window.setTimeout(scheduleCsv, 400);
+
     addActivityLog(
-      `Downloaded reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"})`,
+      `Downloaded reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"}) as HTML (with letterhead) and CSV`,
       adminLabel
     );
   };
@@ -440,51 +456,41 @@ export default function AdminDashboardPage() {
       ? selectedReportIds.length
       : Math.min(filteredTotal, EXPORT_REPORTS_MAX);
 
-  /** Square icon buttons in the header (same width × height) */
-  const headerToolbarBtnClass =
-    "relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg p-0 shadow-sm focus:outline-none focus:ring-1 disabled:cursor-not-allowed disabled:opacity-50";
+  const exportActionDescription =
+    selectedReportIds.length > 0
+      ? selectedReportIds.length === 1
+        ? "Download and print will include 1 selected report."
+        : `Download and print will include ${selectedReportIds.length} selected reports.`
+      : filteredTotal === 0
+        ? "No reports match your filters — nothing to download or print."
+        : filteredTotal > EXPORT_REPORTS_MAX
+          ? `Download and print will include up to ${EXPORT_REPORTS_MAX} reports (${filteredTotal} match your filters; export is limited to ${EXPORT_REPORTS_MAX}).`
+          : filteredTotal === 1
+            ? "Download and print will include 1 report matching your filters."
+            : `Download and print will include all ${filteredTotal} reports matching your filters.`;
 
-  const headerToolbar =
-    headerToolbarEl &&
-    createPortal(
-      <>
-        <button
-          type="button"
-          onClick={handleDownloadExcel}
-          title={
-            exportActionCount === 0
-              ? "No reports to export"
-              : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as CSV (Excel)`
-          }
-          aria-label={
-            exportActionCount === 0
-              ? "Download Excel — no reports"
-              : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as CSV`
-          }
-          className={`${headerToolbarBtnClass} bg-gradient-to-br from-amber-500 to-yellow-500 text-white hover:from-amber-600 hover:to-yellow-600 focus:ring-amber-300`}
-          disabled={exportActionCount === 0}
-        >
-          <FileSpreadsheet className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-        </button>
-        <button
-          type="button"
-          onClick={handlePrint}
-          title={
-            exportActionCount === 0
-              ? "No reports to print"
-              : `Print ${exportActionCount} report${exportActionCount === 1 ? "" : "s"}`
-          }
-          aria-label={
-            exportActionCount === 0
-              ? "Print — no reports"
-              : `Print ${exportActionCount} report${exportActionCount === 1 ? "" : "s"}`
-          }
-          className={`${headerToolbarBtnClass} bg-gradient-to-br from-sky-500 to-blue-600 text-white hover:from-sky-600 hover:to-blue-700 focus:ring-sky-300`}
-          disabled={exportActionCount === 0}
-        >
-          <Printer className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-        </button>
-        <div className="relative" ref={notificationRef}>
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+        <h1 className="text-xl font-semibold text-navy-950 dark:text-white">Report Dashboard</h1>
+        <div className="flex w-full flex-col items-stretch gap-1.5 sm:w-auto sm:items-end">
+          <p className="text-right text-[11px] leading-snug text-navy-600 dark:text-navy-400 sm:max-w-xs">
+            {exportActionDescription}
+          </p>
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={handleDownloadExcel}
+            title={
+              exportActionCount === 0
+                ? "No reports to export"
+                : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as HTML (DICT header/footer) and CSV`
+            }
+            className="rounded-lg bg-yellow-500 px-3 py-2 text-xs font-semibold text-white hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-yellow-400 dark:hover:bg-yellow-500 dark:focus:ring-yellow-500"
+            disabled={exportActionCount === 0}
+          >
+            Download Excel
+          </button>
           <button
             type="button"
             onClick={() => setNotificationOpen((o) => !o)}
