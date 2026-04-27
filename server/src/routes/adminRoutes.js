@@ -1,8 +1,6 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
-const path = require("path");
-const multer = require("multer");
 const nodemailer = require("nodemailer");
 const { body, query, param } = require("express-validator");
 const User = require("../models/User");
@@ -30,25 +28,6 @@ const router = express.Router();
 
 router.use(requireAuth, requireRole("ADMIN"));
 
-const uploadsDir = path.join(__dirname, "../../uploads");
-const profileStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadsDir),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname) || ".jpg";
-    cb(null, `employee-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
-  },
-});
-const uploadProfileImage = multer({
-  storage: profileStorage,
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    if (!file.mimetype.startsWith("image/")) {
-      return cb(new Error("Only image uploads are allowed"));
-    }
-    cb(null, true);
-  },
-});
-
 function isValidObjectId(val) {
   return mongoose.Types.ObjectId.isValid(val);
 }
@@ -68,7 +47,6 @@ function mapEmployeeRow(user) {
     position: user.position || "",
     projects: user.projects || "",
     branch: user.branch || "",
-    profileImageUrl: user.profileImageUrl || "",
     status: user.status,
     createdAt: user.createdAt,
   };
@@ -115,7 +93,6 @@ function buildEmployeeListFilter(reqUser, q, projectName) {
 
 router.post(
   "/employees",
-  uploadProfileImage.single("profileImage"),
   [
     body("employeeNo").isString().trim().notEmpty().withMessage("employeeNo required"),
     body("fullName")
@@ -200,7 +177,6 @@ router.post(
       position: req.body.position.trim(),
       projects: (req.body.projects || "").trim(),
       branch: (req.body.branch || "").trim(),
-      profileImageUrl: req.file ? `/uploads/${req.file.filename}` : "",
       status: req.body.status || "ACTIVE",
       passwordHash,
       adminScope: role === "ADMIN" ? adminScope : "SYSTEM",
@@ -392,7 +368,6 @@ router.get(
 
 router.put(
   "/employees/:id",
-  uploadProfileImage.single("profileImage"),
   [
     param("id").isString().withMessage("Invalid employee id"),
     body("employeeNo").isString().trim().notEmpty().withMessage("employeeNo required"),
@@ -477,9 +452,6 @@ router.put(
       branch: (req.body.branch || "").trim(),
       status: req.body.status || "ACTIVE",
     };
-    if (req.file) {
-      updateData.profileImageUrl = `/uploads/${req.file.filename}`;
-    }
 
     if (isGlobalAdmin(req.user)) {
       if (req.body.role === "ADMIN") {

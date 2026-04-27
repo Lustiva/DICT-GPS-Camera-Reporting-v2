@@ -14,7 +14,7 @@ import {
 import AdminPageTitleBanner from "../../components/AdminPageTitleBanner";
 import AdminTablePaginationFooter from "../../components/AdminTablePaginationFooter";
 import { addActivityLog } from "../../lib/adminActivityLog";
-import { api, getImageUrl } from "../../lib/api";
+import { api } from "../../lib/api";
 import {
   readStoredTablePageSize,
   writeStoredTablePageSize,
@@ -57,16 +57,6 @@ function formatNameInput(value: string) {
   return value.toLowerCase().replace(/\b[a-z]/g, (char) => char.toUpperCase());
 }
 
-function getInitials(fullName: string) {
-  const pieces = fullName
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (pieces.length === 0) return "?";
-  if (pieces.length === 1) return pieces[0].slice(0, 2).toUpperCase();
-  return `${pieces[0][0] ?? ""}${pieces[1][0] ?? ""}`.toUpperCase();
-}
-
 export default function AdminEmployeesPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -100,10 +90,6 @@ export default function AdminEmployeesPage() {
   const [fullNameErrorEdit, setFullNameErrorEdit] = useState("");
   const [cpErrorCreate, setCpErrorCreate] = useState("");
   const [cpErrorEdit, setCpErrorEdit] = useState("");
-  const [createProfileImage, setCreateProfileImage] = useState<File | null>(null);
-  const [createProfilePreview, setCreateProfilePreview] = useState("");
-  const [editProfileImage, setEditProfileImage] = useState<File | null>(null);
-  const [editProfilePreview, setEditProfilePreview] = useState("");
 
   const [form, setForm] = useState<CreateEmployeeForm>({
     employeeNo: "",
@@ -315,11 +301,6 @@ export default function AdminEmployeesPage() {
     setCreateError("");
     const { projects: freshProjects } = await loadOptions();
     setEditingEmployeeId(employee.id);
-    setEditProfileImage(null);
-    if (editProfilePreview && editProfilePreview.startsWith("blob:")) {
-      URL.revokeObjectURL(editProfilePreview);
-    }
-    setEditProfilePreview(employee.profileImageUrl ? getImageUrl(employee.profileImageUrl) : "");
     setEditForm({
       employeeNo: employee.employeeNo,
       fullName: employee.fullName,
@@ -334,15 +315,6 @@ export default function AdminEmployeesPage() {
       adminScope: employee.adminScope === "PROJECT" ? "PROJECT" : "SYSTEM",
       adminProjectIds: reconcileAdminProjectIds(employee.adminProjectIds, freshProjects),
     });
-  };
-
-  const closeEditModal = () => {
-    setEditingEmployeeId(null);
-    setEditProfileImage(null);
-    if (editProfilePreview && editProfilePreview.startsWith("blob:")) {
-      URL.revokeObjectURL(editProfilePreview);
-    }
-    setEditProfilePreview("");
   };
 
   const handleUpdateEmployee = async (event: FormEvent) => {
@@ -363,21 +335,19 @@ export default function AdminEmployeesPage() {
     }
     setEditing(true);
     try {
-      const payload = new FormData();
-      payload.append("employeeNo", editForm.employeeNo.trim());
-      payload.append("fullName", editForm.fullName.trim());
-      payload.append("email", editForm.email.trim());
-      payload.append("cpNumber", editForm.cpNumber.trim());
-      payload.append("position", editForm.position.trim());
-      payload.append("projects", editForm.projects.trim());
-      payload.append("branch", editForm.branch.trim());
-      payload.append("role", editForm.role);
-      payload.append("status", editForm.status);
+      const payload: Record<string, unknown> = {
+        employeeNo: editForm.employeeNo.trim(),
+        fullName: editForm.fullName.trim(),
+        email: editForm.email.trim(),
+        cpNumber: editForm.cpNumber.trim(),
+        position: editForm.position.trim(),
+        projects: editForm.projects.trim(),
+        branch: editForm.branch.trim(),
+        role: editForm.role,
+        status: editForm.status,
+      };
       if (editForm.password.trim()) {
-        payload.append("password", editForm.password);
-      }
-      if (editProfileImage) {
-        payload.append("profileImage", editProfileImage);
+        payload.password = editForm.password;
       }
       if (sysAdmin && editForm.role === "ADMIN") {
         payload.adminScope = editForm.adminScope;
@@ -385,11 +355,9 @@ export default function AdminEmployeesPage() {
           editForm.adminScope === "PROJECT" ? editForm.adminProjectIds : [];
       }
 
-      await api.put(`/admin/employees/${editingEmployeeId}`, payload, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      addActivityLog(`Updated employee "${editForm.fullName.trim()}"`, adminLabel);
-      closeEditModal();
+      await api.put(`/admin/employees/${editingEmployeeId}`, payload);
+      addActivityLog(`Updated employee "${payload.fullName}"`, adminLabel);
+      setEditingEmployeeId(null);
       setCreateSuccess("Employee account updated.");
       reloadEmployees();
     } catch (err) {
@@ -416,15 +384,6 @@ export default function AdminEmployeesPage() {
     }
   };
 
-  const closeCreateModal = () => {
-    setIsCreateModalOpen(false);
-    setCreateProfileImage(null);
-    if (createProfilePreview) {
-      URL.revokeObjectURL(createProfilePreview);
-    }
-    setCreateProfilePreview("");
-  };
-
   const handleCreateEmployee = async (event: FormEvent) => {
     event.preventDefault();
     setCreateError("");
@@ -445,25 +404,25 @@ export default function AdminEmployeesPage() {
     }
 
     try {
-      const payload = new FormData();
-      payload.append("employeeNo", form.employeeNo.trim());
-      payload.append("fullName", form.fullName.trim());
-      payload.append("email", form.email.trim());
-      payload.append("cpNumber", form.cpNumber.trim());
-      payload.append("position", form.position.trim());
-      payload.append("projects", form.projects.trim());
-      payload.append("branch", form.branch.trim());
-      payload.append("role", form.role);
-      payload.append("status", form.status);
-      payload.append("password", form.password);
-      if (createProfileImage) {
-        payload.append("profileImage", createProfileImage);
+      const payload: Record<string, unknown> = {
+        employeeNo: form.employeeNo.trim(),
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
+        cpNumber: form.cpNumber.trim(),
+        position: form.position.trim(),
+        projects: form.projects.trim(),
+        branch: form.branch.trim(),
+        role: form.role,
+        status: form.status,
+        password: form.password,
+      };
+      if (sysAdmin && form.role === "ADMIN") {
+        payload.adminScope = form.adminScope;
+        payload.adminProjectIds = form.adminScope === "PROJECT" ? form.adminProjectIds : [];
       }
 
-      await api.post<{ employee: EmployeeProfile }>("/admin/employees", payload, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      addActivityLog(`Created employee "${form.fullName.trim()}"`, adminLabel);
+      await api.post<{ employee: EmployeeProfile }>("/admin/employees", payload);
+      addActivityLog(`Created employee "${payload.fullName}"`, adminLabel);
       setCreateSuccess("Employee account created.");
 
       setForm({
@@ -480,13 +439,8 @@ export default function AdminEmployeesPage() {
         adminScope: "SYSTEM",
         adminProjectIds: [],
       });
-      setCreateProfileImage(null);
-      if (createProfilePreview) {
-        URL.revokeObjectURL(createProfilePreview);
-      }
-      setCreateProfilePreview("");
       reloadEmployees();
-      closeCreateModal();
+      setIsCreateModalOpen(false);
     } catch (err) {
       setCreateError(getApiErrorMessage(err, "Failed to create employee."));
     } finally {
@@ -562,7 +516,7 @@ export default function AdminEmployeesPage() {
               <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Edit Account</h2>
               <button
                 type="button"
-                onClick={closeEditModal}
+                onClick={() => setEditingEmployeeId(null)}
                 className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
               >
                 <X size={18} />
@@ -844,52 +798,25 @@ export default function AdminEmployeesPage() {
                   className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
                 />
               </label>
-              <label className="block md:col-span-2 xl:col-span-2">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  New Profile Picture
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] ?? null;
-                    setEditProfileImage(file);
-                    if (editProfilePreview && editProfilePreview.startsWith("blob:")) {
-                      URL.revokeObjectURL(editProfilePreview);
-                    }
-                    setEditProfilePreview(file ? URL.createObjectURL(file) : "");
-                  }}
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none file:mr-3 file:rounded-md file:border-0 file:bg-navy-100 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-navy-800 hover:file:bg-navy-200 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:file:bg-navy-700 dark:file:text-navy-100 dark:hover:file:bg-navy-600"
-                />
-                <p className="mt-1 text-xs text-navy-600 dark:text-navy-400">
-                  Leave empty to keep current photo.
-                </p>
-              </label>
-              {editProfilePreview && (
-                <div className="flex items-end md:col-span-2 xl:col-span-1">
-                  <img
-                    src={editProfilePreview}
-                    alt="Edit profile preview"
-                    className="h-16 w-16 rounded-full border border-navy-200 object-cover dark:border-navy-600"
-                  />
                 </div>
-              )}
-
-              <div className="flex items-end justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={closeEditModal}
-                  className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={editing}
-                  className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
-                >
-                  {editing ? "Saving..." : "Save Changes"}
-                </button>
+              </div>
+              <div className="shrink-0 border-t border-navy-200 bg-white px-4 py-3 dark:border-navy-700 dark:bg-navy-800">
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingEmployeeId(null)}
+                    className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={editing}
+                    className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
+                  >
+                    {editing ? "Saving..." : "Save Changes"}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -1173,53 +1100,30 @@ export default function AdminEmployeesPage() {
                   className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
                 />
               </label>
-
-              <label className="block md:col-span-2 xl:col-span-2">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Profile Picture
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] ?? null;
-                    setCreateProfileImage(file);
-                    if (createProfilePreview) {
-                      URL.revokeObjectURL(createProfilePreview);
-                    }
-                    setCreateProfilePreview(file ? URL.createObjectURL(file) : "");
-                  }}
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none file:mr-3 file:rounded-md file:border-0 file:bg-navy-100 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-navy-800 hover:file:bg-navy-200 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:file:bg-navy-700 dark:file:text-navy-100 dark:hover:file:bg-navy-600"
-                />
-                <p className="mt-1 text-xs text-navy-600 dark:text-navy-400">
-                  Optional. JPG/PNG/WebP up to 5MB.
-                </p>
-              </label>
-              {createProfilePreview && (
-                <div className="flex items-end md:col-span-2 xl:col-span-1">
-                  <img
-                    src={createProfilePreview}
-                    alt="Profile preview"
-                    className="h-16 w-16 rounded-full border border-navy-200 object-cover dark:border-navy-600"
-                  />
                 </div>
+              </div>
+              {createError && (
+                <p className="shrink-0 border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-900/20 dark:text-red-400">
+                  {createError}
+                </p>
               )}
-
-              <div className="flex items-end justify-end gap-2 md:col-span-2 xl:col-span-3">
-                <button
-                  type="button"
-                  onClick={closeCreateModal}
-                  className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={creating}
-                  className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
-                >
-                  {creating ? "Adding..." : "ADD EMPLOYEE ACCOUNT"}
-                </button>
+              <div className="shrink-0 border-t border-navy-200 bg-white px-4 py-3 dark:border-navy-700 dark:bg-navy-800">
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsCreateModalOpen(false)}
+                    className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creating}
+                    className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
+                  >
+                    {creating ? "Adding..." : "ADD EMPLOYEE ACCOUNT"}
+                  </button>
+                </div>
               </div>
               </form>
             </div>
@@ -1298,13 +1202,7 @@ export default function AdminEmployeesPage() {
             type="button"
             onClick={() => {
               setCreateError("");
-              setCreateProfileImage(null);
-              if (createProfilePreview) {
-                URL.revokeObjectURL(createProfilePreview);
-              }
-              setCreateProfilePreview("");
-              loadOptions();
-              setIsCreateModalOpen(true);
+              void loadOptions().then(() => setIsCreateModalOpen(true));
             }}
             className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 dark:bg-navy-600 dark:hover:bg-navy-500"
           >
@@ -1328,128 +1226,82 @@ export default function AdminEmployeesPage() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:hidden">
-              {employees.map((employee) => {
-                const profileSrc = employee.profileImageUrl ? getImageUrl(employee.profileImageUrl) : "";
-                const statusClass =
-                  employee.status === "ACTIVE"
-                    ? "border-green-200 bg-green-50 text-green-800 dark:border-green-700/50 dark:bg-green-500/15 dark:text-green-300"
-                    : employee.status === "INACTIVE"
-                      ? "border-red-200 bg-red-50 text-red-800 dark:border-red-700/50 dark:bg-red-500/15 dark:text-red-300"
-                      : "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-600 dark:bg-navy-700/50 dark:text-navy-300";
-                const statusDotClass =
-                  employee.status === "ACTIVE"
-                    ? "bg-green-500 dark:bg-green-400"
-                    : employee.status === "INACTIVE"
-                      ? "bg-red-500 dark:bg-red-400"
-                      : "bg-navy-400";
-
-                return (
-                  <article
-                    key={employee.id}
-                    className="rounded-2xl border border-navy-200 bg-white p-4 shadow-soft dark:border-navy-700 dark:bg-navy-900"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-3">
-                        {profileSrc ? (
-                          <img
-                            src={profileSrc}
-                            alt={`${employee.fullName} profile`}
-                            className="h-14 w-14 shrink-0 rounded-full border border-navy-200 object-cover dark:border-navy-600"
-                          />
-                        ) : (
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-navy-200 bg-navy-100 text-sm font-semibold text-navy-700 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100">
-                            {getInitials(employee.fullName)}
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-navy-950 dark:text-white">
-                            {employee.fullName}
-                          </p>
-                          <p className="mt-1 text-xs text-navy-700 dark:text-navy-300">
-                            {employee.position || "—"}
-                          </p>
-                          <p className="mt-1 truncate text-xs text-navy-600 dark:text-navy-400">
-                            {employee.projects || "No project"}
-                          </p>
-                        </div>
-                      </div>
+            <div className="space-y-3 md:hidden">
+              {employees.map((employee) => (
+                <article
+                  key={employee.id}
+                  className="rounded-xl border border-navy-200 bg-white p-4 shadow-soft dark:border-navy-700 dark:bg-navy-900"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-navy-950 dark:text-white">
+                        {employee.fullName}
+                      </p>
+                      <p className="text-[11px] text-navy-500 dark:text-navy-400">{employee.employeeNo}</p>
+                      <p className="mt-1 text-xs text-navy-700 dark:text-navy-300">
+                        <span className="font-medium text-navy-800 dark:text-navy-200">Project:</span>{" "}
+                        {employee.projects || "—"}
+                      </p>
+                      <p className="mt-0.5 text-xs text-navy-700 dark:text-navy-300">
+                        <span className="font-medium text-navy-800 dark:text-navy-200">Position:</span>{" "}
+                        {employee.position || "—"}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium shadow-sm ${
+                        employee.status === "ACTIVE"
+                          ? "border-green-200 bg-green-50 text-green-800 dark:border-green-700/50 dark:bg-green-500/15 dark:text-green-300"
+                          : employee.status === "INACTIVE"
+                            ? "border-red-200 bg-red-50 text-red-800 dark:border-red-700/50 dark:bg-red-500/15 dark:text-red-300"
+                            : "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-600 dark:bg-navy-700/50 dark:text-navy-300"
+                      }`}
+                    >
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium shadow-sm ${statusClass}`}
-                      >
-                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDotClass}`} />
-                        {employee.status || "—"}
-                      </span>
-                    </div>
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                          employee.status === "ACTIVE"
+                            ? "bg-green-500 dark:bg-green-400"
+                            : employee.status === "INACTIVE"
+                              ? "bg-red-500 dark:bg-red-400"
+                              : "bg-navy-400"
+                        }`}
+                        aria-hidden
+                      />
+                      {employee.status || "—"}
+                    </span>
+                  </div>
 
-                    <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-navy-100 pt-3 text-xs dark:border-navy-700">
-                      <div>
-                        <p className="text-[10px] uppercase tracking-wide text-navy-500 dark:text-navy-400">
-                          Department
-                        </p>
-                        <p className="truncate font-medium text-navy-800 dark:text-navy-200">
-                          {employee.branch || "—"}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] uppercase tracking-wide text-navy-500 dark:text-navy-400">
-                          Employee No
-                        </p>
-                        <p className="truncate font-medium text-navy-800 dark:text-navy-200">
-                          {employee.employeeNo || "—"}
-                        </p>
-                      </div>
-                      <div className="col-span-2">
-                        <p className="text-[10px] uppercase tracking-wide text-navy-500 dark:text-navy-400">
-                          Email
-                        </p>
-                        <p className="truncate font-medium text-navy-800 dark:text-navy-200">
-                          {employee.email || "—"}
-                        </p>
-                      </div>
-                      <div className="col-span-2">
-                        <p className="text-[10px] uppercase tracking-wide text-navy-500 dark:text-navy-400">
-                          CP Number
-                        </p>
-                        <p className="font-medium text-navy-800 dark:text-navy-200">
-                          {employee.cpNumber || "—"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/admin/employees/${employee.id}`)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
-                        title="View details"
-                      >
-                        <Eye size={14} aria-hidden />
-                        View
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(employee)}
-                        className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
-                        title="Edit"
-                      >
-                        <SquarePen size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeletingEmployee(employee)}
-                        className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
-                        title="Delete"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
+                  <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(`/admin/employees/${employee.id}`)
+                      }
+                      className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                    >
+                      View details
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void openEditModal(employee)}
+                      className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                      title="Edit"
+                    >
+                      <SquarePen size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeletingEmployee(employee)}
+                      className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
+                      title="Delete"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </article>
+              ))}
             </div>
 
-            <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700 lg:block">
+            <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700 md:block">
               <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
                 <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800">
                   <tr>
@@ -1461,87 +1313,74 @@ export default function AdminEmployeesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
-                  {employees.map((employee) => {
-                    const profileSrc = employee.profileImageUrl ? getImageUrl(employee.profileImageUrl) : "";
-                    return (
-                      <tr key={employee.id}>
-                        <td className="px-3 py-3 text-left font-medium text-navy-900 dark:text-white">
-                          <div className="flex items-center gap-2.5">
-                            {profileSrc ? (
-                              <img
-                                src={profileSrc}
-                                alt={`${employee.fullName} profile`}
-                                className="h-9 w-9 shrink-0 rounded-full border border-navy-200 object-cover dark:border-navy-600"
-                              />
-                            ) : (
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-navy-200 bg-navy-100 text-[11px] font-semibold text-navy-700 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100">
-                                {getInitials(employee.fullName)}
-                              </div>
-                            )}
-                            <span className="truncate">{employee.fullName}</span>
-                          </div>
-                        </td>
-                        <td className="max-w-[12rem] truncate px-3 py-3 text-left text-navy-800 dark:text-navy-300">
-                          {employee.projects || "—"}
-                        </td>
-                        <td className="max-w-[12rem] truncate px-3 py-3 text-left text-navy-800 dark:text-navy-300">
-                          {employee.position || "—"}
-                        </td>
-                        <td className="px-3 py-3 text-left">
+                  {employees.map((employee) => (
+                    <tr key={employee.id}>
+                      <td className="px-3 py-3 text-left">
+                        <p className="font-medium text-navy-900 dark:text-white">{employee.fullName}</p>
+                        <p className="mt-0.5 text-[11px] text-navy-500 dark:text-navy-400">{employee.employeeNo}</p>
+                      </td>
+                      <td className="max-w-[12rem] truncate px-3 py-3 text-left text-navy-800 dark:text-navy-300">
+                        {employee.projects || "—"}
+                      </td>
+                      <td className="max-w-[12rem] truncate px-3 py-3 text-left text-navy-800 dark:text-navy-300">
+                        {employee.position || "—"}
+                      </td>
+                      <td className="px-3 py-3 text-left">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-sm ${
+                            employee.status === "ACTIVE"
+                              ? "border-green-200 bg-green-50 text-green-800 dark:border-green-700/50 dark:bg-green-500/15 dark:text-green-300"
+                              : employee.status === "INACTIVE"
+                                ? "border-red-200 bg-red-50 text-red-800 dark:border-red-700/50 dark:bg-red-500/15 dark:text-red-300"
+                                : "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-600 dark:bg-navy-700/50 dark:text-navy-300"
+                          }`}
+                        >
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-sm ${
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                               employee.status === "ACTIVE"
-                                ? "border-green-200 bg-green-50 text-green-800 dark:border-green-700/50 dark:bg-green-500/15 dark:text-green-300"
+                                ? "bg-green-500 dark:bg-green-400"
                                 : employee.status === "INACTIVE"
-                                  ? "border-red-200 bg-red-50 text-red-800 dark:border-red-700/50 dark:bg-red-500/15 dark:text-red-300"
-                                  : "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-600 dark:bg-navy-700/50 dark:text-navy-300"
+                                  ? "bg-red-500 dark:bg-red-400"
+                                  : "bg-navy-400"
                             }`}
+                            aria-hidden
+                          />
+                          {employee.status || "—"}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-center">
+                        <div className="flex justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate(`/admin/employees/${employee.id}`)
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                            title="View details"
                           >
-                            <span
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                employee.status === "ACTIVE"
-                                  ? "bg-green-500 dark:bg-green-400"
-                                  : employee.status === "INACTIVE"
-                                    ? "bg-red-500 dark:bg-red-400"
-                                    : "bg-navy-400"
-                              }`}
-                              aria-hidden
-                            />
-                            {employee.status || "—"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-center">
-                          <div className="flex justify-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/admin/employees/${employee.id}`)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
-                              title="View details"
-                            >
-                              <Eye size={14} aria-hidden />
-                              View
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(employee)}
-                              className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
-                              title="Edit"
-                            >
-                              <SquarePen size={16} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeletingEmployee(employee)}
-                              className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
-                              title="Delete"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                            <Eye size={14} aria-hidden />
+                            View
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void openEditModal(employee)}
+                            className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                            title="Edit"
+                          >
+                            <SquarePen size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingEmployee(employee)}
+                            className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
+                            title="Delete"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
