@@ -103,7 +103,7 @@ export default function AdminLayout() {
         {/* Sidebar */}
         <aside
           className={`
-            fixed left-4 right-4 top-24 z-50 h-[calc(100vh-7rem)] w-auto max-w-[20rem] transform overflow-y-auto overscroll-contain rounded-3xl glass-panel p-4 sm:p-5
+            fixed left-4 right-4 top-24 z-50 h-[calc(100vh-7rem)] w-auto max-w-[20rem] transform overflow-y-auto overscroll-contain scrollbar-none rounded-3xl glass-panel p-4 sm:p-5
             transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
             md:fixed md:left-4 md:top-24 md:z-30 md:h-[calc(100vh-7rem)] md:w-64 md:max-w-none md:translate-x-0 md:shadow-glass
             ${mobileNavOpen ? "translate-x-0 shadow-2xl" : "-translate-x-[120%] md:translate-x-0"}

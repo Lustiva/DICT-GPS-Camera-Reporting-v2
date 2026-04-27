@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Moon, Send, Sun, Mail, Lock, X, Eye, EyeOff, Pencil, LogOut } from "lucide-react";
+import { Moon, Send, Sun, Mail, Lock, X, Eye, EyeOff, Pencil, LogOut, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
 import { isSystemAdmin } from "../../lib/adminPermissions";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api, getImageUrl } from "../../lib/api";
+import AdminPageTitleBanner from "../../components/AdminPageTitleBanner";
 import EditProfileModal from "../../components/EditProfileModal";
 
 export default function AdminSettingsPage() {
