@@ -1,4 +1,6 @@
 const express = require("express");
+const path = require("path");
+const multer = require("multer");
 const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
 const nodemailer = require("nodemailer");
@@ -28,6 +30,24 @@ const router = express.Router();
 
 router.use(requireAuth, requireRole("ADMIN"));
 
+const uploadsDir = path.join(__dirname, "../../uploads");
+const profileUpload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, uploadsDir),
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname) || ".jpg";
+      cb(null, `employee-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
+    },
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith("image/")) {
+      return cb(new Error("Only image uploads are allowed"));
+    }
+    cb(null, true);
+  },
+});
+
 function isValidObjectId(val) {
   return mongoose.Types.ObjectId.isValid(val);
 }
@@ -47,6 +67,7 @@ function mapEmployeeRow(user) {
     position: user.position || "",
     projects: user.projects || "",
     branch: user.branch || "",
+    profileImageUrl: user.profileImageUrl || "",
     status: user.status,
     createdAt: user.createdAt,
   };
@@ -93,6 +114,7 @@ function buildEmployeeListFilter(reqUser, q, projectName) {
 
 router.post(
   "/employees",
+  profileUpload.single("profileImage"),
   [
     body("employeeNo").isString().trim().notEmpty().withMessage("employeeNo required"),
     body("fullName")
@@ -121,7 +143,21 @@ router.post(
       .isLength({ min: 8 })
       .withMessage("Password must be at least 8 characters and is required"),
     body("adminScope").optional().isIn(["SYSTEM", "PROJECT"]),
-    body("adminProjectIds").optional().isArray(),
+    body("adminProjectIds")
+      .optional()
+      .custom((value) => {
+        if (value === undefined || value === null || value === "") return true;
+        if (Array.isArray(value)) return true;
+        if (typeof value === "string") {
+          try {
+            return Array.isArray(JSON.parse(value));
+          } catch {
+            return false;
+          }
+        }
+        return false;
+      })
+      .withMessage("adminProjectIds must be an array or JSON array string"),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
@@ -177,6 +213,7 @@ router.post(
       position: req.body.position.trim(),
       projects: (req.body.projects || "").trim(),
       branch: (req.body.branch || "").trim(),
+      profileImageUrl: req.file ? `/uploads/${req.file.filename}` : "",
       status: req.body.status || "ACTIVE",
       passwordHash,
       adminScope: role === "ADMIN" ? adminScope : "SYSTEM",
@@ -368,6 +405,7 @@ router.get(
 
 router.put(
   "/employees/:id",
+  profileUpload.single("profileImage"),
   [
     param("id").isString().withMessage("Invalid employee id"),
     body("employeeNo").isString().trim().notEmpty().withMessage("employeeNo required"),
@@ -397,7 +435,21 @@ router.put(
       .isLength({ min: 8 })
       .withMessage("Password must be at least 8 characters"),
     body("adminScope").optional().isIn(["SYSTEM", "PROJECT"]),
-    body("adminProjectIds").optional().isArray(),
+    body("adminProjectIds")
+      .optional()
+      .custom((value) => {
+        if (value === undefined || value === null || value === "") return true;
+        if (Array.isArray(value)) return true;
+        if (typeof value === "string") {
+          try {
+            return Array.isArray(JSON.parse(value));
+          } catch {
+            return false;
+          }
+        }
+        return false;
+      })
+      .withMessage("adminProjectIds must be an array or JSON array string"),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
@@ -481,6 +533,10 @@ router.put(
 
     if (req.body.password && req.body.password.trim()) {
       updateData.passwordHash = await bcrypt.hash(req.body.password, 10);
+    }
+
+    if (req.file) {
+      updateData.profileImageUrl = `/uploads/${req.file.filename}`;
     }
 
     const updated = await User.findByIdAndUpdate(employeeId, updateData, { returnDocument: "after" }).lean();

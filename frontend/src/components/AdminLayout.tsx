@@ -109,7 +109,12 @@ export default function AdminLayout() {
             ${mobileNavOpen ? "translate-x-0 shadow-2xl" : "-translate-x-[120%] md:translate-x-0"}
           `}
         >
-          <div className="mb-8 flex items-center gap-4 rounded-2xl bg-surface-50/50 p-4 shadow-sm ring-1 ring-surface-200/50 dark:bg-surface-800/50 dark:ring-surface-700/50 backdrop-blur-sm">
+          <Link
+            to="/admin/settings"
+            onClick={() => setMobileNavOpen(false)}
+            className="mb-8 flex items-center gap-4 rounded-2xl bg-surface-50/50 p-4 shadow-sm ring-1 ring-surface-200/50 backdrop-blur-sm transition-colors hover:bg-surface-100/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 dark:bg-surface-800/50 dark:ring-surface-700/50 dark:hover:bg-surface-700/70"
+            aria-label="Open admin settings"
+          >
             {user?.profileImageUrl && !sidebarAvatarBroken ? (
               <img
                 src={getImageUrl(user.profileImageUrl)}
@@ -141,7 +146,12 @@ export default function AdminLayout() {
                 </p>
               ) : null}
             </div>
-          </div>
+            <Settings
+              size={18}
+              className="shrink-0 text-surface-500 dark:text-surface-400"
+              aria-hidden
+            />
+          </Link>
           <nav className="space-y-2">
             <NavLink
               to="/admin/dashboard"
@@ -174,14 +184,6 @@ export default function AdminLayout() {
             >
               <MapPin size={18} className="transition-transform group-hover:scale-110" />
               Designations
-            </NavLink>
-            <NavLink
-              to="/admin/settings"
-              onClick={() => setMobileNavOpen(false)}
-              className={({ isActive }) => navLinkClass(isActive)}
-            >
-              <Settings size={18} className="transition-transform group-hover:scale-110" />
-              Settings
             </NavLink>
             {isSystemAdmin(user) && (
               <NavLink

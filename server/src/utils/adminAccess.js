@@ -61,7 +61,14 @@ async function canAccessProjectId(user, projectId) {
 }
 
 function parseAdminProjectIdsFromBody(body) {
-  const raw = body && body.adminProjectIds;
+  let raw = body && body.adminProjectIds;
+  if (typeof raw === "string" && raw.trim()) {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
   if (!Array.isArray(raw)) return [];
   return raw.map((id) => String(id).trim()).filter((id) => mongoose.Types.ObjectId.isValid(id));
 }
