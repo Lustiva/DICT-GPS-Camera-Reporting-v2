@@ -32,6 +32,8 @@ export interface EmployeeProfile {
   employeeNo: string;
   fullName: string;
   email: string;
+  /** Server path e.g. /uploads/employee-....jpg */
+  profileImageUrl?: string;
   cpNumber?: string;
   position?: string;
   projects?: string;

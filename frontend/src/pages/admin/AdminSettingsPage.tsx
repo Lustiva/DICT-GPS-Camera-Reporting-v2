@@ -159,19 +159,14 @@ export default function AdminSettingsPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
-      <AdminPageTitleBanner
-        icon={Settings}
-        iconBoxClassName="bg-gradient-to-br from-indigo-500 to-violet-600"
-        title="Settings"
-        description="Account, appearance, and security"
-      />
+    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 sm:px-0">
+      <h1 className="text-xl font-bold text-navy-950 dark:text-white">Settings</h1>
 
       {/* Account & Security Section */}
-      <div className="w-full rounded-2xl border border-navy-200 bg-white p-6 shadow-soft dark:border-navy-700 dark:bg-navy-900 sm:p-8">
-        <h2 className="mb-6 text-lg font-semibold text-navy-950 dark:text-white">Account & Security</h2>
+      <div className="w-full rounded-2xl border border-navy-200 bg-white p-4 shadow-soft dark:border-navy-700 dark:bg-navy-900 sm:p-5">
+        <h2 className="mb-4 text-base font-semibold text-navy-950 dark:text-white">Account & Security</h2>
 
-        <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-8">
+        <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-5">
           {/* Profile Picture */}
           <div className="relative shrink-0">
             {user?.profileImageUrl && !avatarBroken ? (
@@ -179,58 +174,58 @@ export default function AdminSettingsPage() {
                 src={getImageUrl(user.profileImageUrl)}
                 alt=""
                 onError={() => setAvatarBroken(true)}
-                className="h-28 w-28 rounded-full object-cover shadow-lg ring-4 ring-navy-200 dark:ring-navy-600 sm:h-32 sm:w-32"
+                className="h-16 w-16 rounded-full object-cover shadow-sm ring-2 ring-navy-200 dark:ring-navy-600 sm:h-20 sm:w-20"
               />
             ) : (
-              <div className="flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-navy-600 to-navy-800 text-4xl font-bold text-white shadow-lg ring-4 ring-navy-200 dark:ring-navy-600 sm:h-32 sm:w-32">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-navy-600 to-navy-800 text-2xl font-bold text-white shadow-sm ring-2 ring-navy-200 dark:ring-navy-600 sm:h-20 sm:w-20 sm:text-3xl">
                 {userInitial}
               </div>
             )}
           </div>
 
           {/* User Info & Actions */}
-          <div className="flex flex-col items-center gap-4 sm:items-start">
+          <div className="flex flex-col items-center gap-3 sm:items-start w-full sm:w-auto">
             <div className="text-center sm:text-left">
-              <h3 className="text-2xl font-bold text-navy-950 dark:text-white sm:text-3xl">
+              <h3 className="text-lg font-bold text-navy-950 dark:text-white sm:text-xl">
                 {user?.fullName || "Admin User"}
               </h3>
-              <p className="mt-1 text-sm text-navy-600 dark:text-navy-400">
+              <p className="text-xs text-navy-600 dark:text-navy-400 sm:text-sm">
                 {user?.email}
               </p>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-start">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setShowEditProfileModal(true)}
-                className="inline-flex items-center gap-2 rounded-lg border-2 border-navy-300 bg-white px-4 py-2.5 text-sm font-medium text-navy-700 shadow-sm transition-all hover:border-navy-400 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:ring-offset-2 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:border-navy-500 dark:hover:bg-navy-700"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-navy-300 bg-white px-3 py-1.5 text-xs font-medium text-navy-700 shadow-sm transition-all hover:border-navy-400 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:ring-offset-2 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:border-navy-500 dark:hover:bg-navy-700 sm:text-sm"
               >
-                <Pencil size={16} aria-hidden />
+                <Pencil size={14} aria-hidden />
                 Edit profile
               </button>
               <button
                 type="button"
                 onClick={() => setShowEmailModal(true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-navy-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-navy-700 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-navy-500 focus:ring-offset-2 dark:bg-navy-500 dark:hover:bg-navy-400"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-navy-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-all hover:bg-navy-700 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-navy-500 focus:ring-offset-2 dark:bg-navy-500 dark:hover:bg-navy-400 sm:text-sm"
               >
-                <Mail size={16} />
+                <Mail size={14} />
                 Change Email
               </button>
               <button
                 type="button"
                 onClick={() => setShowPasswordModal(true)}
-                className="inline-flex items-center gap-2 rounded-lg border-2 border-navy-300 bg-white px-4 py-2.5 text-sm font-medium text-navy-700 shadow-sm transition-all hover:border-navy-400 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:ring-offset-2 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:border-navy-500 dark:hover:bg-navy-700"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-navy-300 bg-white px-3 py-1.5 text-xs font-medium text-navy-700 shadow-sm transition-all hover:border-navy-400 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:ring-offset-2 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:border-navy-500 dark:hover:bg-navy-700 sm:text-sm"
               >
-                <Lock size={16} />
+                <Lock size={14} />
                 Change Password
               </button>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-2 rounded-lg border-2 border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-600 shadow-sm transition-all hover:border-red-300 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:ring-offset-2 dark:border-red-900/40 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-950/30"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 shadow-sm transition-all hover:border-red-300 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:ring-offset-2 dark:border-red-900/40 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-950/30 sm:text-sm"
               >
-                <LogOut size={16} aria-hidden />
+                <LogOut size={14} aria-hidden />
                 Logout
               </button>
             </div>
@@ -239,12 +234,12 @@ export default function AdminSettingsPage() {
       </div>
 
       {/* Appearance Section */}
-      <div className="w-full rounded-2xl border border-navy-200 bg-white p-6 shadow-soft dark:border-navy-700 dark:bg-navy-900 sm:p-8">
-        <h2 className="mb-4 text-lg font-semibold text-navy-950 dark:text-white">Appearance</h2>
+      <div className="w-full rounded-2xl border border-navy-200 bg-white p-4 shadow-soft dark:border-navy-700 dark:bg-navy-900 sm:p-5">
+        <h2 className="mb-3 text-base font-semibold text-navy-950 dark:text-white">Appearance</h2>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {/* Dark Mode Toggle */}
-          <div className="flex w-full items-center justify-between gap-4 rounded-xl border border-navy-100 bg-white p-5 shadow-sm dark:border-navy-700 dark:bg-navy-800">
+          <div className="flex w-full items-center justify-between gap-3 rounded-xl border border-navy-100 bg-white p-4 shadow-sm dark:border-navy-700 dark:bg-navy-800">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               {isDark ? (
                 <Moon size={20} className="text-navy-400" />
@@ -276,7 +271,7 @@ export default function AdminSettingsPage() {
 
           {/* Auto Send Report Toggle */}
           {canChangeGlobalSettings && (
-            <div className="flex w-full items-center justify-between gap-4 rounded-xl border border-navy-100 bg-white p-5 shadow-sm dark:border-navy-700 dark:bg-navy-800">
+            <div className="flex w-full items-center justify-between gap-3 rounded-xl border border-navy-100 bg-white p-4 shadow-sm dark:border-navy-700 dark:bg-navy-800">
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <Send size={20} className={autoSendReport ? "text-navy-600 dark:text-navy-400" : "text-navy-400 dark:text-navy-500"} />
                 <div>

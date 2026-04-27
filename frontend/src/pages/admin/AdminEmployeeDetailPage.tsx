@@ -2,8 +2,15 @@ import axios from "axios";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api } from "../../lib/api";
+import { api, getImageUrl } from "../../lib/api";
 import type { EmployeeProfile } from "../../types";
+
+function getInitials(fullName: string) {
+  const pieces = fullName.trim().split(/\s+/).filter(Boolean);
+  if (pieces.length === 0) return "?";
+  if (pieces.length === 1) return pieces[0].slice(0, 2).toUpperCase();
+  return `${pieces[0][0] ?? ""}${pieces[1][0] ?? ""}`.toUpperCase();
+}
 
 export default function AdminEmployeeDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -75,6 +82,37 @@ export default function AdminEmployeeDetailPage() {
         <ArrowLeft size={14} />
         Back to Employees
       </Link>
+
+      <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-navy-600 dark:bg-navy-900 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
+        {employee.profileImageUrl ? (
+          <img
+            src={getImageUrl(employee.profileImageUrl)}
+            alt={`Profile photo of ${employee.fullName}`}
+            className="h-24 w-24 shrink-0 rounded-full border border-slate-200 object-cover dark:border-navy-600 sm:h-28 sm:w-28"
+          />
+        ) : (
+          <div
+            className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-2xl font-semibold text-slate-700 dark:border-navy-600 dark:bg-navy-800 dark:text-slate-200 sm:h-28 sm:w-28 sm:text-3xl"
+            aria-hidden
+          >
+            {getInitials(employee.fullName)}
+          </div>
+        )}
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white sm:text-xl">
+            {employee.fullName}
+          </h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            {employee.position || "—"}
+            {employee.employeeNo ? (
+              <span className="text-slate-500 dark:text-slate-500">
+                {" "}
+                · {employee.employeeNo}
+              </span>
+            ) : null}
+          </p>
+        </div>
+      </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-navy-600">
         <table className="w-full border-collapse text-left">
