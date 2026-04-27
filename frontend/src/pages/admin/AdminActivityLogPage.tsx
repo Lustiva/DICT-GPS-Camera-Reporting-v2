@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ScrollText } from "lucide-react";
+import AdminPageTitleBanner from "../../components/AdminPageTitleBanner";
 import { useAuth } from "../../context/AuthContext";
 import { isSystemAdmin } from "../../lib/adminPermissions";
 import TablePageSizeControl from "../../components/TablePageSizeControl";
@@ -78,17 +79,12 @@ export default function AdminActivityLogPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
-      <div className="flex shrink-0 items-center gap-2">
-        <ScrollText size={22} className="text-navy-700 dark:text-navy-300" />
-        <div>
-          <h1 className="text-xl font-semibold text-navy-950 dark:text-white">
-            Activity Log
-          </h1>
-          <p className="text-xs text-navy-600 dark:text-navy-400">
-            Recent admin actions.
-          </p>
-        </div>
-      </div>
+      <AdminPageTitleBanner
+        icon={ScrollText}
+        iconBoxClassName="bg-gradient-to-br from-sky-500 to-blue-700"
+        title="Activity Log"
+        description="Recent admin actions."
+      />
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-900">
         <div className="min-h-0 flex-1 overflow-auto">
@@ -107,7 +103,7 @@ export default function AdminActivityLogPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-navy-200 bg-white text-sm dark:divide-navy-700 dark:bg-navy-900">
-                <thead className="sticky top-0 z-10 bg-navy-800 text-left text-xs uppercase tracking-wide text-white shadow-[0_1px_0_0_rgb(51_65_85)] dark:bg-navy-800 dark:text-white dark:shadow-[0_1px_0_0_rgb(51_65_85)]">
+                <thead className="sticky top-0 z-10 bg-navy-800 text-left shadow-[0_1px_0_0_rgb(51_65_85)] dark:bg-navy-800 dark:shadow-[0_1px_0_0_rgb(51_65_85)]">
                   <tr>
                     <th className="whitespace-nowrap px-3 py-3">ID</th>
                     <th className="whitespace-nowrap px-3 py-3">Name</th>
