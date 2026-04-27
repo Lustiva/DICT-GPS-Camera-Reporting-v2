@@ -7,7 +7,7 @@ export default function EmployeeLayout() {
     <div className="flex min-h-screen w-full flex-col bg-mesh font-sans">
       <TopNavbar />
 
-      <main className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden bg-transparent pt-4 pb-24 px-4 animate-fade-in-up">
+      <main className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden bg-transparent pt-4 pb-24 px-4">
         <Outlet />
       </main>
 

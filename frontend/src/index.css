@@ -106,8 +106,8 @@ body {
   table {
     @apply text-sm leading-relaxed;
   }
-  th {
-    @apply font-semibold tracking-wider text-xs uppercase text-surface-500 dark:text-surface-400;
+  thead th {
+    @apply whitespace-nowrap text-[0.9375rem] font-semibold tracking-wide uppercase text-white;
   }
 }
 

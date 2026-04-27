@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Moon, Send, Sun, Mail, Lock, X, Eye, EyeOff, Pencil, LogOut } from "lucide-react";
+import { Moon, Send, Sun, Mail, Lock, X, Eye, EyeOff, Pencil, LogOut, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
 import { isSystemAdmin } from "../../lib/adminPermissions";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api, getImageUrl } from "../../lib/api";
+import AdminPageTitleBanner from "../../components/AdminPageTitleBanner";
 import EditProfileModal from "../../components/EditProfileModal";
 
 export default function AdminSettingsPage() {
@@ -159,7 +160,12 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <h1 className="text-2xl font-bold text-navy-950 dark:text-white">Settings</h1>
+      <AdminPageTitleBanner
+        icon={Settings}
+        iconBoxClassName="bg-gradient-to-br from-indigo-500 to-violet-600"
+        title="Settings"
+        description="Account, appearance, and security"
+      />
 
       {/* Account & Security Section */}
       <div className="w-full rounded-2xl border border-navy-200 bg-white p-6 shadow-soft dark:border-navy-700 dark:bg-navy-900 sm:p-8">
