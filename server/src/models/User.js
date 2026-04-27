@@ -29,6 +29,7 @@ const userSchema = new mongoose.Schema(
     position: { type: String, default: "", trim: true },
     projects: { type: String, default: "", trim: true },
     branch: { type: String, default: "", trim: true },
+    /** Public URL path served from /uploads (e.g. /uploads/profile-....jpg) */
     profileImageUrl: { type: String, default: "", trim: true },
     status: {
       type: String,
