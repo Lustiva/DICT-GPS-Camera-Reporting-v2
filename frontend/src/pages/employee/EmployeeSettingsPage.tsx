@@ -13,10 +13,10 @@ import {
   X,
   Pencil,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
 import { api, getImageUrl } from "../../lib/api";
-import EditProfileModal from "../../components/EditProfileModal";
 import axios from "axios";
 
 interface AlertState {
@@ -25,13 +25,13 @@ interface AlertState {
 }
 
 export default function EmployeeSettingsPage() {
+  const navigate = useNavigate();
   const { theme, toggleTheme, isThemeLoading } = useTheme();
   const { user, refreshProfile } = useAuth();
   const isDark = theme === "dark";
 
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
-  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const [avatarBroken, setAvatarBroken] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -197,7 +197,7 @@ export default function EmployeeSettingsPage() {
             <p className="text-sm text-navy-600 dark:text-navy-400">{user?.email}</p>
             <button
               type="button"
-              onClick={() => setShowEditProfileModal(true)}
+              onClick={() => navigate("/employee/settings/edit-profile")}
               className="mt-3 inline-flex items-center gap-2 rounded-lg border-2 border-navy-300 bg-white px-4 py-2 text-sm font-medium text-navy-700 shadow-sm transition-colors hover:border-navy-400 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-200 dark:hover:bg-navy-800"
             >
               <Pencil size={16} aria-hidden />
@@ -520,8 +520,6 @@ export default function EmployeeSettingsPage() {
           </div>
         </div>
       )}
-
-      <EditProfileModal open={showEditProfileModal} onClose={() => setShowEditProfileModal(false)} />
       </div>
     </div>
   );
