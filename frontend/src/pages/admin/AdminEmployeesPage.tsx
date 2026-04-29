@@ -1,6 +1,7 @@
 import axios from "axios";
 import { CheckCircle2, Eye, SquarePen, Trash2, Users, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { isSystemAdmin } from "../../lib/adminPermissions";
@@ -518,17 +519,18 @@ export default function AdminEmployeesPage() {
         }
       />
 
-      {createSuccess && (
-        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-4">
+      {createSuccess && createPortal(
+        <div className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center overflow-hidden p-4">
           <div className="max-h-[min(calc(100dvh-2rem),90vh)] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-emerald-300 bg-white px-6 py-6 text-center shadow-soft sm:px-8 sm:py-7 dark:border-emerald-600 dark:bg-navy-800">
             <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-600 dark:text-emerald-400" />
             <p className="mt-4 text-2xl font-bold tracking-wide text-emerald-800 dark:text-emerald-300">SUCCESS</p>
             <p className="mt-2 text-base text-navy-800 dark:text-navy-300">{createSuccess}</p>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
-      {deletingEmployee && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 p-4">
+      {deletingEmployee && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 backdrop-blur-sm p-4">
           <div className="max-h-[min(calc(100dvh-2rem),90vh)] w-full max-w-md overflow-y-auto rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Delete Employee</h2>
@@ -560,11 +562,12 @@ export default function AdminEmployeesPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {editingEmployeeId && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 p-3 sm:p-4">
+      {editingEmployeeId && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 backdrop-blur-sm p-3 sm:p-4">
           <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-800">
             <div className="flex shrink-0 items-center justify-between border-b border-navy-200 px-4 py-3 dark:border-navy-700">
               <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Edit Account</h2>
@@ -904,27 +907,12 @@ export default function AdminEmployeesPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-<<<<<<< HEAD
-      {isCreateModalOpen &&
-        createPortal(
-          <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 p-3 sm:p-4">
-            <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-800">
-              <div className="flex shrink-0 items-center justify-between border-b border-navy-200 px-4 py-3 dark:border-navy-700">
-                <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Add Employee Account</h2>
-                <button
-                  type="button"
-                  onClick={closeCreateModal}
-                  className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-=======
-      {isCreateModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 p-3 sm:p-4">
+      {isCreateModalOpen && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 backdrop-blur-sm p-3 sm:p-4">
           <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-800">
             <div className="flex shrink-0 items-center justify-between border-b border-navy-200 px-4 py-3 dark:border-navy-700">
               <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Add Employee Account</h2>
@@ -936,7 +924,6 @@ export default function AdminEmployeesPage() {
                 <X size={18} />
               </button>
             </div>
->>>>>>> f1efb0b4054908c0e5e69a4b52d27ae5599b7303
 
             <form
               onSubmit={handleCreateEmployee}
@@ -1257,7 +1244,8 @@ export default function AdminEmployeesPage() {
               </div>
               </form>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
       {projectEmployeeStats.length > 0 && (

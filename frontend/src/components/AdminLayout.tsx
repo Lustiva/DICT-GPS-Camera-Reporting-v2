@@ -7,9 +7,11 @@ import {
   ScrollText,
   Menu,
   X,
+  LogOut,
 } from "lucide-react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "../context/AuthContext";
 import { AdminHeaderToolbarContext } from "../context/AdminHeaderToolbarContext";
 import { isSystemAdmin } from "../lib/adminPermissions";
@@ -17,10 +19,17 @@ import AppLogo from "./AppLogo";
 import { getImageUrl } from "../lib/api";
 
 export default function AdminLayout() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [headerToolbarEl, setHeaderToolbarEl] = useState<HTMLDivElement | null>(null);
   const [sidebarAvatarBroken, setSidebarAvatarBroken] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
 
   const navLinkClass = (isActive: boolean) =>
     `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 ${
@@ -109,7 +118,7 @@ export default function AdminLayout() {
         {/* Sidebar */}
         <aside
           className={`
-            fixed left-4 right-4 z-50 w-auto max-w-[20rem] transform overflow-y-auto overscroll-contain scrollbar-none rounded-3xl glass-panel p-4 sm:p-5
+            fixed left-4 right-4 z-50 w-auto max-w-[20rem] flex flex-col transform overflow-y-auto overscroll-contain scrollbar-none rounded-3xl glass-panel p-4 sm:p-5
             top-[calc(4rem+0.75rem)] h-[calc(100vh-4rem-0.75rem-1rem)]
             sm:top-[calc(4rem+1rem)] sm:h-[calc(100vh-4rem-1rem-1rem)]
             transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
@@ -161,7 +170,7 @@ export default function AdminLayout() {
               aria-hidden
             />
           </Link>
-          <nav className="space-y-2">
+          <nav className="space-y-2 flex-1 flex flex-col">
             <NavLink
               to="/admin/dashboard"
               onClick={() => setMobileNavOpen(false)}
@@ -204,8 +213,48 @@ export default function AdminLayout() {
                 Activity Log
               </NavLink>
             )}
+
+            <div className="mt-auto pt-4">
+              <button
+                type="button"
+                onClick={() => setShowLogoutModal(true)}
+                className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-900/30 dark:hover:text-red-300 group"
+              >
+                <LogOut size={18} className="transition-transform group-hover:scale-110" />
+                Log Out
+              </button>
+            </div>
           </nav>
         </aside>
+
+        {/* Logout Modal */}
+        {showLogoutModal && createPortal(
+          <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-surface-900/40 backdrop-blur-sm p-4">
+            <div className="w-full max-w-sm rounded-2xl border border-surface-200 bg-white p-6 shadow-xl dark:border-surface-700 dark:bg-surface-800">
+              <h2 className="text-lg font-bold text-surface-900 dark:text-white">Log Out</h2>
+              <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">
+                Are you sure you want to log out?
+              </p>
+              <div className="mt-6 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowLogoutModal(false)}
+                  className="rounded-lg border border-surface-200 bg-white px-4 py-2 text-sm font-semibold text-surface-900 hover:bg-surface-50 dark:border-surface-600 dark:bg-surface-700 dark:text-surface-100 dark:hover:bg-surface-600 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 transition-colors"
+                >
+                  Log Out
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
         {/* Backdrop for mobile when menu open */}
         {mobileNavOpen && (
