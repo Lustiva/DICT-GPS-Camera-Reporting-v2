@@ -157,7 +157,16 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 sm:px-0">
+<<<<<<< HEAD
+      <AdminPageTitleBanner
+        icon={Settings}
+        iconBoxClassName="bg-gradient-to-br from-indigo-500 to-violet-600"
+        title="Settings"
+        description="Account, appearance, and security"
+      />
+=======
       <h1 className="text-xl font-bold text-navy-950 dark:text-white">Settings</h1>
+>>>>>>> f1efb0b4054908c0e5e69a4b52d27ae5599b7303
 
       {/* Account & Security Section */}
       <div className="w-full rounded-2xl border border-navy-200 bg-white p-4 shadow-soft dark:border-navy-700 dark:bg-navy-900 sm:p-5">
