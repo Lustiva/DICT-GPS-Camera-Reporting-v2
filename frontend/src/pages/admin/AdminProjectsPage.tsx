@@ -1,6 +1,7 @@
 import axios from "axios";
 import { CheckCircle2, FolderKanban, SquarePen, Trash2, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "../../context/AuthContext";
 import { isSystemAdmin } from "../../lib/adminPermissions";
 import { addActivityLog } from "../../lib/adminActivityLog";
@@ -199,8 +200,8 @@ export default function AdminProjectsPage() {
         }
       />
 
-      {createSuccess && (
-        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+      {createSuccess && createPortal(
+        <div className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/40 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-2xl border-2 border-emerald-300 bg-white px-8 py-7 text-center shadow-soft dark:border-emerald-600 dark:bg-navy-800">
             <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-600 dark:text-emerald-400" />
             <p className="mt-4 text-2xl font-bold tracking-wide text-emerald-800 dark:text-emerald-300">
@@ -208,10 +209,11 @@ export default function AdminProjectsPage() {
             </p>
             <p className="mt-2 text-base text-navy-800 dark:text-navy-300">{createSuccess}</p>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
-      {deletingProject && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+      {deletingProject && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/40 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Delete Project</h2>
@@ -243,11 +245,12 @@ export default function AdminProjectsPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {editingProjectId && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+      {editingProjectId && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/40 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Rename Project</h2>
@@ -302,7 +305,8 @@ export default function AdminProjectsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {canManageAllProjects && (

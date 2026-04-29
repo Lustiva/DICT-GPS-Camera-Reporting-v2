@@ -230,7 +230,7 @@ export default function AdminLayout() {
         {/* Logout Modal */}
         {showLogoutModal && createPortal(
           <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-surface-900/40 backdrop-blur-sm p-4">
-            <div className="w-full max-w-sm rounded-2xl border border-surface-200 bg-white p-6 shadow-xl dark:border-surface-700 dark:bg-surface-800">
+            <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-surface-200 border-t-2 border-t-red-500 bg-white p-6 shadow-xl dark:border-surface-700 dark:border-t-red-500 dark:bg-surface-800">
               <h2 className="text-lg font-bold text-surface-900 dark:text-white">Log Out</h2>
               <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">
                 Are you sure you want to log out?

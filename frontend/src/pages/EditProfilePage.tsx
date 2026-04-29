@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Camera, Loader2, Trash2, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -29,13 +30,6 @@ export default function EditProfilePage() {
 
   useEffect(() => () => revokeBlob(), []);
 
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -133,7 +127,7 @@ export default function EditProfilePage() {
   };
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl items-center justify-center overflow-hidden px-4 sm:px-0">
+    <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center px-4 py-6 sm:px-0">
       <div className="w-full overflow-hidden rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-900 sm:p-6">
         <h1 className="mb-5 text-xl font-bold text-navy-950 dark:text-white">Edit profile</h1>
 
@@ -226,8 +220,8 @@ export default function EditProfilePage() {
         </form>
       </div>
 
-      {showDiscardModal && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+      {showDiscardModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/40 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Discard Changes</h2>
@@ -260,7 +254,8 @@ export default function EditProfilePage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

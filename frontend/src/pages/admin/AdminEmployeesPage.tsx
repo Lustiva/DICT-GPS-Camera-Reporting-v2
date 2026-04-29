@@ -520,7 +520,7 @@ export default function AdminEmployeesPage() {
       />
 
       {createSuccess && createPortal(
-        <div className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center overflow-hidden p-4">
+        <div className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 backdrop-blur-sm p-4">
           <div className="max-h-[min(calc(100dvh-2rem),90vh)] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-emerald-300 bg-white px-6 py-6 text-center shadow-soft sm:px-8 sm:py-7 dark:border-emerald-600 dark:bg-navy-800">
             <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-600 dark:text-emerald-400" />
             <p className="mt-4 text-2xl font-bold tracking-wide text-emerald-800 dark:text-emerald-300">SUCCESS</p>
