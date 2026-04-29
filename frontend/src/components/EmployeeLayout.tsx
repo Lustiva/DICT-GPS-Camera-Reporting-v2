@@ -1,17 +1,20 @@
 import { Camera, ListChecks } from "lucide-react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import TopNavbar from "./TopNavbar";
 
 export default function EmployeeLayout() {
+  const location = useLocation();
+  const isCameraPage = location.pathname.includes('/employee/camera');
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-mesh font-sans">
       <TopNavbar />
-      {/* Reserve space for fixed TopNavbar: h-14 + gap before main */}
+      {/* Reserve space for fixed TopNavbar: h-14 (3.5rem). Add gap before main on non-camera pages. */}
       <div
-        className="shrink-0 h-[calc(3.5rem+0.75rem)] sm:h-[calc(3.5rem+1rem)]"
+        className={`shrink-0 ${isCameraPage ? "h-[3.5rem]" : "h-[calc(3.5rem+0.75rem)] sm:h-[calc(3.5rem+1rem)]"}`}
         aria-hidden
       />
-      <main className="app-shell flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden bg-transparent pb-24 animate-fade-in-up">
+      <main className={`flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden bg-transparent animate-fade-in-up ${isCameraPage ? "" : "app-shell pb-24"}`}>
         <Outlet />
       </main>
 

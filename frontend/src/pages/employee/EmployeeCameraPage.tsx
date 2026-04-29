@@ -658,10 +658,10 @@ export default function EmployeeCameraPage() {
   const displayAddress = address || (geoLoading ? "Resolving address..." : lat !== null ? `${lat.toFixed(6)}, ${lng?.toFixed(6)}` : "GPS not ready");
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 w-full flex-col overflow-hidden bg-black pb-12 md:pb-14">
+    <div className="flex min-h-0 min-w-0 flex-1 w-full flex-col overflow-hidden bg-black">
       {/* STATE 1: LIVE CAMERA - Only render when NOT in preview mode */}
       {!capturePreview && (
-        <div className="employee-camera-root relative min-h-0 min-w-0 flex-1 w-full overflow-hidden bg-black md:m-0 md:rounded-none md:border-0 md:shadow-none">
+        <div className="relative flex-1 w-full overflow-hidden bg-black">
           <Webcam
             ref={webcamRef}
             audio={false}
@@ -681,10 +681,8 @@ export default function EmployeeCameraPage() {
             }}
           />
 
-          {/* Top gradient overlay */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/75 via-black/35 to-transparent" />
           {/* Bottom gradient overlay */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
 
           {/* Camera Shutter Flash Animation */}
           <div
@@ -705,7 +703,7 @@ export default function EmployeeCameraPage() {
 
           {/* Top overlay - map card + compact address strip */}
           {showMiniMap && lat !== null && lng !== null && (
-            <div className="absolute top-3 left-3 right-3 z-10 flex items-start gap-2 sm:top-4 sm:left-4 sm:right-4">
+            <div className="absolute top-4 left-3 right-3 z-10 flex items-start gap-2 sm:left-4 sm:right-4">
               {/* Live Mini Map */}
               <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-white/30 bg-black/45 shadow-lg backdrop-blur-sm">
                 <div className="flex items-center gap-1 border-b border-white/15 bg-black/55 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-white">
@@ -755,7 +753,7 @@ export default function EmployeeCameraPage() {
           )}
 
           {/* Bottom Controls - classic camera style */}
-          <div className="absolute inset-x-0 bottom-5 z-10 px-4 sm:px-6">
+          <div className="absolute inset-x-0 bottom-[6rem] sm:bottom-[7rem] z-10 px-4 sm:px-6">
             <div className="flex flex-col items-center gap-4">
               <div className="text-center">
                 <span className="inline-flex items-center rounded-full border border-white/20 bg-black/50 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-yellow-300 backdrop-blur-sm">
@@ -848,7 +846,7 @@ export default function EmployeeCameraPage() {
             </div>
 
             {/* Retake / Upload */}
-            <div className="mt-auto shrink-0 flex flex-col gap-3 bg-surface-900/80 backdrop-blur-md p-6 border-t border-white/5">
+            <div className="mt-auto shrink-0 flex flex-col gap-3 bg-surface-900/80 backdrop-blur-md px-6 pt-6 pb-[6rem] sm:pb-[7rem] border-t border-white/5 md:pb-6">
               {isAutoSendReportEnabled ? (
                 /* FLOW B: AUTO SEND REPORT IS ON */
                 captureError ? (
