@@ -66,7 +66,7 @@ export default function AdminLayout() {
     <AdminHeaderToolbarContext.Provider value={headerToolbarEl}>
     <div className="flex min-h-screen w-full flex-col bg-mesh font-sans">
       {/* Top bar — Glassmorphism */}
-      <header className="sticky top-0 z-50 flex h-16 flex-none shrink-0 items-center whitespace-nowrap glass-panel border-b-0 rounded-b-2xl mx-2 mt-2">
+      <header className="fixed inset-x-0 top-0 z-50 flex h-16 flex-none shrink-0 items-center whitespace-nowrap glass-panel border-b-0 rounded-b-2xl sm:rounded-b-3xl">
         <div className="app-shell flex h-full min-w-0 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
             {/* Mobile menu button */}
@@ -98,14 +98,23 @@ export default function AdminLayout() {
         </div>
       </header>
 
+      {/* Reserve space for fixed header: h-16 + gap */}
+      <div
+        className="shrink-0 h-[calc(4rem+0.75rem)] sm:h-[calc(4rem+1rem)]"
+        aria-hidden
+      />
+
       {/* Body: sidebar + content */}
-      <div className="flex w-full min-w-0 flex-1 pt-3 sm:pt-4">
+      <div className="flex w-full min-w-0 flex-1">
         {/* Sidebar */}
         <aside
           className={`
-            fixed left-4 right-4 top-24 z-50 h-[calc(100vh-7rem)] w-auto max-w-[20rem] transform overflow-y-auto overscroll-contain scrollbar-none rounded-3xl glass-panel p-4 sm:p-5
+            fixed left-4 right-4 z-50 w-auto max-w-[20rem] transform overflow-y-auto overscroll-contain scrollbar-none rounded-3xl glass-panel p-4 sm:p-5
+            top-[calc(4rem+0.75rem)] h-[calc(100vh-4rem-0.75rem-1rem)]
+            sm:top-[calc(4rem+1rem)] sm:h-[calc(100vh-4rem-1rem-1rem)]
             transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
-            md:fixed md:left-4 md:top-24 md:z-30 md:h-[calc(100vh-7rem)] md:w-64 md:max-w-none md:translate-x-0 md:shadow-glass
+            md:fixed md:left-4 md:z-30 md:w-64 md:max-w-none md:translate-x-0 md:shadow-glass
+            md:top-[calc(4rem+1rem)] md:h-[calc(100vh-4rem-1rem-1rem)]
             ${mobileNavOpen ? "translate-x-0 shadow-2xl" : "-translate-x-[120%] md:translate-x-0"}
           `}
         >

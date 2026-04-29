@@ -6,8 +6,12 @@ export default function EmployeeLayout() {
   return (
     <div className="flex min-h-screen w-full flex-col bg-mesh font-sans">
       <TopNavbar />
-
-      <main className="app-shell flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden bg-transparent pt-3 sm:pt-4 pb-24 animate-fade-in-up">
+      {/* Reserve space for fixed TopNavbar: h-14 + gap before main */}
+      <div
+        className="shrink-0 h-[calc(3.5rem+0.75rem)] sm:h-[calc(3.5rem+1rem)]"
+        aria-hidden
+      />
+      <main className="app-shell flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden bg-transparent pb-24 animate-fade-in-up">
         <Outlet />
       </main>
 

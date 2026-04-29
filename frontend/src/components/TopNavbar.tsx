@@ -15,8 +15,8 @@ export default function TopNavbar() {
   }, [user?.profileImageUrl]);
 
   return (
-    <header className="sticky top-2 z-40 shrink-0 mx-3 sm:mx-4 mt-2 rounded-2xl glass-panel">
-      <div className="flex h-14 w-full items-center justify-between px-3 sm:px-4">
+    <header className="fixed inset-x-0 top-0 z-40 shrink-0 rounded-b-2xl glass-panel sm:rounded-b-3xl">
+      <div className="app-shell flex h-14 w-full items-center justify-between">
         <Link to="/employee/camera" className="shrink-0 transition-transform hover:scale-105">
           <AppLogo
             showLabel={true}

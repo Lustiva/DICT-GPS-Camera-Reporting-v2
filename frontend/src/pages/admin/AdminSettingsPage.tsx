@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Moon, Send, Sun, Mail, Lock, X, Eye, EyeOff, Pencil, LogOut, Settings } from "lucide-react";
+import { Moon, Send, Sun, Mail, Lock, X, Eye, EyeOff, Pencil, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
 import { isSystemAdmin } from "../../lib/adminPermissions";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api, getImageUrl } from "../../lib/api";
-import AdminPageTitleBanner from "../../components/AdminPageTitleBanner";
-import EditProfileModal from "../../components/EditProfileModal";
 
 export default function AdminSettingsPage() {
   const {
@@ -27,7 +25,6 @@ export default function AdminSettingsPage() {
   // Modal states
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const [avatarBroken, setAvatarBroken] = useState(false);
 
   // Email change states
@@ -198,7 +195,7 @@ export default function AdminSettingsPage() {
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start w-full sm:w-auto">
               <button
                 type="button"
-                onClick={() => setShowEditProfileModal(true)}
+                onClick={() => navigate("/admin/settings/edit-profile")}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-navy-300 bg-white px-3 py-1.5 text-xs font-medium text-navy-700 shadow-sm transition-all hover:border-navy-400 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:ring-offset-2 dark:border-navy-600 dark:bg-navy-800 dark:text-navy-200 dark:hover:border-navy-500 dark:hover:bg-navy-700 sm:text-sm"
               >
                 <Pencil size={14} aria-hidden />
@@ -485,8 +482,6 @@ export default function AdminSettingsPage() {
           </div>
         </div>
       )}
-
-      <EditProfileModal open={showEditProfileModal} onClose={() => setShowEditProfileModal(false)} />
     </div>
   );
 }

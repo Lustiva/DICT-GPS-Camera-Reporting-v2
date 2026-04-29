@@ -15,6 +15,7 @@ import AdminActivityLogPage from "./pages/admin/AdminActivityLogPage";
 import EmployeeCameraPage from "./pages/employee/EmployeeCameraPage";
 import EmployeeReportsPage from "./pages/employee/EmployeeReportsPage";
 import EmployeeSettingsPage from "./pages/employee/EmployeeSettingsPage";
+import EditProfilePage from "./pages/EditProfilePage";
 
 function HomeRedirect() {
   const { user, isLoading } = useAuth();
@@ -52,6 +53,7 @@ export default function App() {
           <Route path="/employee/camera" element={<EmployeeCameraPage />} />
           <Route path="/employee/my-reports" element={<EmployeeReportsPage />} />
           <Route path="/employee/settings" element={<EmployeeSettingsPage />} />
+          <Route path="/employee/settings/edit-profile" element={<EditProfilePage />} />
         </Route>
       </Route>
 
@@ -66,6 +68,7 @@ export default function App() {
           <Route path="/admin/projects" element={<AdminProjectsPage />} />
           <Route path="/admin/designations" element={<AdminDesignationsPage />} />
           <Route path="/admin/settings" element={<AdminSettingsPage />} />
+          <Route path="/admin/settings/edit-profile" element={<EditProfilePage />} />
           <Route path="/admin/activity-log" element={<AdminActivityLogPage />} />
           <Route path="/admin/reports/:id" element={<AdminReportDetailPage />} />
         </Route>
