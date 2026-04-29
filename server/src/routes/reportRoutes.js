@@ -112,4 +112,24 @@ router.get(
   })
 );
 
+router.delete(
+  "/:id",
+  requireAuth,
+  requireRole("EMPLOYEE"),
+  asyncHandler(async (req, res) => {
+    const reportId = req.params.id;
+    const capture = await Capture.findOne({ _id: reportId, employeeId: req.user.id });
+    
+    if (!capture) {
+      return res.status(404).json({ message: "Report not found or unauthorized" });
+    }
+    
+    // In a real production app we'd delete the image file from /uploads too
+    // fs.unlink(path.join(uploadsDir, path.basename(capture.imageUrl)), () => {});
+
+    await Capture.deleteOne({ _id: reportId });
+    res.json({ message: "Report deleted successfully" });
+  })
+);
+
 module.exports = router;

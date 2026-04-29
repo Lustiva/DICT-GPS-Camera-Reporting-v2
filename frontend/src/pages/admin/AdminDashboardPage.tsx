@@ -14,11 +14,16 @@ import {
   Printer,
   Search,
   Users,
+  Folder,
+  FolderOpen,
+  UserCircle,
+  ChevronRight,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { AdminHeaderToolbarContext } from "../../context/AdminHeaderToolbarContext";
 import { addActivityLog } from "../../lib/adminActivityLog";
 import { api, getImageUrl } from "../../lib/api";
+import { isSystemAdmin } from "../../lib/adminPermissions";
 import {
   readStoredTablePageSize,
   writeStoredTablePageSize,
@@ -30,6 +35,7 @@ interface ReportFilters {
   projectName: string;
   employee: string;
   date: string;
+  employeeId?: string;
 }
 
 function toUtcDateStart(dateText: string) {
@@ -45,6 +51,7 @@ function buildReportListParams(filters: ReportFilters): Record<string, string> {
   const params: Record<string, string> = {};
   if (filters.projectName) params.projectName = filters.projectName;
   if (filters.employee) params.employee = filters.employee;
+  if (filters.employeeId) params.employeeId = filters.employeeId;
   if (filters.date) {
     params.from = toUtcDateStart(filters.date);
     params.to = toUtcDateEnd(filters.date);
@@ -83,6 +90,47 @@ export default function AdminDashboardPage() {
   /** Total rows matching current filters (from API). */
   const [filteredTotal, setFilteredTotal] = useState(0);
   const [totalReportPages, setTotalReportPages] = useState(1);
+  const [projectCounts, setProjectCounts] = useState<Record<string, number>>({});
+  const [employeeCounts, setEmployeeCounts] = useState<Record<string, number>>({});
+  
+  type DrillDownLevel = "PROJECTS" | "EMPLOYEES" | "REPORTS";
+  const [drillDownLevel, setDrillDownLevel] = useState<DrillDownLevel>("PROJECTS");
+  const [selectedProject, setSelectedProject] = useState<string | null>(null);
+  const [selectedEmployee, setSelectedEmployee] = useState<{ id: string; fullName: string } | null>(null);
+  const [projectEmployees, setProjectEmployees] = useState<EmployeeProfile[]>([]);
+  const [isLoadingEmployees, setIsLoadingEmployees] = useState(false);
+
+  // Initialize drill down level based on role
+  useEffect(() => {
+    if (user && !isSystemAdmin(user)) {
+      setDrillDownLevel("EMPLOYEES");
+      // Default to first assigned project if available, or rely on filter empty state
+      if (user.assignedProjects?.length) {
+        setSelectedProject(user.assignedProjects[0].name);
+      }
+    }
+  }, [user]);
+
+  // Fetch employees when drilling down into a project
+  useEffect(() => {
+    if (drillDownLevel === "EMPLOYEES" && selectedProject) {
+      const loadEmployeesForProject = async () => {
+        setIsLoadingEmployees(true);
+        try {
+          const response = await api.get<{ employees: EmployeeProfile[] }>("/admin/employees", {
+            params: { projectName: selectedProject, pageSize: 100 },
+          });
+          setProjectEmployees(response.data.employees || []);
+        } catch (err) {
+          console.error("Failed to load employees for project", err);
+        } finally {
+          setIsLoadingEmployees(false);
+        }
+      };
+      void loadEmployeesForProject();
+    }
+  }, [drillDownLevel, selectedProject]);
+
   const loadViewedReportIds = async () => {
     try {
       const res = await api.get<{ viewedIds: string[] }>("/admin/viewed-report-ids");
@@ -119,12 +167,15 @@ export default function AdminDashboardPage() {
           total: number;
           totalPages: number;
           projectCounts: Record<string, number>;
+          employeeCounts: Record<string, number>;
         }>("/admin/reports", {
           params,
         });
         setReports(response.data.reports ?? []);
         setFilteredTotal(response.data.total ?? 0);
         setTotalReportPages(Math.max(1, response.data.totalPages ?? 1));
+        if (response.data.projectCounts) setProjectCounts(response.data.projectCounts);
+        if (response.data.employeeCounts) setEmployeeCounts(response.data.employeeCounts);
       } catch (err) {
         if (axios.isAxiosError(err)) {
           setError(err.response?.data?.message || "Failed to load reports.");
@@ -564,6 +615,36 @@ export default function AdminDashboardPage() {
       headerToolbarEl,
     );
 
+  const handleProjectClick = (projectName: string) => {
+    setSelectedProject(projectName);
+    setDrillDownLevel("EMPLOYEES");
+  };
+
+  const handleEmployeeClick = (employee: { id: string; fullName: string }) => {
+    setSelectedEmployee(employee);
+    setFilters((prev) => ({
+      ...prev,
+      projectName: selectedProject || "",
+      employee: "",
+      employeeId: employee.id
+    }));
+    setReportsPage(1);
+    setDrillDownLevel("REPORTS");
+  };
+
+  const handleBreadcrumbClick = (level: DrillDownLevel) => {
+    if (level === "PROJECTS") {
+      setSelectedProject(null);
+      setSelectedEmployee(null);
+      setFilters((prev) => ({ ...prev, projectName: "", employee: "", employeeId: undefined }));
+      setDrillDownLevel("PROJECTS");
+    } else if (level === "EMPLOYEES") {
+      setSelectedEmployee(null);
+      setFilters((prev) => ({ ...prev, employee: "", employeeId: undefined }));
+      setDrillDownLevel("EMPLOYEES");
+    }
+  };
+
   return (
     <>
       {headerToolbar}
@@ -663,7 +744,125 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-2xl glass-card p-4 md:p-5">
+      {/* Breadcrumb Navigation */}
+      <div className="flex items-center gap-2 px-2 pb-2 text-sm font-medium text-surface-600 dark:text-surface-400">
+        <button
+          type="button"
+          onClick={() => isSystemAdmin(user) ? handleBreadcrumbClick("PROJECTS") : handleBreadcrumbClick("EMPLOYEES")}
+          className="hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+        >
+          Dashboard
+        </button>
+        {drillDownLevel !== "PROJECTS" && selectedProject && (
+          <>
+            <ChevronRight size={16} className="text-surface-400 shrink-0" aria-hidden />
+            <button
+              type="button"
+              onClick={() => handleBreadcrumbClick("EMPLOYEES")}
+              className={`transition-colors truncate max-w-[200px] sm:max-w-xs ${drillDownLevel === "EMPLOYEES" ? "text-surface-900 dark:text-white font-bold cursor-default" : "hover:text-brand-600 dark:hover:text-brand-400"}`}
+              disabled={drillDownLevel === "EMPLOYEES"}
+              title={selectedProject}
+            >
+              {selectedProject}
+            </button>
+          </>
+        )}
+        {drillDownLevel === "REPORTS" && selectedEmployee && (
+          <>
+            <ChevronRight size={16} className="text-surface-400 shrink-0" aria-hidden />
+            <span className="text-surface-900 dark:text-white font-bold truncate max-w-[200px] sm:max-w-xs" title={selectedEmployee.fullName}>
+              {selectedEmployee.fullName}
+            </span>
+          </>
+        )}
+      </div>
+
+      {drillDownLevel === "PROJECTS" && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 animate-fade-in-up">
+          {projects.map(project => {
+            const count = projectCounts[project.name] || 0;
+            return (
+              <button
+                key={project.id}
+                type="button"
+                onClick={() => handleProjectClick(project.name)}
+                className="group relative flex flex-col items-start gap-3 rounded-2xl glass-card p-5 text-left transition-all hover:-translate-y-1 hover:shadow-glass hover:ring-2 hover:ring-brand-500/50"
+              >
+                <div className="flex w-full items-center justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-brand-100 to-brand-50 text-brand-600 shadow-sm dark:from-brand-900/40 dark:to-brand-800/20 dark:text-brand-400">
+                    <Folder className="h-6 w-6 transition-transform group-hover:scale-110" aria-hidden />
+                  </div>
+                  {count > 0 && (
+                    <span className="inline-flex items-center rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-500/20 dark:text-brand-300">
+                      {count} {count === 1 ? 'Report' : 'Reports'}
+                    </span>
+                  )}
+                </div>
+                <div className="w-full">
+                  <h3 className="font-display text-lg font-bold text-surface-900 dark:text-white truncate" title={project.name}>{project.name}</h3>
+                  <div className="mt-1 flex items-center justify-between text-xs text-surface-500 dark:text-surface-400">
+                    <span>Click to view employees</span>
+                    <ChevronRight size={14} className="opacity-0 -translate-x-2 transition-all group-hover:opacity-100 group-hover:translate-x-0" aria-hidden />
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+          {projects.length === 0 && (
+            <div className="col-span-full py-10 text-center text-surface-500">
+              No projects available.
+            </div>
+          )}
+        </div>
+      )}
+
+      {drillDownLevel === "EMPLOYEES" && (
+        isLoadingEmployees ? (
+          <div className="flex min-h-[200px] items-center justify-center rounded-2xl glass-card p-6">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent"></div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 animate-fade-in-up">
+            {projectEmployees.map(employee => {
+              const count = employeeCounts[employee.id] || 0;
+              return (
+                <button
+                  key={employee.id}
+                  type="button"
+                  onClick={() => handleEmployeeClick({ id: employee.id, fullName: employee.fullName })}
+                  className="group relative flex flex-col items-start gap-3 rounded-2xl glass-card p-5 text-left transition-all hover:-translate-y-1 hover:shadow-glass hover:ring-2 hover:ring-accent-cyan/50"
+                >
+                  <div className="flex w-full items-center justify-between">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-accent-cyan/20 to-sky-100 text-accent-cyan shadow-sm dark:from-sky-900/40 dark:to-cyan-800/20 dark:text-cyan-400">
+                      <UserCircle className="h-6 w-6 transition-transform group-hover:scale-110" aria-hidden />
+                    </div>
+                    {count > 0 && (
+                      <span className="inline-flex items-center rounded-full bg-cyan-100 px-2.5 py-1 text-xs font-semibold text-cyan-800 dark:bg-cyan-500/20 dark:text-cyan-300">
+                        {count} {count === 1 ? 'Report' : 'Reports'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="w-full">
+                    <h3 className="font-display text-base font-bold text-surface-900 dark:text-white truncate" title={employee.fullName}>{employee.fullName}</h3>
+                    <div className="mt-1 flex items-center justify-between text-xs text-surface-500 dark:text-surface-400">
+                      <span className="truncate">{employee.position || 'Employee'}</span>
+                      <ChevronRight size={14} className="opacity-0 -translate-x-2 transition-all group-hover:opacity-100 group-hover:translate-x-0" aria-hidden />
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+            {projectEmployees.length === 0 && (
+              <div className="col-span-full py-10 text-center text-surface-500">
+                No employees found for this project.
+              </div>
+            )}
+          </div>
+        )
+      )}
+
+      <div className={drillDownLevel === "REPORTS" ? "block animate-fade-in-up space-y-4" : "hidden"}>
+        <div className="relative overflow-hidden rounded-2xl glass-card p-4 md:p-5">
         <div
           className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brand-400/20 blur-3xl dark:bg-brand-600/20"
           aria-hidden
@@ -999,6 +1198,7 @@ export default function AdminDashboardPage() {
           )}
         </>
       )}
+      </div>
     </div>
     </>
   );

@@ -612,6 +612,7 @@ router.get(
     query("eventType").optional().isString(),
     query("projectName").optional().isString(),
     query("employee").optional().isString(),
+    query("employeeId").optional().isString(),
     query("from").optional().isISO8601().toDate(),
     query("to").optional().isISO8601().toDate(),
     query("limit").optional().isInt({ min: 1, max: 5000 }),
@@ -621,7 +622,7 @@ router.get(
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
-    const { projectName, employee, from, to, limit, page, pageSize, countOnly } = req.query;
+    const { projectName, employee, employeeId, from, to, limit, page, pageSize, countOnly } = req.query;
 
     const filter = {};
 
@@ -638,8 +639,9 @@ router.get(
       filter.projectName = pn;
     }
 
-    let employeeIds = null;
-    if (employee && employee.trim()) {
+    if (employeeId && isValidObjectId(employeeId)) {
+      filter.employeeId = employeeId;
+    } else if (employee && employee.trim()) {
       const regex = new RegExp(employee.trim(), "i");
       const matchedUsers = await User.find({
         $or: [{ fullName: regex }, { employeeNo: regex }, { email: regex }],
@@ -689,6 +691,16 @@ router.get(
         projectCounts[key] = row.count;
       }
 
+      const employeeAgg = await Capture.aggregate([
+        { $match: scopedFilter },
+        { $group: { _id: "$employeeId", count: { $sum: 1 } } },
+      ]);
+      const employeeCounts = {};
+      for (const row of employeeAgg) {
+        const key = row._id == null || row._id === "" ? "" : String(row._id);
+        employeeCounts[key] = row.count;
+      }
+
       const reports = captures.map((c) => mapCaptureToReport(c));
       const totalPages = Math.max(1, Math.ceil(total / ps));
 
@@ -699,6 +711,7 @@ router.get(
         pageSize: ps,
         totalPages,
         projectCounts,
+        employeeCounts,
       });
     }
 

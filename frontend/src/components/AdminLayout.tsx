@@ -265,7 +265,7 @@ export default function AdminLayout() {
         )}
 
         {/* Main content */}
-        <main className="app-content-pad flex min-w-0 flex-1 flex-col md:ml-[17.5rem] animate-fade-in-up">
+        <main className="app-content-pad !pt-2 sm:!pt-4 lg:!pt-4 flex min-w-0 flex-1 flex-col md:ml-[17.5rem] animate-fade-in-up">
           <Outlet />
         </main>
       </div>
