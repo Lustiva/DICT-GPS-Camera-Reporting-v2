@@ -1,6 +1,8 @@
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import { Download, X } from "lucide-react";
 import { api, getImageUrl } from "../../lib/api";
 import type { Report } from "../../types";
 
@@ -8,6 +10,10 @@ export default function EmployeeReportsPage() {
   const [reports, setReports] = useState<Report[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Lightbox state
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [lightboxAlt, setLightboxAlt] = useState("");
 
   useEffect(() => {
     api
@@ -26,6 +32,51 @@ export default function EmployeeReportsPage() {
         setIsLoading(false);
       });
   }, []);
+
+  const openLightbox = (imageUrl: string, alt: string) => {
+    setLightboxSrc(getImageUrl(imageUrl));
+    setLightboxAlt(alt);
+  };
+
+  const closeLightbox = () => {
+    setLightboxSrc(null);
+    setLightboxAlt("");
+  };
+
+  const handleDownload = useCallback(async () => {
+    if (!lightboxSrc) return;
+    try {
+      const response = await fetch(lightboxSrc);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      // Extract filename from URL or use a default
+      const filename = lightboxSrc.split("/").pop() || "report-image.jpg";
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      // Fallback: open in new tab
+      window.open(lightboxSrc, "_blank");
+    }
+  }, [lightboxSrc]);
+
+  // Close lightbox on Escape key
+  useEffect(() => {
+    if (!lightboxSrc) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeLightbox();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [lightboxSrc]);
 
   if (isLoading) {
     return (
@@ -66,11 +117,17 @@ export default function EmployeeReportsPage() {
               key={report.id}
               className="overflow-hidden rounded-xl border border-navy-200 dark:border-navy-700 bg-white dark:bg-navy-800 shadow-soft"
             >
-              <img
-                src={getImageUrl(report.imageUrl)}
-                alt={report.projectName || 'Report'}
-                className="h-44 w-full object-cover"
-              />
+              <button
+                type="button"
+                onClick={() => openLightbox(report.imageUrl, report.projectName || "Report")}
+                className="block w-full cursor-pointer overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-500"
+              >
+                <img
+                  src={getImageUrl(report.imageUrl)}
+                  alt={report.projectName || 'Report'}
+                  className="h-44 w-full object-cover transition-transform duration-300 hover:scale-105"
+                />
+              </button>
               <div className="space-y-2 p-3">
                 <p className="text-sm font-semibold text-navy-900 dark:text-white">{report.projectName || 'No Project'}</p>
                 <p className="text-xs text-navy-700 dark:text-navy-400">
@@ -84,6 +141,53 @@ export default function EmployeeReportsPage() {
             </article>
           ))}
         </div>
+      )}
+
+      {/* Lightbox / Image Viewer */}
+      {lightboxSrc && createPortal(
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          onClick={closeLightbox}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Image viewer"
+        >
+          {/* Top bar with close + download */}
+          <div className="pointer-events-none fixed inset-x-0 top-0 z-10 flex items-center justify-between p-4">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                closeLightbox();
+              }}
+              className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white/90 backdrop-blur-md transition-colors hover:bg-black/70 hover:text-white"
+              aria-label="Close image viewer"
+            >
+              <X size={22} />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                void handleDownload();
+              }}
+              className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white/90 backdrop-blur-md transition-colors hover:bg-black/70 hover:text-white"
+              aria-label="Download image"
+            >
+              <Download size={20} />
+            </button>
+          </div>
+
+          {/* Centered image */}
+          <img
+            src={lightboxSrc}
+            alt={lightboxAlt}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] max-w-[95vw] rounded-lg object-contain shadow-2xl sm:max-w-[85vw]"
+            draggable={false}
+          />
+        </div>,
+        document.body
       )}
     </div>
   );

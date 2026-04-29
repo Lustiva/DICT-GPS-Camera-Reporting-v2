@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Moon,
   Sun,
@@ -32,6 +33,7 @@ export default function EmployeeSettingsPage() {
 
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [avatarBroken, setAvatarBroken] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -271,7 +273,7 @@ export default function EmployeeSettingsPage() {
 
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={() => setShowLogoutModal(true)}
             className="flex w-full items-center justify-between rounded-xl border border-navy-100 p-4 text-red-600 hover:bg-red-50 dark:border-navy-700 dark:hover:bg-red-900/20"
           >
             <div className="flex items-center gap-3">
@@ -283,8 +285,8 @@ export default function EmployeeSettingsPage() {
       </div>
 
       {/* Change Password Modal */}
-      {showPasswordModal && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+      {showPasswordModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/40 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Change Password</h2>
@@ -396,12 +398,13 @@ export default function EmployeeSettingsPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Change Email Modal */}
-      {showEmailModal && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-navy-950/40 p-4">
+      {showEmailModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/40 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-2xl border border-navy-200 bg-white p-5 shadow-soft dark:border-navy-700 dark:bg-navy-800">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Change Email</h2>
@@ -518,7 +521,37 @@ export default function EmployeeSettingsPage() {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Logout Confirmation Modal */}
+      {showLogoutModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/40 backdrop-blur-sm p-4">
+          <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-navy-200 border-t-2 border-t-red-500 bg-white p-6 shadow-xl dark:border-navy-700 dark:border-t-red-500 dark:bg-navy-800">
+            <h2 className="text-lg font-bold text-navy-950 dark:text-white">Log Out</h2>
+            <p className="mt-2 text-sm text-navy-600 dark:text-navy-300">
+              Are you sure you want to log out?
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowLogoutModal(false)}
+                className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 transition-colors"
+              >
+                Log Out
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
       </div>
     </div>

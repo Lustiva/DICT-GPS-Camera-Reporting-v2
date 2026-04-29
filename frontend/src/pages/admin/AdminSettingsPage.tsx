@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Moon, Send, Sun, Mail, Lock, X, Eye, EyeOff, Pencil, LogOut, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
@@ -307,8 +308,8 @@ export default function AdminSettingsPage() {
       </div>
 
       {/* Change Email Modal */}
-      {showEmailModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      {showEmailModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-navy-900">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-navy-950 dark:text-white">Change Email</h3>
@@ -375,12 +376,13 @@ export default function AdminSettingsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Change Password Modal */}
-      {showPasswordModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      {showPasswordModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-navy-900">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-navy-950 dark:text-white">Change Password</h3>
@@ -488,7 +490,8 @@ export default function AdminSettingsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

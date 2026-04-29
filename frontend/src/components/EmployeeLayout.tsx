@@ -5,6 +5,7 @@ import TopNavbar from "./TopNavbar";
 export default function EmployeeLayout() {
   const location = useLocation();
   const isCameraPage = location.pathname.includes('/employee/camera');
+  const isEditProfilePage = location.pathname.includes('/edit-profile');
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-mesh font-sans">
@@ -19,7 +20,8 @@ export default function EmployeeLayout() {
       </main>
 
       {/* Floating Bottom Navigation */}
-      <div className="fixed bottom-4 sm:bottom-6 left-0 right-0 z-50 flex justify-center px-4 sm:px-6 pointer-events-none">
+      {!isEditProfilePage && (
+        <div className="fixed bottom-4 sm:bottom-6 left-0 right-0 z-50 flex justify-center px-4 sm:px-6 pointer-events-none">
         <nav className="flex h-16 w-full max-w-sm sm:max-w-md items-center justify-around rounded-full glass-panel pointer-events-auto px-2 shadow-glass">
           <NavLink
             to="/employee/camera"
@@ -100,6 +102,7 @@ export default function EmployeeLayout() {
           </NavLink>
         </nav>
       </div>
+      )}
     </div>
   );
 }
