@@ -114,87 +114,60 @@ export default function AdminEmployeeDetailPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-navy-600">
-        <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="bg-blue-600 text-white dark:bg-blue-700">
-                <th className="px-3 py-3 text-base font-bold uppercase tracking-wider sm:px-4">
-                  Feature description
-                </th>
-                <th className="px-3 py-3 text-base font-bold uppercase tracking-wider sm:px-4">
-                  Information
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-navy-500/80">
-              {(
-                [
-                  ["Employee No", employee.employeeNo || "—"],
-                  ["Full name", employee.fullName],
-                  ["Email", employee.email],
-                  ["CP number", employee.cpNumber || "—"],
-                  ["Position", employee.position || "—"],
-                  ["Project", employee.projects || "—"],
-                  ["Branch", employee.branch || "—"],
-                  ["Account role", employee.role],
-                  [
-                    "Created",
-                    employee.createdAt
-                      ? new Date(employee.createdAt).toLocaleString()
-                      : "—",
-                  ],
-                ] as const
-              ).map(([label, value], i) => (
-                <tr
-                  key={label}
-                  className={
-                    i % 2 === 0
-                      ? "bg-white dark:bg-navy-900"
-                      : "bg-slate-50 dark:bg-navy-900"
-                  }
-                >
-                  <td className="px-3 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-100 sm:px-4">
-                    {label}
-                  </td>
-                  <td className="break-words px-3 py-2.5 text-[11px] leading-snug text-slate-900 dark:text-white sm:px-4">
-                    {label === "Email" ? (
-                      <span className="break-all">{value}</span>
-                    ) : (
-                      value
-                    )}
-                  </td>
-                </tr>
-              ))}
-              <tr
-                className={
-                  9 % 2 === 0
-                    ? "bg-white dark:bg-navy-900"
-                    : "bg-slate-50 dark:bg-navy-900"
-                }
-              >
-                <td className="px-3 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-100 sm:px-4">
-                  Status
-                </td>
-                <td className="px-3 py-2.5 text-[11px] leading-snug text-slate-900 dark:text-white sm:px-4">
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                        employee.status === "ACTIVE"
-                          ? "bg-green-500 dark:bg-green-400"
-                          : employee.status === "INACTIVE"
-                            ? "bg-red-500 dark:bg-red-400"
-                            : "bg-slate-300 dark:bg-navy-600"
-                      }`}
-                      aria-hidden
-                    />
-                    <span className="font-medium text-slate-900 dark:text-white">
-                      {employee.status || "—"}
-                    </span>
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-        </table>
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-soft dark:border-navy-700 dark:bg-navy-800">
+        <h3 className="mb-6 border-b border-slate-100 pb-3 text-sm font-bold uppercase tracking-wider text-slate-800 dark:border-navy-700 dark:text-slate-200">
+          Employee Information
+        </h3>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {(
+            [
+              ["Employee No", employee.employeeNo || "—"],
+              ["Full name", employee.fullName],
+              ["Email", employee.email],
+              ["CP number", employee.cpNumber || "—"],
+              ["Position", employee.position || "—"],
+              ["Project", employee.projects || "—"],
+              ["Branch", employee.branch || "—"],
+              ["Account role", employee.role],
+              [
+                "Created",
+                employee.createdAt
+                  ? new Date(employee.createdAt).toLocaleString()
+                  : "—",
+              ],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className="group flex flex-col gap-1 rounded-xl p-3 transition-colors hover:bg-slate-50 dark:hover:bg-navy-900/50">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {label}
+              </span>
+              <span className="text-sm font-medium text-slate-900 dark:text-white break-words">
+                {value}
+              </span>
+            </div>
+          ))}
+          
+          <div className="group flex flex-col gap-1 rounded-xl p-3 transition-colors hover:bg-slate-50 dark:hover:bg-navy-900/50">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Status
+            </span>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span
+                className={`h-2.5 w-2.5 shrink-0 rounded-full shadow-sm ${
+                  employee.status === "ACTIVE"
+                    ? "bg-emerald-500 shadow-emerald-500/20"
+                    : employee.status === "INACTIVE"
+                      ? "bg-rose-500 shadow-rose-500/20"
+                      : "bg-slate-300 shadow-slate-300/20 dark:bg-navy-600"
+                }`}
+                aria-hidden
+              />
+              <span className="text-sm font-medium text-slate-900 dark:text-white">
+                {employee.status || "—"}
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
