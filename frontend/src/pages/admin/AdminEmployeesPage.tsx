@@ -586,305 +586,303 @@ export default function AdminEmployeesPage() {
             >
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 [-webkit-overflow-scrolling:touch]">
                 <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Employee No *
-                </span>
-                <input
-                  value={editForm.employeeNo}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, employeeNo: e.target.value }))
-                  }
-                  required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Full Name *
-                </span>
-                <input
-                  value={editForm.fullName}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setEditForm((prev) => ({
-                      ...prev,
-                      fullName: formatNameInput(value),
-                    }));
-                    const fullNamePattern = /^[A-Za-z\s]+$/;
-                    if (value && !fullNamePattern.test(value.trim())) {
-                      setFullNameErrorEdit(
-                        "Full Name must not contain special characters (letters and spaces only)."
-                      );
-                    } else {
-                      setFullNameErrorEdit("");
-                    }
-                  }}
-                  required
-                  className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 ${
-                    fullNameErrorEdit
-                      ? "border-red-500 focus:border-red-500"
-                      : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
-                  }`}
-                />
-                {fullNameErrorEdit && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                    {fullNameErrorEdit}
-                  </p>
-                )}
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Email *
-                </span>
-                <input
-                  type="email"
-                  value={editForm.email}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, email: e.target.value }))
-                  }
-                  required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  CP Number *
-                </span>
-                <input
-                  value={editForm.cpNumber}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/\D/g, "").slice(0, 11);
-                    setEditForm((prev) => ({
-                      ...prev,
-                      cpNumber: value,
-                    }));
-                    const fullPattern = /^09[0-9]{9}$/;
-                    if (!value) {
-                      setCpErrorEdit("");
-                      return;
-                    }
-                    if (!value.startsWith("0")) {
-                      setCpErrorEdit("CP Number must start with 09 and be exactly 11 digits.");
-                      return;
-                    }
-                    if (value.length >= 2 && !value.startsWith("09")) {
-                      setCpErrorEdit("CP Number must start with 09 and be exactly 11 digits.");
-                      return;
-                    }
-                    if (value.length === 11 && !fullPattern.test(value)) {
-                      setCpErrorEdit("CP Number must start with 09 and be exactly 11 digits.");
-                      return;
-                    }
-                    setCpErrorEdit("");
-                  }}
-                  required
-                  maxLength={11}
-                  pattern="^09[0-9]{9}$"
-                  inputMode="numeric"
-                  title="CP Number must start with 09 and be exactly 11 digits"
-                  className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 ${
-                    cpErrorEdit
-                      ? "border-red-500 focus:border-red-500"
-                      : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
-                  }`}
-                />
-                {cpErrorEdit && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{cpErrorEdit}</p>
-                )}
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Position *
-                </span>
-                <input
-                  value={editForm.position}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, position: e.target.value }))
-                  }
-                  required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Project{editForm.role === "EMPLOYEE" && !sysAdmin ? " *" : ""}
-                </span>
-                <select
-                  value={editForm.projects}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, projects: e.target.value }))
-                  }
-                  required={editForm.role === "EMPLOYEE" && !sysAdmin}
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                >
-                  <option value="">Select project</option>
-                  {projects.map((project) => (
-                    <option key={project.id} value={project.name}>
-                      {project.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Branch
-                </span>
-                <select
-                  value={editForm.branch}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, branch: e.target.value }))
-                  }
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                >
-                  <option value="">Select branch / designation</option>
-                  {designations.map((d) => (
-                    <option key={d.id} value={d.name}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Role *
-                </span>
-                <select
-                  value={editForm.role}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({
-                      ...prev,
-                      role: e.target.value as "ADMIN" | "EMPLOYEE",
-                      adminScope: e.target.value === "ADMIN" ? prev.adminScope : "SYSTEM",
-                      adminProjectIds: e.target.value === "ADMIN" ? prev.adminProjectIds : [],
-                    }))
-                  }
-                  required
-                  disabled={!sysAdmin}
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 disabled:cursor-not-allowed disabled:opacity-70 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                >
-                  <option value="EMPLOYEE">EMPLOYEE</option>
-                  {sysAdmin && <option value="ADMIN">ADMIN</option>}
-                </select>
-              </label>
-              {sysAdmin && editForm.role === "ADMIN" && (
-                <>
-                  <label className="block md:col-span-2 xl:col-span-3">
+                  <label className="block">
                     <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Administrator access *
+                      Employee No *
                     </span>
-                    <select
-                      value={editForm.adminScope}
+                    <input
+                      value={editForm.employeeNo}
                       onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, employeeNo: e.target.value }))
+                      }
+                      required
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Full Name *
+                    </span>
+                    <input
+                      value={editForm.fullName}
+                      onChange={(e) => {
+                        const value = e.target.value;
                         setEditForm((prev) => ({
                           ...prev,
-                          adminScope: e.target.value as AdminScope,
-                          adminProjectIds: e.target.value === "PROJECT" ? prev.adminProjectIds : [],
-                        }))
+                          fullName: formatNameInput(value),
+                        }));
+                        const fullNamePattern = /^[A-Za-z\s]+$/;
+                        if (value && !fullNamePattern.test(value.trim())) {
+                          setFullNameErrorEdit(
+                            "Full Name must not contain special characters (letters and spaces only)."
+                          );
+                        } else {
+                          setFullNameErrorEdit("");
+                        }
+                      }}
+                      required
+                      className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 ${fullNameErrorEdit
+                          ? "border-red-500 focus:border-red-500"
+                          : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
+                        }`}
+                    />
+                    {fullNameErrorEdit && (
+                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                        {fullNameErrorEdit}
+                      </p>
+                    )}
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Email *
+                    </span>
+                    <input
+                      type="email"
+                      value={editForm.email}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, email: e.target.value }))
+                      }
+                      required
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      CP Number *
+                    </span>
+                    <input
+                      value={editForm.cpNumber}
+                      onChange={(e) => {
+                        const value = e.target.value.replace(/\D/g, "").slice(0, 11);
+                        setEditForm((prev) => ({
+                          ...prev,
+                          cpNumber: value,
+                        }));
+                        const fullPattern = /^09[0-9]{9}$/;
+                        if (!value) {
+                          setCpErrorEdit("");
+                          return;
+                        }
+                        if (!value.startsWith("0")) {
+                          setCpErrorEdit("CP Number must start with 09 and be exactly 11 digits.");
+                          return;
+                        }
+                        if (value.length >= 2 && !value.startsWith("09")) {
+                          setCpErrorEdit("CP Number must start with 09 and be exactly 11 digits.");
+                          return;
+                        }
+                        if (value.length === 11 && !fullPattern.test(value)) {
+                          setCpErrorEdit("CP Number must start with 09 and be exactly 11 digits.");
+                          return;
+                        }
+                        setCpErrorEdit("");
+                      }}
+                      required
+                      maxLength={11}
+                      pattern="^09[0-9]{9}$"
+                      inputMode="numeric"
+                      title="CP Number must start with 09 and be exactly 11 digits"
+                      className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 ${cpErrorEdit
+                          ? "border-red-500 focus:border-red-500"
+                          : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
+                        }`}
+                    />
+                    {cpErrorEdit && (
+                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{cpErrorEdit}</p>
+                    )}
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Position *
+                    </span>
+                    <input
+                      value={editForm.position}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, position: e.target.value }))
+                      }
+                      required
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Project{editForm.role === "EMPLOYEE" && !sysAdmin ? " *" : ""}
+                    </span>
+                    <select
+                      value={editForm.projects}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, projects: e.target.value }))
+                      }
+                      required={editForm.role === "EMPLOYEE" && !sysAdmin}
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                    >
+                      <option value="">Select project</option>
+                      {projects.map((project) => (
+                        <option key={project.id} value={project.name}>
+                          {project.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Branch
+                    </span>
+                    <select
+                      value={editForm.branch}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, branch: e.target.value }))
                       }
                       className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                     >
-                      <option value="SYSTEM">System (all projects)</option>
-                      <option value="PROJECT">Project only</option>
+                      <option value="">Select branch / designation</option>
+                      {designations.map((d) => (
+                        <option key={d.id} value={d.name}>
+                          {d.name}
+                        </option>
+                      ))}
                     </select>
                   </label>
-                  {editForm.adminScope === "PROJECT" && (
-                    <div className="md:col-span-2 xl:col-span-3">
-                      <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                        Assigned projects *
-                      </span>
-                      <div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto rounded-lg border border-navy-200 p-2 dark:border-navy-600 sm:max-h-28">
-                        {projectsPickEdit.map((p) => (
-                          <label key={p.id} className="flex cursor-pointer items-center gap-2 text-sm text-navy-900 dark:text-navy-100">
-                            <input
-                              type="checkbox"
-                              checked={isProjectGroupSelected(editForm.adminProjectIds, p, projects)}
-                              onChange={(e) =>
-                                setEditForm((prev) => ({
-                                  ...prev,
-                                  adminProjectIds: toggleAdminProjectSelection(
-                                    prev.adminProjectIds,
-                                    p,
-                                    e.target.checked,
-                                    projects,
-                                  ),
-                                }))
-                              }
-                              className="rounded border-navy-300"
-                            />
-                            {p.name}
-                          </label>
-                        ))}
-                      </div>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Role *
+                    </span>
+                    <select
+                      value={editForm.role}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          role: e.target.value as "ADMIN" | "EMPLOYEE",
+                          adminScope: e.target.value === "ADMIN" ? prev.adminScope : "SYSTEM",
+                          adminProjectIds: e.target.value === "ADMIN" ? prev.adminProjectIds : [],
+                        }))
+                      }
+                      required
+                      disabled={!sysAdmin}
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 disabled:cursor-not-allowed disabled:opacity-70 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                    >
+                      <option value="EMPLOYEE">EMPLOYEE</option>
+                      {sysAdmin && <option value="ADMIN">ADMIN</option>}
+                    </select>
+                  </label>
+                  {sysAdmin && editForm.role === "ADMIN" && (
+                    <>
+                      <label className="block md:col-span-2 xl:col-span-3">
+                        <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                          Administrator access *
+                        </span>
+                        <select
+                          value={editForm.adminScope}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({
+                              ...prev,
+                              adminScope: e.target.value as AdminScope,
+                              adminProjectIds: e.target.value === "PROJECT" ? prev.adminProjectIds : [],
+                            }))
+                          }
+                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                        >
+                          <option value="SYSTEM">System (all projects)</option>
+                          <option value="PROJECT">Project only</option>
+                        </select>
+                      </label>
+                      {editForm.adminScope === "PROJECT" && (
+                        <div className="md:col-span-2 xl:col-span-3">
+                          <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                            Assigned projects *
+                          </span>
+                          <div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto rounded-lg border border-navy-200 p-2 dark:border-navy-600 sm:max-h-28">
+                            {projectsPickEdit.map((p) => (
+                              <label key={p.id} className="flex cursor-pointer items-center gap-2 text-sm text-navy-900 dark:text-navy-100">
+                                <input
+                                  type="checkbox"
+                                  checked={isProjectGroupSelected(editForm.adminProjectIds, p, projects)}
+                                  onChange={(e) =>
+                                    setEditForm((prev) => ({
+                                      ...prev,
+                                      adminProjectIds: toggleAdminProjectSelection(
+                                        prev.adminProjectIds,
+                                        p,
+                                        e.target.checked,
+                                        projects,
+                                      ),
+                                    }))
+                                  }
+                                  className="rounded border-navy-300"
+                                />
+                                {p.name}
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Status *
+                    </span>
+                    <select
+                      value={editForm.status}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          status: e.target.value as "ACTIVE" | "INACTIVE",
+                        }))
+                      }
+                      required
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                    >
+                      <option value="ACTIVE">Active</option>
+                      <option value="INACTIVE">Inactive</option>
+                    </select>
+                  </label>
+                  <label className="block md:col-span-2 xl:col-span-2">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      New Password
+                    </span>
+                    <input
+                      type="password"
+                      value={editForm.password}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, password: e.target.value }))
+                      }
+                      minLength={8}
+                      title="Password must be at least 8 characters"
+                      placeholder="Leave blank to keep current password"
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
+                    />
+                  </label>
+                  <label className="block md:col-span-2 xl:col-span-2">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Profile picture
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        setEditProfileImage(file);
+                        if (editProfileObjectUrl) {
+                          URL.revokeObjectURL(editProfileObjectUrl);
+                        }
+                        setEditProfileObjectUrl(file ? URL.createObjectURL(file) : "");
+                      }}
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none file:mr-3 file:rounded-md file:border-0 file:bg-navy-100 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-navy-800 hover:file:bg-navy-200 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:file:bg-navy-700 dark:file:text-navy-100 dark:hover:file:bg-navy-600"
+                    />
+                    <p className="mt-1 text-xs text-navy-600 dark:text-navy-400">
+                      Optional. Leave empty to keep the current photo. Max 5MB, images only.
+                    </p>
+                  </label>
+                  {(editProfileObjectUrl || editProfileRemoteUrl) && (
+                    <div className="flex items-end md:col-span-2 xl:col-span-1">
+                      <img
+                        src={editProfileObjectUrl || editProfileRemoteUrl}
+                        alt="Profile preview"
+                        className="h-16 w-16 rounded-full border border-navy-200 object-cover dark:border-navy-600"
+                      />
                     </div>
                   )}
-                </>
-              )}
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Status *
-                </span>
-                <select
-                  value={editForm.status}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({
-                      ...prev,
-                      status: e.target.value as "ACTIVE" | "INACTIVE",
-                    }))
-                  }
-                  required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                >
-                  <option value="ACTIVE">Active</option>
-                  <option value="INACTIVE">Inactive</option>
-                </select>
-              </label>
-              <label className="block md:col-span-2 xl:col-span-2">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  New Password
-                </span>
-                <input
-                  type="password"
-                  value={editForm.password}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, password: e.target.value }))
-                  }
-                  minLength={8}
-                  title="Password must be at least 8 characters"
-                  placeholder="Leave blank to keep current password"
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-                />
-              </label>
-              <label className="block md:col-span-2 xl:col-span-2">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Profile picture
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] ?? null;
-                    setEditProfileImage(file);
-                    if (editProfileObjectUrl) {
-                      URL.revokeObjectURL(editProfileObjectUrl);
-                    }
-                    setEditProfileObjectUrl(file ? URL.createObjectURL(file) : "");
-                  }}
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none file:mr-3 file:rounded-md file:border-0 file:bg-navy-100 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-navy-800 hover:file:bg-navy-200 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:file:bg-navy-700 dark:file:text-navy-100 dark:hover:file:bg-navy-600"
-                />
-                <p className="mt-1 text-xs text-navy-600 dark:text-navy-400">
-                  Optional. Leave empty to keep the current photo. Max 5MB, images only.
-                </p>
-              </label>
-              {(editProfileObjectUrl || editProfileRemoteUrl) && (
-                <div className="flex items-end md:col-span-2 xl:col-span-1">
-                  <img
-                    src={editProfileObjectUrl || editProfileRemoteUrl}
-                    alt="Profile preview"
-                    className="h-16 w-16 rounded-full border border-navy-200 object-cover dark:border-navy-600"
-                  />
-                </div>
-              )}
                 </div>
               </div>
               <div className="shrink-0 border-t border-navy-200 bg-white px-4 py-3 dark:border-navy-700 dark:bg-navy-800">
@@ -931,292 +929,290 @@ export default function AdminEmployeesPage() {
             >
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 [-webkit-overflow-scrolling:touch]">
                 <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Employee No *
-                </span>
-                <input
-                  value={form.employeeNo}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, employeeNo: e.target.value }))
-                  }
-                  placeholder="Employee No"
-                  required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Full Name *
-                </span>
-                <input
-                  value={form.fullName}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setForm((prev) => ({
-                      ...prev,
-                      fullName: formatNameInput(value),
-                    }));
-                    const fullNamePattern = /^[A-Za-z\s]+$/;
-                    if (value && !fullNamePattern.test(value.trim())) {
-                      setFullNameErrorCreate(
-                        "Full Name must not contain special characters (letters and spaces only)."
-                      );
-                    } else {
-                      setFullNameErrorCreate("");
-                    }
-                  }}
-                  placeholder="Full name"
-                  required
-                  className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500 ${
-                    fullNameErrorCreate
-                      ? "border-red-500 focus:border-red-500"
-                      : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
-                  }`}
-                />
-                {fullNameErrorCreate && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                    {fullNameErrorCreate}
-                  </p>
-                )}
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Email *
-                </span>
-                <input
-                  type="email"
-                  value={form.email}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, email: e.target.value }))
-                  }
-                  placeholder="Email"
-                  required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  CP Number *
-                </span>
-                <input
-                  value={form.cpNumber}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/\D/g, "").slice(0, 11);
-                    setForm((prev) => ({
-                      ...prev,
-                      cpNumber: value,
-                    }));
-                    const fullPattern = /^09[0-9]{9}$/;
-                    if (!value) {
-                      setCpErrorCreate("");
-                      return;
-                    }
-                    if (!value.startsWith("0")) {
-                      setCpErrorCreate("CP Number must start with 09 and be exactly 11 digits.");
-                      return;
-                    }
-                    if (value.length >= 2 && !value.startsWith("09")) {
-                      setCpErrorCreate("CP Number must start with 09 and be exactly 11 digits.");
-                      return;
-                    }
-                    if (value.length === 11 && !fullPattern.test(value)) {
-                      setCpErrorCreate("CP Number must start with 09 and be exactly 11 digits.");
-                      return;
-                    }
-                    setCpErrorCreate("");
-                  }}
-                  placeholder="CP Number"
-                  required
-                  maxLength={11}
-                  pattern="^09[0-9]{9}$"
-                  inputMode="numeric"
-                  title="CP Number must start with 09 and be exactly 11 digits"
-                  className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500 ${
-                    cpErrorCreate
-                      ? "border-red-500 focus:border-red-500"
-                      : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
-                  }`}
-                />
-                {cpErrorCreate && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{cpErrorCreate}</p>
-                )}
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Position *
-                </span>
-                <input
-                  value={form.position}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, position: e.target.value }))
-                  }
-                  placeholder="Position"
-                  required
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Project{form.role === "EMPLOYEE" && !sysAdmin ? " *" : ""}
-                </span>
-                <select
-                  value={form.projects}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, projects: e.target.value }))
-                  }
-                  required={form.role === "EMPLOYEE" && !sysAdmin}
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                >
-                  <option value="">Select project</option>
-                  {projects.map((project) => (
-                    <option key={project.id} value={project.name}>
-                      {project.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Branch
-                </span>
-                <select
-                  value={form.branch}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, branch: e.target.value }))
-                  }
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                >
-                  <option value="">Select branch / designation</option>
-                  {designations.map((d) => (
-                    <option key={d.id} value={d.name}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Role *
-                </span>
-                <select
-                  value={form.role}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      role: e.target.value as "ADMIN" | "EMPLOYEE",
-                      adminScope: e.target.value === "ADMIN" ? prev.adminScope : "SYSTEM",
-                      adminProjectIds: e.target.value === "ADMIN" ? prev.adminProjectIds : [],
-                    }))
-                  }
-                  required
-                  disabled={!sysAdmin}
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 disabled:cursor-not-allowed disabled:opacity-70 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                >
-                  <option value="EMPLOYEE">EMPLOYEE</option>
-                  {sysAdmin && <option value="ADMIN">ADMIN</option>}
-                </select>
-              </label>
-              {sysAdmin && form.role === "ADMIN" && (
-                <>
-                  <label className="block md:col-span-2 xl:col-span-3">
+                  <label className="block">
                     <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Administrator access *
+                      Employee No *
                     </span>
-                    <select
-                      value={form.adminScope}
+                    <input
+                      value={form.employeeNo}
                       onChange={(e) =>
+                        setForm((prev) => ({ ...prev, employeeNo: e.target.value }))
+                      }
+                      placeholder="Employee No"
+                      required
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Full Name *
+                    </span>
+                    <input
+                      value={form.fullName}
+                      onChange={(e) => {
+                        const value = e.target.value;
                         setForm((prev) => ({
                           ...prev,
-                          adminScope: e.target.value as AdminScope,
-                          adminProjectIds: e.target.value === "PROJECT" ? prev.adminProjectIds : [],
-                        }))
+                          fullName: formatNameInput(value),
+                        }));
+                        const fullNamePattern = /^[A-Za-z\s]+$/;
+                        if (value && !fullNamePattern.test(value.trim())) {
+                          setFullNameErrorCreate(
+                            "Full Name must not contain special characters (letters and spaces only)."
+                          );
+                        } else {
+                          setFullNameErrorCreate("");
+                        }
+                      }}
+                      placeholder="Full name"
+                      required
+                      className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500 ${fullNameErrorCreate
+                          ? "border-red-500 focus:border-red-500"
+                          : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
+                        }`}
+                    />
+                    {fullNameErrorCreate && (
+                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                        {fullNameErrorCreate}
+                      </p>
+                    )}
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Email *
+                    </span>
+                    <input
+                      type="email"
+                      value={form.email}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, email: e.target.value }))
+                      }
+                      placeholder="Email"
+                      required
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      CP Number *
+                    </span>
+                    <input
+                      value={form.cpNumber}
+                      onChange={(e) => {
+                        const value = e.target.value.replace(/\D/g, "").slice(0, 11);
+                        setForm((prev) => ({
+                          ...prev,
+                          cpNumber: value,
+                        }));
+                        const fullPattern = /^09[0-9]{9}$/;
+                        if (!value) {
+                          setCpErrorCreate("");
+                          return;
+                        }
+                        if (!value.startsWith("0")) {
+                          setCpErrorCreate("CP Number must start with 09 and be exactly 11 digits.");
+                          return;
+                        }
+                        if (value.length >= 2 && !value.startsWith("09")) {
+                          setCpErrorCreate("CP Number must start with 09 and be exactly 11 digits.");
+                          return;
+                        }
+                        if (value.length === 11 && !fullPattern.test(value)) {
+                          setCpErrorCreate("CP Number must start with 09 and be exactly 11 digits.");
+                          return;
+                        }
+                        setCpErrorCreate("");
+                      }}
+                      placeholder="CP Number"
+                      required
+                      maxLength={11}
+                      pattern="^09[0-9]{9}$"
+                      inputMode="numeric"
+                      title="CP Number must start with 09 and be exactly 11 digits"
+                      className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500 ${cpErrorCreate
+                          ? "border-red-500 focus:border-red-500"
+                          : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
+                        }`}
+                    />
+                    {cpErrorCreate && (
+                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{cpErrorCreate}</p>
+                    )}
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Position *
+                    </span>
+                    <input
+                      value={form.position}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, position: e.target.value }))
+                      }
+                      placeholder="Position"
+                      required
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Project{form.role === "EMPLOYEE" && !sysAdmin ? " *" : ""}
+                    </span>
+                    <select
+                      value={form.projects}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, projects: e.target.value }))
+                      }
+                      required={form.role === "EMPLOYEE" && !sysAdmin}
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                    >
+                      <option value="">Select project</option>
+                      {projects.map((project) => (
+                        <option key={project.id} value={project.name}>
+                          {project.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Branch
+                    </span>
+                    <select
+                      value={form.branch}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, branch: e.target.value }))
                       }
                       className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
                     >
-                      <option value="SYSTEM">System (all projects)</option>
-                      <option value="PROJECT">Project only</option>
+                      <option value="">Select branch / designation</option>
+                      {designations.map((d) => (
+                        <option key={d.id} value={d.name}>
+                          {d.name}
+                        </option>
+                      ))}
                     </select>
                   </label>
-                  {form.adminScope === "PROJECT" && (
-                    <div className="md:col-span-2 xl:col-span-3">
-                      <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                        Assigned projects *
-                      </span>
-                      <div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto rounded-lg border border-navy-200 p-2 dark:border-navy-600 sm:max-h-28">
-                        {projectsPickCreate.map((p) => (
-                          <label key={p.id} className="flex cursor-pointer items-center gap-2 text-sm text-navy-900 dark:text-navy-100">
-                            <input
-                              type="checkbox"
-                              checked={isProjectGroupSelected(form.adminProjectIds, p, projects)}
-                              onChange={(e) =>
-                                setForm((prev) => ({
-                                  ...prev,
-                                  adminProjectIds: toggleAdminProjectSelection(
-                                    prev.adminProjectIds,
-                                    p,
-                                    e.target.checked,
-                                    projects,
-                                  ),
-                                }))
-                              }
-                              className="rounded border-navy-300"
-                            />
-                            {p.name}
-                          </label>
-                        ))}
-                      </div>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Role *
+                    </span>
+                    <select
+                      value={form.role}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          role: e.target.value as "ADMIN" | "EMPLOYEE",
+                          adminScope: e.target.value === "ADMIN" ? prev.adminScope : "SYSTEM",
+                          adminProjectIds: e.target.value === "ADMIN" ? prev.adminProjectIds : [],
+                        }))
+                      }
+                      required
+                      disabled={!sysAdmin}
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 disabled:cursor-not-allowed disabled:opacity-70 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                    >
+                      <option value="EMPLOYEE">EMPLOYEE</option>
+                      {sysAdmin && <option value="ADMIN">ADMIN</option>}
+                    </select>
+                  </label>
+                  {sysAdmin && form.role === "ADMIN" && (
+                    <>
+                      <label className="block md:col-span-2 xl:col-span-3">
+                        <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                          Administrator access *
+                        </span>
+                        <select
+                          value={form.adminScope}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              adminScope: e.target.value as AdminScope,
+                              adminProjectIds: e.target.value === "PROJECT" ? prev.adminProjectIds : [],
+                            }))
+                          }
+                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
+                        >
+                          <option value="SYSTEM">System (all projects)</option>
+                          <option value="PROJECT">Project only</option>
+                        </select>
+                      </label>
+                      {form.adminScope === "PROJECT" && (
+                        <div className="md:col-span-2 xl:col-span-3">
+                          <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                            Assigned projects *
+                          </span>
+                          <div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto rounded-lg border border-navy-200 p-2 dark:border-navy-600 sm:max-h-28">
+                            {projectsPickCreate.map((p) => (
+                              <label key={p.id} className="flex cursor-pointer items-center gap-2 text-sm text-navy-900 dark:text-navy-100">
+                                <input
+                                  type="checkbox"
+                                  checked={isProjectGroupSelected(form.adminProjectIds, p, projects)}
+                                  onChange={(e) =>
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      adminProjectIds: toggleAdminProjectSelection(
+                                        prev.adminProjectIds,
+                                        p,
+                                        e.target.checked,
+                                        projects,
+                                      ),
+                                    }))
+                                  }
+                                  className="rounded border-navy-300"
+                                />
+                                {p.name}
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Password *
+                    </span>
+                    <input
+                      type="password"
+                      value={form.password}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, password: e.target.value }))
+                      }
+                      placeholder="Password"
+                      required
+                      minLength={8}
+                      title="Password must be at least 8 characters"
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
+                    />
+                  </label>
+                  <label className="block md:col-span-2 xl:col-span-2">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
+                      Profile picture
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        setCreateProfileImage(file);
+                        setCreateProfilePreview((prev) => {
+                          if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+                          return file ? URL.createObjectURL(file) : "";
+                        });
+                      }}
+                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none file:mr-3 file:rounded-md file:border-0 file:bg-navy-100 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-navy-800 hover:file:bg-navy-200 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:file:bg-navy-700 dark:file:text-navy-100 dark:hover:file:bg-navy-600"
+                    />
+                    <p className="mt-1 text-xs text-navy-600 dark:text-navy-400">
+                      Optional. Max 5MB, images only.
+                    </p>
+                  </label>
+                  {createProfilePreview && (
+                    <div className="flex items-end md:col-span-2 xl:col-span-1">
+                      <img
+                        src={createProfilePreview}
+                        alt="Profile preview"
+                        className="h-16 w-16 rounded-full border border-navy-200 object-cover dark:border-navy-600"
+                      />
                     </div>
                   )}
-                </>
-              )}
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Password *
-                </span>
-                <input
-                  type="password"
-                  value={form.password}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, password: e.target.value }))
-                  }
-                  placeholder="Password"
-                  required
-                  minLength={8}
-                  title="Password must be at least 8 characters"
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-                />
-              </label>
-              <label className="block md:col-span-2 xl:col-span-2">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                  Profile picture
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] ?? null;
-                    setCreateProfileImage(file);
-                    setCreateProfilePreview((prev) => {
-                      if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
-                      return file ? URL.createObjectURL(file) : "";
-                    });
-                  }}
-                  className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none file:mr-3 file:rounded-md file:border-0 file:bg-navy-100 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-navy-800 hover:file:bg-navy-200 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:file:bg-navy-700 dark:file:text-navy-100 dark:hover:file:bg-navy-600"
-                />
-                <p className="mt-1 text-xs text-navy-600 dark:text-navy-400">
-                  Optional. Max 5MB, images only.
-                </p>
-              </label>
-              {createProfilePreview && (
-                <div className="flex items-end md:col-span-2 xl:col-span-1">
-                  <img
-                    src={createProfilePreview}
-                    alt="Profile preview"
-                    className="h-16 w-16 rounded-full border border-navy-200 object-cover dark:border-navy-600"
-                  />
-                </div>
-              )}
                 </div>
               </div>
               {createError && (
@@ -1242,11 +1238,11 @@ export default function AdminEmployeesPage() {
                   </button>
                 </div>
               </div>
-              </form>
-            </div>
-          </div>,
-          document.body
-        )}
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
 
       {projectEmployeeStats.length > 0 && (
         <section className="space-y-1">
@@ -1255,31 +1251,31 @@ export default function AdminEmployeesPage() {
           </h2>
           <div className="-mx-4 overflow-x-auto px-4 pb-2 pt-1 sm:mx-0 sm:px-0">
             <div className="flex flex-nowrap gap-2 sm:gap-3">
-            {projectEmployeeStats.map((stat, i) => {
-              const grad = EMPLOYEE_CARD_GRADIENTS[i % EMPLOYEE_CARD_GRADIENTS.length];
-              return (
-                <div
-                  key={stat.id}
-                  className={`flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.4)] ${grad}`}
-                >
-                  <div className="flex w-full items-start justify-between gap-1">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
-                      Project
-                    </span>
-                    <span className="shrink-0 rounded-md bg-white/20 p-1">
-                      <Users className="h-3.5 w-3.5 text-white" aria-hidden />
-                    </span>
+              {projectEmployeeStats.map((stat, i) => {
+                const grad = EMPLOYEE_CARD_GRADIENTS[i % EMPLOYEE_CARD_GRADIENTS.length];
+                return (
+                  <div
+                    key={stat.id}
+                    className={`flex min-w-[145px] flex-none flex-col items-start justify-between rounded-xl bg-gradient-to-br px-2 py-2 text-left text-white shadow-[0_8px_16px_rgba(15,23,42,0.4)] ${grad}`}
+                  >
+                    <div className="flex w-full items-start justify-between gap-1">
+                      <span className="text-[10px] font-semibold uppercase tracking-wide opacity-90 sm:text-[11px]">
+                        Project
+                      </span>
+                      <span className="shrink-0 rounded-md bg-white/20 p-1">
+                        <Users className="h-3.5 w-3.5 text-white" aria-hidden />
+                      </span>
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-[10px] font-semibold leading-snug sm:text-[11px]">
+                      {stat.name}
+                    </p>
+                    <p className="mt-1 text-lg font-bold tabular-nums sm:text-xl">{stat.count}</p>
+                    <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
+                      account{stat.count === 1 ? "" : "s"} in this project
+                    </p>
                   </div>
-                  <p className="mt-0.5 line-clamp-2 text-[10px] font-semibold leading-snug sm:text-[11px]">
-                    {stat.name}
-                  </p>
-                  <p className="mt-1 text-lg font-bold tabular-nums sm:text-xl">{stat.count}</p>
-                  <p className="mt-0.5 text-[9px] opacity-90 sm:text-[10px]">
-                    account{stat.count === 1 ? "" : "s"} in this project
-                  </p>
-                </div>
-              );
-            })}
+                );
+              })}
             </div>
           </div>
         </section>
@@ -1380,13 +1376,12 @@ export default function AdminEmployeesPage() {
                     </div>
                     <span className="inline-flex items-center gap-2">
                       <span
-                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                          employee.status === "ACTIVE"
+                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${employee.status === "ACTIVE"
                             ? "bg-green-500 dark:bg-green-400"
                             : employee.status === "INACTIVE"
                               ? "bg-red-500 dark:bg-red-400"
                               : "bg-navy-400"
-                        }`}
+                          }`}
                         aria-hidden
                       />
                       <span className="text-[11px] font-medium text-navy-600 dark:text-navy-300">
@@ -1515,22 +1510,20 @@ export default function AdminEmployeesPage() {
                       </td>
                       <td className="px-3 py-3 text-left">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-sm ${
-                            employee.status === "ACTIVE"
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-sm ${employee.status === "ACTIVE"
                               ? "border-green-200 bg-green-50 text-green-800 dark:border-green-700/50 dark:bg-green-500/15 dark:text-green-300"
                               : employee.status === "INACTIVE"
                                 ? "border-red-200 bg-red-50 text-red-800 dark:border-red-700/50 dark:bg-red-500/15 dark:text-red-300"
                                 : "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-600 dark:bg-navy-700/50 dark:text-navy-300"
-                          }`}
+                            }`}
                         >
                           <span
-                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                              employee.status === "ACTIVE"
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${employee.status === "ACTIVE"
                                 ? "bg-green-500 dark:bg-green-400"
                                 : employee.status === "INACTIVE"
                                   ? "bg-red-500 dark:bg-red-400"
                                   : "bg-navy-400"
-                            }`}
+                              }`}
                             aria-hidden
                           />
                           {employee.status || "—"}

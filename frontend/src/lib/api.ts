@@ -24,6 +24,11 @@ export function getImageUrl(imageUrl: string): string {
     return imageUrl;
   }
 
+  // Prevent routing /uploads through /api prefix if VITE_API_BASE_URL is /api
+  if (imageUrl.startsWith("/uploads") && API_BASE_URL === "/api") {
+    return imageUrl;
+  }
+
   const normalized = imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`;
   return `${API_BASE_URL}${normalized}`;
 }

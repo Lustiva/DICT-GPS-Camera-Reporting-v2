@@ -234,13 +234,13 @@ export default function EmployeeCameraPage() {
         // Convert meters to pixels (approximate at zoom 15)
         const metersPerPixel = 156543.03392 * Math.cos(latitude * Math.PI / 180) / Math.pow(2, zoom);
         const radiusPixels = Math.max(15, Math.min(60, accuracy / metersPerPixel));
-        
+
         // Outer glow for accuracy
         ctx.beginPath();
         ctx.arc(centerX, centerY, radiusPixels + 8, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(59, 130, 246, 0.15)";
         ctx.fill();
-        
+
         // Accuracy circle
         ctx.beginPath();
         ctx.arc(centerX, centerY, radiusPixels, 0, Math.PI * 2);
@@ -253,7 +253,7 @@ export default function EmployeeCameraPage() {
 
       // --- MAP MARKER IMPLEMENTATION ---
       // Drawing a high-contrast red pinpoint with white border
-      
+
       // 1. Drop shadow for better lift
       ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
       ctx.shadowBlur = 6;
@@ -263,42 +263,42 @@ export default function EmployeeCameraPage() {
       // 2. The Pin Shape (Teardrop)
       const pinSize = 40; // Height of the pin
       const pinWidth = 26; // Width of the top circle
-      
+
       // Save context state before transformations
       ctx.save();
       // Move origin to the exact location
       ctx.translate(centerX, centerY);
-      
+
       // Draw the main pin body (Teardrop shape pointing down to 0,0)
       ctx.beginPath();
       // Start at the tip (bottom)
-      ctx.moveTo(0, 0); 
+      ctx.moveTo(0, 0);
       // Curve up to the left
-      ctx.quadraticCurveTo(-pinWidth/2, -pinSize * 0.5, -pinWidth/2, -pinSize * 0.75);
+      ctx.quadraticCurveTo(-pinWidth / 2, -pinSize * 0.5, -pinWidth / 2, -pinSize * 0.75);
       // Arc for the top circle
-      ctx.arc(0, -pinSize * 0.75, pinWidth/2, Math.PI, 0); 
+      ctx.arc(0, -pinSize * 0.75, pinWidth / 2, Math.PI, 0);
       // Curve down to the right back to tip
-      ctx.quadraticCurveTo(pinWidth/2, -pinSize * 0.5, 0, 0);
+      ctx.quadraticCurveTo(pinWidth / 2, -pinSize * 0.5, 0, 0);
       ctx.closePath();
-      
+
       // Fill with bright red
-      ctx.fillStyle = "#FF4444"; 
+      ctx.fillStyle = "#FF4444";
       ctx.fill();
-      
+
       // White border (stroke)
       ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 3;
       ctx.stroke();
-      
+
       // 3. Inner white circle (donut hole effect)
       ctx.beginPath();
       ctx.arc(0, -pinSize * 0.75, 6, 0, Math.PI * 2);
       ctx.fillStyle = "#FFFFFF";
       ctx.fill();
-      
+
       // Restore context to remove translation
       ctx.restore();
-      
+
       // Reset shadow
       ctx.shadowColor = "transparent";
       ctx.shadowBlur = 0;
@@ -307,22 +307,22 @@ export default function EmployeeCameraPage() {
 
       // Add accuracy text if available
       if (accuracy && accuracy > 0) {
-        const accuracyText = accuracy < 1000 
-          ? `±${Math.round(accuracy)}m` 
+        const accuracyText = accuracy < 1000
+          ? `±${Math.round(accuracy)}m`
           : `±${(accuracy / 1000).toFixed(1)}km`;
-        
+
         // Text background for readability
         ctx.font = "bold 12px Arial, sans-serif";
         const textMetrics = ctx.measureText(accuracyText);
         const textW = textMetrics.width;
-        
+
         ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
         ctx.beginPath();
         // Use rect if roundRect is not supported in some environments, but roundRect is standard now
         if (ctx.roundRect) {
-            ctx.roundRect(centerX - textW/2 - 6, centerY + 10, textW + 12, 20, 4);
+          ctx.roundRect(centerX - textW / 2 - 6, centerY + 10, textW + 12, 20, 4);
         } else {
-            ctx.rect(centerX - textW/2 - 6, centerY + 10, textW + 12, 20);
+          ctx.rect(centerX - textW / 2 - 6, centerY + 10, textW + 12, 20);
         }
         ctx.fill();
 
@@ -330,7 +330,7 @@ export default function EmployeeCameraPage() {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(accuracyText, centerX, centerY + 20);
-        
+
         // Reset text alignment
         ctx.textAlign = "start";
         ctx.textBaseline = "alphabetic";
@@ -445,7 +445,7 @@ export default function EmployeeCameraPage() {
     const mapX = horizontalPad;
     const mapY = overlayY + verticalPad;
 
-    ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.15)";
     ctx.fillRect(0, overlayY, canvas.width, overlayHeight);
 
     try {
@@ -477,8 +477,8 @@ export default function EmployeeCameraPage() {
     const bodyLineHeight = textHeight / 8;
     const mainLineHeight = bodyLineHeight * 1.35;
     const gap = bodyLineHeight * 0.12;
-    const mainFontSize = mainLineHeight * 0.8;
-    const bodyFontSize = bodyLineHeight * 0.78;
+    const mainFontSize = mainLineHeight * 0.92;
+    const bodyFontSize = bodyLineHeight * 0.90;
 
     const mainLocation = formatMainLocation(fullAddress);
     const projectLine = `Project: ${projectName}`;
@@ -686,9 +686,8 @@ export default function EmployeeCameraPage() {
 
           {/* Camera Shutter Flash Animation */}
           <div
-            className={`absolute inset-0 z-50 pointer-events-none bg-white transition-opacity duration-150 ease-out ${
-              isFlashing ? "opacity-100" : "opacity-0"
-            }`}
+            className={`absolute inset-0 z-50 pointer-events-none bg-white transition-opacity duration-150 ease-out ${isFlashing ? "opacity-100" : "opacity-0"
+              }`}
           />
 
           {/* Auto-Upload Notification Toast */}
@@ -711,24 +710,24 @@ export default function EmployeeCameraPage() {
                   Live Map
                 </div>
                 <div className="h-[74px]">
-                <MapContainer
-                  key={`${lat}-${lng}`}
-                  center={[lat, lng]}
-                  zoom={17}
-                  minZoom={13}
-                  maxZoom={19}
-                  scrollWheelZoom={true}
-                  doubleClickZoom={true}
-                  keyboard={true}
-                  dragging={true}
-                  touchZoom={true}
-                  zoomControl={false}
-                  attributionControl={false}
-                  className="h-full w-full"
-                >
-                  <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                  <Marker position={[lat, lng]} icon={userPinpointIcon} />
-                </MapContainer>
+                  <MapContainer
+                    key={`${lat}-${lng}`}
+                    center={[lat, lng]}
+                    zoom={17}
+                    minZoom={13}
+                    maxZoom={19}
+                    scrollWheelZoom={true}
+                    doubleClickZoom={true}
+                    keyboard={true}
+                    dragging={true}
+                    touchZoom={true}
+                    zoomControl={false}
+                    attributionControl={false}
+                    className="h-full w-full"
+                  >
+                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                    <Marker position={[lat, lng]} icon={userPinpointIcon} />
+                  </MapContainer>
                 </div>
               </div>
 
@@ -816,7 +815,7 @@ export default function EmployeeCameraPage() {
                 </div>
                 <span className="font-display text-lg font-semibold text-white">Photo Ready</span>
               </div>
-              
+
               <div className="space-y-4 rounded-2xl bg-white/5 p-5 border border-white/5">
                 <div>
                   <p className="text-[10px] font-bold text-surface-400 uppercase tracking-widest mb-1">Project</p>
