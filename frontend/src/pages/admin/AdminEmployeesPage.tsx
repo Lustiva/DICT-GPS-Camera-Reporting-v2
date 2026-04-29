@@ -907,22 +907,6 @@ export default function AdminEmployeesPage() {
         </div>
       )}
 
-<<<<<<< HEAD
-      {isCreateModalOpen &&
-        createPortal(
-          <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 p-3 sm:p-4">
-            <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-800">
-              <div className="flex shrink-0 items-center justify-between border-b border-navy-200 px-4 py-3 dark:border-navy-700">
-                <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Add Employee Account</h2>
-                <button
-                  type="button"
-                  onClick={closeCreateModal}
-                  className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-=======
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 p-3 sm:p-4">
           <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-800">
@@ -936,7 +920,6 @@ export default function AdminEmployeesPage() {
                 <X size={18} />
               </button>
             </div>
->>>>>>> f1efb0b4054908c0e5e69a4b52d27ae5599b7303
 
             <form
               onSubmit={handleCreateEmployee}
