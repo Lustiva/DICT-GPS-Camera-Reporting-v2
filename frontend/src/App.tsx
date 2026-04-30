@@ -5,6 +5,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import { useAuth } from "./context/AuthContext";
 import LoginPage from "./pages/LoginPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
+import AdminReportsPage from "./pages/admin/AdminReportsPage";
 import AdminEmployeesPage from "./pages/admin/AdminEmployeesPage";
 import AdminEmployeeDetailPage from "./pages/admin/AdminEmployeeDetailPage";
 import AdminReportDetailPage from "./pages/admin/AdminReportDetailPage";
@@ -60,6 +61,7 @@ export default function App() {
       <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
         <Route element={<AdminLayout />}>
           <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+          <Route path="/admin/reports" element={<AdminReportsPage />} />
           <Route path="/admin/employees" element={<AdminEmployeesPage />} />
           <Route
             path="/admin/employees/:id"

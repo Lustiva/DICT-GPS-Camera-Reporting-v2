@@ -2,21 +2,24 @@ import {
   LayoutDashboard,
   Users,
   FolderKanban,
+  FileText,
   MapPin,
   Settings,
   ScrollText,
   Menu,
   X,
   LogOut,
+  ChevronDown,
 } from "lucide-react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "../context/AuthContext";
 import { AdminHeaderToolbarContext } from "../context/AdminHeaderToolbarContext";
 import { isSystemAdmin } from "../lib/adminPermissions";
 import AppLogo from "./AppLogo";
 import { getImageUrl } from "../lib/api";
+import AdminNotificationBell from "./AdminNotificationBell";
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
@@ -24,7 +27,9 @@ export default function AdminLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [headerToolbarEl, setHeaderToolbarEl] = useState<HTMLDivElement | null>(null);
-  const [sidebarAvatarBroken, setSidebarAvatarBroken] = useState(false);
+  const [avatarBroken, setAvatarBroken] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   const handleLogout = () => {
     logout();
@@ -48,37 +53,64 @@ export default function AdminLayout() {
       ? `Project admin${user.assignedProjects?.length ? ` · ${user.assignedProjects.map((p) => p.name).join(", ")}` : ""}`
       : "";
 
+  // Reset avatar when profile image changes
   useEffect(() => {
-    setSidebarAvatarBroken(false);
+    setAvatarBroken(false);
   }, [user?.profileImageUrl]);
 
+  // Lock body scroll when mobile nav is open
   useEffect(() => {
     if (!mobileNavOpen) return;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMobileNavOpen(false);
-      }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileNavOpen(false);
     };
-
     window.addEventListener("keydown", onKeyDown);
-
     return () => {
       document.body.style.overflow = originalOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [mobileNavOpen]);
 
+  // Close profile dropdown on outside click
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  // Avatar element (reused in header)
+  const avatarEl = user?.profileImageUrl && !avatarBroken ? (
+    <img
+      src={getImageUrl(user.profileImageUrl)}
+      alt=""
+      onError={() => setAvatarBroken(true)}
+      className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-white/60 dark:ring-surface-700"
+    />
+  ) : (
+    <div
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-accent-violet text-sm font-bold text-white ring-2 ring-white/60 dark:ring-surface-700"
+      aria-hidden
+    >
+      {(user?.fullName || user?.email || "A").charAt(0).toUpperCase()}
+    </div>
+  );
+
   return (
     <AdminHeaderToolbarContext.Provider value={headerToolbarEl}>
     <div className="flex min-h-screen w-full flex-col bg-mesh font-sans">
-      {/* Top bar — Glassmorphism */}
+
+      {/* ── Top Header ─────────────────────────────────────────────── */}
       <header className="fixed inset-x-0 top-0 z-50 flex h-16 flex-none shrink-0 items-center whitespace-nowrap glass-panel border-b-0 rounded-b-2xl sm:rounded-b-3xl">
         <div className="app-shell flex h-full min-w-0 items-center justify-between gap-2">
+
+          {/* Left: hamburger + logo */}
           <div className="flex min-w-0 items-center gap-3">
-            {/* Mobile menu button */}
             <button
               type="button"
               onClick={() => setMobileNavOpen((o) => !o)}
@@ -100,22 +132,92 @@ export default function AdminLayout() {
             </Link>
           </div>
 
+          {/* Right: page-specific toolbar slots + notification + profile */}
           <div
             ref={setHeaderToolbarEl}
             className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2"
-          />
+          >
+            <AdminNotificationBell />
+
+            {/* ── Compact Profile Button + Dropdown ── */}
+            <div className="relative" ref={profileRef}>
+              <button
+                type="button"
+                onClick={() => setProfileOpen((o) => !o)}
+                className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-medium text-surface-700 transition-colors hover:bg-surface-100/80 dark:text-surface-200 dark:hover:bg-surface-800/80 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                aria-label="User profile menu"
+              >
+                {avatarEl}
+                <span className="hidden max-w-[140px] truncate font-semibold sm:inline">
+                  {user?.fullName || "Admin"}
+                </span>
+                <ChevronDown
+                  size={14}
+                  className={`shrink-0 text-surface-400 transition-transform duration-200 ${profileOpen ? "rotate-180" : ""}`}
+                  aria-hidden
+                />
+              </button>
+
+              {/* Dropdown */}
+              {profileOpen && (
+                <div className="absolute right-0 top-full z-[60] mt-2 w-64 overflow-hidden rounded-2xl border border-surface-200/80 bg-white shadow-xl dark:border-surface-700 dark:bg-surface-800 animate-fade-in-up">
+                  {/* Profile info header */}
+                  <div className="flex items-center gap-3 border-b border-surface-100 px-4 py-3 dark:border-surface-700">
+                    {avatarEl}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-surface-900 dark:text-white">
+                        {user?.fullName || "Admin"}
+                      </p>
+                      <p className="truncate text-xs text-surface-500 dark:text-surface-400">
+                        {user?.email}
+                      </p>
+                      {adminRoleLine && (
+                        <p
+                          className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-wider text-accent-cyan"
+                          title={adminRoleTitle}
+                        >
+                          {adminRoleLine}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="p-1.5">
+                    <Link
+                      to="/admin/settings"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-surface-700 transition-colors hover:bg-surface-100 dark:text-surface-300 dark:hover:bg-surface-700"
+                    >
+                      <Settings size={16} className="shrink-0 text-surface-500" aria-hidden />
+                      Settings
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        setShowLogoutModal(true);
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/30"
+                    >
+                      <LogOut size={16} className="shrink-0" aria-hidden />
+                      Log Out
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </header>
 
-      {/* Reserve space for fixed header: h-16 + gap */}
-      <div
-        className="shrink-0 h-[calc(4rem+0.75rem)] sm:h-[calc(4rem+1rem)]"
-        aria-hidden
-      />
+      {/* Reserve space for fixed header */}
+      <div className="shrink-0 h-[calc(4rem+0.75rem)] sm:h-[calc(4rem+1rem)]" aria-hidden />
 
-      {/* Body: sidebar + content */}
+      {/* ── Body: sidebar + content ─────────────────────────────────── */}
       <div className="flex w-full min-w-0 flex-1">
-        {/* Sidebar */}
+
+        {/* Sidebar — nav links only, no profile card */}
         <aside
           className={`
             fixed left-4 right-4 z-50 w-auto max-w-[20rem] flex flex-col transform overflow-y-auto overscroll-contain scrollbar-none rounded-3xl glass-panel p-4 sm:p-5
@@ -127,50 +229,7 @@ export default function AdminLayout() {
             ${mobileNavOpen ? "translate-x-0 shadow-2xl" : "-translate-x-[120%] md:translate-x-0"}
           `}
         >
-          <Link
-            to="/admin/settings"
-            onClick={() => setMobileNavOpen(false)}
-            className="mb-8 flex items-center gap-4 rounded-2xl bg-surface-50/50 p-4 shadow-sm ring-1 ring-surface-200/50 backdrop-blur-sm transition-colors hover:bg-surface-100/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 dark:bg-surface-800/50 dark:ring-surface-700/50 dark:hover:bg-surface-700/70"
-            aria-label="Open admin settings"
-          >
-            {user?.profileImageUrl && !sidebarAvatarBroken ? (
-              <img
-                src={getImageUrl(user.profileImageUrl)}
-                alt=""
-                onError={() => setSidebarAvatarBroken(true)}
-                className="h-12 w-12 shrink-0 rounded-full object-cover shadow-md ring-2 ring-white dark:ring-surface-700"
-              />
-            ) : (
-              <div
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-accent-violet text-lg font-bold text-white shadow-md ring-2 ring-white dark:ring-surface-700"
-                aria-hidden
-              >
-                {(user?.fullName || user?.email || "A").charAt(0).toUpperCase()}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold leading-tight text-surface-900 dark:text-white">
-                {user?.fullName || "Admin"}
-              </p>
-              <p className="mt-1 truncate text-xs font-medium text-surface-500 dark:text-surface-400">
-                {user?.email}
-              </p>
-              {adminRoleLine ? (
-                <p
-                  className="mt-1 truncate text-[10px] font-bold uppercase tracking-wider text-accent-cyan"
-                  title={adminRoleTitle}
-                >
-                  {adminRoleLine}
-                </p>
-              ) : null}
-            </div>
-            <Settings
-              size={18}
-              className="shrink-0 text-surface-500 dark:text-surface-400"
-              aria-hidden
-            />
-          </Link>
-          <nav className="space-y-2 flex-1 flex flex-col">
+          <nav className="space-y-2">
             <NavLink
               to="/admin/dashboard"
               onClick={() => setMobileNavOpen(false)}
@@ -178,6 +237,14 @@ export default function AdminLayout() {
             >
               <LayoutDashboard size={18} className="transition-transform group-hover:scale-110" />
               Dashboard
+            </NavLink>
+            <NavLink
+              to="/admin/reports"
+              onClick={() => setMobileNavOpen(false)}
+              className={({ isActive }) => navLinkClass(isActive)}
+            >
+              <FileText size={18} className="transition-transform group-hover:scale-110" />
+              Reports
             </NavLink>
             <NavLink
               to="/admin/employees"
@@ -213,18 +280,19 @@ export default function AdminLayout() {
                 Activity Log
               </NavLink>
             )}
-
-            <div className="mt-auto pt-4">
-              <button
-                type="button"
-                onClick={() => setShowLogoutModal(true)}
-                className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-900/30 dark:hover:text-red-300 group"
-              >
-                <LogOut size={18} className="transition-transform group-hover:scale-110" />
-                Log Out
-              </button>
-            </div>
           </nav>
+
+          {/* Logout — pinned to the very bottom of the sidebar */}
+          <div className="mt-auto pt-4">
+            <button
+              type="button"
+              onClick={() => setShowLogoutModal(true)}
+              className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-900/30 dark:hover:text-red-300 group"
+            >
+              <LogOut size={18} className="transition-transform group-hover:scale-110" />
+              Log Out
+            </button>
+          </div>
         </aside>
 
         {/* Logout Modal */}
@@ -256,7 +324,7 @@ export default function AdminLayout() {
           document.body
         )}
 
-        {/* Backdrop for mobile when menu open */}
+        {/* Backdrop for mobile */}
         {mobileNavOpen && (
           <div
             className="fixed inset-0 z-40 bg-surface-900/40 backdrop-blur-sm md:hidden transition-opacity"
