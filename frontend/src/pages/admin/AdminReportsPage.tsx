@@ -830,7 +830,7 @@ export default function AdminReportsPage() {
                     <th className="px-4 py-3 text-left">Captured At</th>
                     <th className="px-4 py-3 text-center">Address</th>
                     <th className="px-4 py-3 text-left">Captured By</th>
-                    <th className="px-4 py-3 text-center whitespace-nowrap">Action</th>
+                    <th className="px-4 py-3 text-center whitespace-nowrap sticky right-0 z-10">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-100 dark:divide-surface-800">
@@ -859,21 +859,21 @@ export default function AdminReportsPage() {
                             />
                           </div>
                         </td>
-                        <td className="px-4 py-3 font-medium text-surface-900 dark:text-white">
+                        <td className="px-4 py-3 font-medium text-surface-900 dark:text-white max-w-[100px] sm:max-w-[150px] truncate">
                           {report.projectName || "No Project"}
                         </td>
-                        <td className="px-4 py-3 text-surface-600 dark:text-surface-300">
+                        <td className="px-4 py-3 text-surface-600 dark:text-surface-300 whitespace-nowrap">
                           {new Date(report.capturedAt).toLocaleString()}
                         </td>
-                        <td className="max-w-xs px-4 py-3 text-center text-surface-600 dark:text-surface-300">
+                        <td className="max-w-[120px] sm:max-w-[180px] lg:max-w-xs px-4 py-3 text-center text-surface-600 dark:text-surface-300">
                           <p className="truncate" title={report.address}>{report.address}</p>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 max-w-[120px] sm:max-w-[160px]">
                           <div className="flex items-center gap-2">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">
                               {(employee?.fullName || "U").charAt(0).toUpperCase()}
                             </div>
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <p className="truncate font-medium text-surface-900 dark:text-white">
                                 {employee?.fullName || "Unknown"}
                               </p>
@@ -883,7 +883,7 @@ export default function AdminReportsPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-center whitespace-nowrap">
+                        <td className="px-4 py-3 text-center whitespace-nowrap sticky right-0 z-10">
                           <Link
                             to={`/admin/reports/${report.id}`}
                             className="inline-flex min-w-[88px] items-center justify-center rounded-xl bg-surface-100 px-4 py-2 text-sm font-semibold text-surface-700 shadow-sm transition-all hover:bg-surface-200 dark:bg-surface-700 dark:text-surface-200 dark:hover:bg-surface-600"
