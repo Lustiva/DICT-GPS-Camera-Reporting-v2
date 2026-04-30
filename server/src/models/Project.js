@@ -9,6 +9,7 @@ const projectSchema = new mongoose.Schema(
       trim: true,
     },
     designation: { type: String, default: null },
+    autoSendReport: { type: Boolean, default: false },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

@@ -815,7 +815,7 @@ export default function AdminReportsPage() {
 
             <div className="hidden w-full overflow-x-auto rounded-2xl glass-card md:block">
               <table className="min-w-full divide-y divide-surface-200 dark:divide-surface-700">
-                <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800 text-left">
+                <thead className="bg-[#0f3d6b] text-left text-white">
                   <tr>
                     <th className="px-4 py-3 text-left">
                       <input
@@ -830,7 +830,7 @@ export default function AdminReportsPage() {
                     <th className="px-4 py-3 text-left">Captured At</th>
                     <th className="px-4 py-3 text-center">Address</th>
                     <th className="px-4 py-3 text-left">Captured By</th>
-                    <th className="px-4 py-3 text-center whitespace-nowrap sticky right-0 z-10">Action</th>
+                    <th className="sticky right-0 z-20 bg-[#0f3d6b] px-4 py-3 text-center whitespace-nowrap shadow-[-8px_0_12px_-6px_rgba(0,0,0,0.2)]">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-100 dark:divide-surface-800">
@@ -883,10 +883,10 @@ export default function AdminReportsPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-center whitespace-nowrap sticky right-0 z-10">
+                        <td className="sticky right-0 z-10 bg-white px-4 py-3 text-center whitespace-nowrap shadow-[-12px_0_15px_-10px_rgba(0,0,0,0.1)] group-hover:bg-surface-50 dark:bg-surface-900 dark:group-hover:bg-surface-800">
                           <Link
                             to={`/admin/reports/${report.id}`}
-                            className="inline-flex min-w-[88px] items-center justify-center rounded-xl bg-surface-100 px-4 py-2 text-sm font-semibold text-surface-700 shadow-sm transition-all hover:bg-surface-200 dark:bg-surface-700 dark:text-surface-200 dark:hover:bg-surface-600"
+                            className="inline-flex min-w-[88px] items-center justify-center rounded-xl bg-[#0f3d6b] px-4 py-2 text-sm font-semibold text-white shadow-md transition-all hover:bg-indigo-900 hover:shadow-lg active:scale-95"
                           >
                             View
                           </Link>

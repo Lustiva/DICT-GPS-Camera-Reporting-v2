@@ -667,7 +667,7 @@ router.get(
     // 3. Recent Activity & Map Markers
     const recentCaptures = await Capture.find(filter)
       .sort({ capturedAt: -1, createdAt: -1 })
-      .limit(10) // fetch 10 for map
+      .limit(100) // fetch 100 for map
       .populate("employeeId", "fullName employeeNo email role branch")
       .lean();
     
@@ -687,18 +687,24 @@ router.get(
       });
     }
 
-    // Up to 10 for map
+    // Unique locations (avoid overlapping pins)
+    const seenLocations = new Set();
     for (const c of recentCaptures) {
       if (c.lat && c.lng) {
-        const userName = c.employeeId ? c.employeeId.fullName : "Unknown User";
-        const projectName = c.projectName || "Unassigned";
-        mapMarkers.push({
-          id: c._id.toString(),
-          lat: Number(c.lat),
-          lng: Number(c.lng),
-          title: `Report by ${userName} at ${projectName}`,
-          address: c.address || "Unknown Location",
-        });
+        // Rounding to 3 decimal places (~111 meters) to group closely stacked pins in the same general area
+        const locKey = `${Number(c.lat).toFixed(3)},${Number(c.lng).toFixed(3)}`;
+        if (!seenLocations.has(locKey)) {
+          seenLocations.add(locKey);
+          const userName = c.employeeId ? c.employeeId.fullName : "Unknown User";
+          const projectName = c.projectName || "Unassigned";
+          mapMarkers.push({
+            id: c._id.toString(),
+            lat: Number(c.lat),
+            lng: Number(c.lng),
+            title: `Report by ${userName} at ${projectName}`,
+            address: c.address || "Unknown Location",
+          });
+        }
       }
     }
 
@@ -1140,6 +1146,7 @@ router.get(
     const mapped = projects.map((p) => ({
       id: String(p._id),
       name: p.name,
+      autoSendReport: Boolean(p.autoSendReport),
       createdAt: p.createdAt,
     }));
 
@@ -1212,6 +1219,38 @@ router.delete(
 
     await Project.findByIdAndDelete(projectId);
     res.json({ message: "Project deleted" });
+  })
+);
+
+router.patch(
+  "/projects/:id/auto-send-report",
+  [param("id").isString().withMessage("Invalid project id"), body("enabled").isBoolean().withMessage("enabled is required")],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const projectId = req.params.id;
+    if (!isValidObjectId(projectId)) {
+      return res.status(400).json({ message: "Invalid project id" });
+    }
+
+    // Allow System Admins OR Project Admins assigned to this project
+    const isSysAdmin = isGlobalAdmin(req.user);
+    const isAssignedProjectAdmin =
+      req.user.role === "ADMIN" &&
+      String(req.user.adminScope || "SYSTEM").toUpperCase() === "PROJECT" &&
+      (req.user.adminProjectIds || []).map(String).includes(String(projectId));
+
+    if (!isSysAdmin && !isAssignedProjectAdmin) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    const project = await Project.findById(projectId).lean();
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    const enabled = Boolean(req.body.enabled);
+    await Project.findByIdAndUpdate(projectId, { autoSendReport: enabled });
+    res.json({ autoSendReport: enabled });
   })
 );
 

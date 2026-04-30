@@ -500,18 +500,18 @@ export default function AdminEmployeesPage() {
             {/* Desktop table */}
             <div className="hidden w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700 lg:block">
               <table className="min-w-full whitespace-nowrap divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-                <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800">
+                <thead className="bg-[#0f3d6b]">
                   <tr>
                     <th className="px-3 py-3 text-left">Name</th>
                     <th className="px-3 py-3 text-left">Project</th>
                     <th className="px-3 py-3 text-left">Position</th>
                     <th className="px-3 py-3 text-left">Status</th>
-                    <th className="px-3 py-3 text-center">Actions</th>
+                    <th className="sticky right-0 z-20 bg-[#0f3d6b] px-3 py-3 text-center shadow-[-8px_0_12px_-6px_rgba(0,0,0,0.2)]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
                   {employees.map((employee) => (
-                    <tr key={employee.id}>
+                    <tr key={employee.id} className="group hover:bg-navy-50/50 dark:hover:bg-navy-800/50">
                       <td className="px-3 py-3 text-left">
                         <div className="flex items-center gap-2.5">
                           {employee.profileImageUrl ? (
@@ -562,14 +562,14 @@ export default function AdminEmployeesPage() {
                           {employee.status || "—"}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-center">
+                      <td className="sticky right-0 z-10 bg-white px-3 py-3 text-center shadow-[-12px_0_15px_-10px_rgba(0,0,0,0.1)] group-hover:bg-navy-50/50 dark:bg-navy-900 dark:group-hover:bg-navy-800/50">
                         <div className="flex justify-center gap-2">
                           <button
                             type="button"
                             onClick={() =>
                               navigate(`/admin/employees/${employee.id}`)
                             }
-                            className="inline-flex items-center gap-1 rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#0f3d6b] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-900 shadow-sm transition-colors"
                             title="View details"
                           >
                             <Eye size={14} aria-hidden />

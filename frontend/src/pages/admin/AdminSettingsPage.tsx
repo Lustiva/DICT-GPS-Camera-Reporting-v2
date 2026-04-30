@@ -263,14 +263,12 @@ export default function AdminSettingsPage() {
             <button
               type="button"
               onClick={handleToggleTheme}
-              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
-                isDark ? "bg-navy-500" : "bg-navy-200"
-              }`}
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${isDark ? "bg-navy-500" : "bg-navy-200"
+                }`}
             >
               <span
-                className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                  isDark ? "translate-x-6" : "translate-x-1"
-                }`}
+                className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${isDark ? "translate-x-6" : "translate-x-1"
+                  }`}
               />
             </button>
           </div>
@@ -292,14 +290,12 @@ export default function AdminSettingsPage() {
                 type="button"
                 onClick={() => void addActivityAndToggleAutoSend()}
                 disabled={isAutoSendReportLoading}
-                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
-                  autoSendReport ? "bg-navy-500" : "bg-navy-200"
-                } ${isAutoSendReportLoading ? "opacity-60 cursor-not-allowed" : ""}`}
+                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${autoSendReport ? "bg-navy-500" : "bg-navy-200"
+                  } ${isAutoSendReportLoading ? "opacity-60 cursor-not-allowed" : ""}`}
               >
                 <span
-                  className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                    autoSendReport ? "translate-x-6" : "translate-x-1"
-                  }`}
+                  className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${autoSendReport ? "translate-x-6" : "translate-x-1"
+                    }`}
                 />
               </button>
             </div>

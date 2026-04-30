@@ -380,16 +380,16 @@ export default function AdminProjectsPage() {
           <div className="space-y-3">
             <div className="w-full overflow-x-auto rounded-xl border border-navy-200 dark:border-navy-700">
               <table className="min-w-full divide-y divide-navy-200 bg-white dark:divide-navy-700 dark:bg-navy-900">
-                <thead className="bg-gradient-to-r from-[#0f3d6b] to-indigo-800 text-left">
+                <thead className="bg-[#0f3d6b] text-left text-white">
                   <tr>
                     <th className="px-3 py-3">Project Name</th>
                     <th className="px-3 py-3">Created</th>
-                    <th className="px-3 py-3 text-right">Actions</th>
+                    <th className="sticky right-0 z-20 bg-[#0f3d6b] px-3 py-3 text-right shadow-[-8px_0_12px_-6px_rgba(0,0,0,0.2)]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
                   {projects.map((project) => (
-                    <tr key={project.id}>
+                    <tr key={project.id} className="group hover:bg-navy-50/50 dark:hover:bg-navy-800/50">
                       <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">
                         {project.name}
                       </td>
@@ -398,7 +398,7 @@ export default function AdminProjectsPage() {
                           ? new Date(project.createdAt).toLocaleString()
                           : "-"}
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="sticky right-0 z-10 bg-white px-3 py-3 shadow-[-12px_0_15px_-10px_rgba(0,0,0,0.1)] group-hover:bg-navy-50/50 dark:bg-navy-900 dark:group-hover:bg-navy-800/50">
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
