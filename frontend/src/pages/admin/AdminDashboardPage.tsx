@@ -1,5 +1,7 @@
 import { useEffect, useContext, useState, useMemo } from "react";
-import { Camera, FileText, Layers, Users, TrendingUp, PieChart as PieChartIcon, Trophy, Activity, MapPin } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
+import { Camera, FileText, Layers, Users, TrendingUp, PieChart as PieChartIcon, Trophy, Activity, MapPin, X } from "lucide-react";
 import {
   AreaChart,
   Area,
@@ -55,6 +57,7 @@ export default function AdminDashboardPage() {
   const [totalReports, setTotalReports] = useState(0);
   const [totalEmployees, setTotalEmployees] = useState(0);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [isMapModalOpen, setIsMapModalOpen] = useState(false);
 
   // --- MOCK DATA FOR ANALYTICS ---
   const [reportsOverTime, setReportsOverTime] = useState<any[]>([]);
@@ -183,10 +186,6 @@ export default function AdminDashboardPage() {
             <div className="relative z-10 mt-3">
               <p className="font-display text-xl font-bold tabular-nums text-white sm:text-2xl">{totalProjects}</p>
               <p className="mt-0.5 text-[10px] font-medium text-surface-400">Total projects in system</p>
-              <div className="mt-3 flex items-center gap-1.5 text-emerald-400 bg-emerald-400/10 w-fit px-2 py-0.5 rounded-md">
-                <TrendingUp size={12} />
-                <span className="text-[10px] font-semibold">+2% from last month</span>
-              </div>
             </div>
           </div>
 
@@ -201,10 +200,6 @@ export default function AdminDashboardPage() {
             <div className="relative z-10 mt-3">
               <p className="font-display text-xl font-bold tabular-nums text-white sm:text-2xl">{totalReports}</p>
               <p className="mt-0.5 text-[10px] font-medium text-white/90">Total reports in system</p>
-              <div className="mt-3 flex items-center gap-1.5 text-emerald-300 bg-emerald-400/20 w-fit px-2 py-0.5 rounded-md border border-emerald-400/20">
-                <TrendingUp size={12} />
-                <span className="text-[10px] font-semibold">+15% from last week</span>
-              </div>
             </div>
           </div>
 
@@ -219,10 +214,6 @@ export default function AdminDashboardPage() {
             <div className="relative z-10 mt-3">
               <p className="font-display text-xl font-bold tabular-nums text-white sm:text-2xl">{totalEmployees}</p>
               <p className="mt-0.5 text-[10px] font-medium text-white/90">Active and inactive users</p>
-              <div className="mt-3 flex items-center gap-1.5 text-emerald-200 bg-emerald-400/20 w-fit px-2 py-0.5 rounded-md border border-emerald-400/20">
-                <TrendingUp size={12} />
-                <span className="text-[10px] font-semibold">+4 new users</span>
-              </div>
             </div>
           </div>
         </div>
@@ -243,7 +234,7 @@ export default function AdminDashboardPage() {
             </select>
           </div>
           <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
               <AreaChart data={reportsOverTime} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorReports" x1="0" y1="0" x2="0" y2="1">
@@ -273,7 +264,7 @@ export default function AdminDashboardPage() {
             </h2>
           </div>
           <div className="h-64 w-full flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
               <PieChart>
                 <Pie
                   data={projectDistribution}
@@ -306,7 +297,7 @@ export default function AdminDashboardPage() {
               <MapPin className="h-4 w-4 text-blue-500" />
               Recent Field Activity Map
             </h2>
-            <button className="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline">
+            <button onClick={() => setIsMapModalOpen(true)} className="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline">
               View Full Map
             </button>
           </div>
@@ -342,9 +333,6 @@ export default function AdminDashboardPage() {
               <Activity className="h-4 w-4 text-emerald-500" />
               Recent Activity
             </h2>
-            <button className="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline">
-              View All
-            </button>
           </div>
           <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
             <ul className="space-y-4">
@@ -370,6 +358,57 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Map Modal */}
+      {isMapModalOpen && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          {/* Overlay click to close */}
+          <div className="absolute inset-0" onClick={() => setIsMapModalOpen(false)} />
+          
+          <div className="relative flex flex-col w-full max-w-6xl h-[85vh] rounded-2xl border border-navy-200 bg-white p-6 shadow-xl dark:border-navy-700 dark:bg-navy-900 animate-in fade-in zoom-in-95 duration-200">
+            {/* Modal Header */}
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-navy-950 dark:text-white flex items-center gap-2">
+                <MapPin className="h-5 w-5 text-brand-500" />
+                Full Activity Map
+              </h3>
+              <button 
+                onClick={() => setIsMapModalOpen(false)}
+                className="rounded-lg p-1 text-navy-500 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-800 transition-colors"
+                aria-label="Close"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            
+            {/* Modal Map */}
+            <div className="flex-1 w-full rounded-xl overflow-hidden relative z-0 border border-navy-200 dark:border-navy-700">
+              <MapContainer
+                center={[16.69, 121.55]}
+                zoom={13}
+                scrollWheelZoom={true}
+                className="h-full w-full"
+              >
+                <TileLayer
+                  attribution='&copy; Google Maps'
+                  url="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
+                />
+                {mapMarkers.map((marker) => (
+                  <Marker key={marker.id} position={[marker.lat, marker.lng]}>
+                    <Popup>
+                      <div className="flex flex-col gap-1">
+                        <span className="font-semibold text-slate-900">{marker.title}</span>
+                        <span className="text-xs text-slate-600">{marker.address}</span>
+                      </div>
+                    </Popup>
+                  </Marker>
+                ))}
+              </MapContainer>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }
