@@ -7,6 +7,8 @@ import LoginPage from "./pages/LoginPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import AdminReportsPage from "./pages/admin/AdminReportsPage";
 import AdminEmployeesPage from "./pages/admin/AdminEmployeesPage";
+import AdminAddEmployeePage from "./pages/admin/AdminAddEmployeePage";
+import AdminEditEmployeePage from "./pages/admin/AdminEditEmployeePage";
 import AdminEmployeeDetailPage from "./pages/admin/AdminEmployeeDetailPage";
 import AdminReportDetailPage from "./pages/admin/AdminReportDetailPage";
 import AdminProjectsPage from "./pages/admin/AdminProjectsPage";
@@ -63,6 +65,8 @@ export default function App() {
           <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
           <Route path="/admin/reports" element={<AdminReportsPage />} />
           <Route path="/admin/employees" element={<AdminEmployeesPage />} />
+          <Route path="/admin/employees/new" element={<AdminAddEmployeePage />} />
+          <Route path="/admin/employees/:id/edit" element={<AdminEditEmployeePage />} />
           <Route
             path="/admin/employees/:id"
             element={<AdminEmployeeDetailPage />}
