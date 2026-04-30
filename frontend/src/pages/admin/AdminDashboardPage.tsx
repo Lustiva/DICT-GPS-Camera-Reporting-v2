@@ -135,7 +135,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-4">
       {/* Welcome banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-accent-violet px-4 py-4 sm:px-5 sm:py-4 text-white shadow-soft-xl">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-accent-violet px-4 py-4 sm:px-5 sm:py-4 text-white">
         <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-3xl"></div>
         <div className="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-accent-cyan/20 blur-3xl"></div>
         <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -155,7 +155,7 @@ export default function AdminDashboardPage() {
               Welcome back, <span className="font-semibold text-white">{adminLabel}</span>. Here's your overview of all captured reports and field activity.
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-3 rounded-xl bg-white/10 px-3 py-2.5 backdrop-blur-md border border-white/20 shadow-glass transition-transform hover:scale-[1.02]">
+          <div className="flex shrink-0 items-center gap-3 rounded-xl bg-white/10 px-3 py-2.5 backdrop-blur-md border border-white/20 shadow-glass">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/20 text-white shadow-inner">
               <Camera className="h-5 w-5" aria-hidden />
             </div>
@@ -172,7 +172,7 @@ export default function AdminDashboardPage() {
       {/* Stat cards */}
       <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
         <div className="flex flex-nowrap gap-3 pt-0">
-          <div className="group relative flex min-w-[180px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-surface-800 to-surface-950 p-4 text-left text-white shadow-soft-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-glass-dark">
+          <div className="group relative flex min-w-[180px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-surface-800 to-surface-950 p-4 text-left text-white">
             <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/5 blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
             <div className="relative z-10 flex w-full items-start justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-surface-300">All Projects</span>
@@ -190,7 +190,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="group relative flex min-w-[180px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-violet-600 to-purple-600 p-4 text-left text-white shadow-soft-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-glass">
+          <div className="group relative flex min-w-[180px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-violet-600 to-purple-600 p-4 text-left text-white">
             <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
             <div className="relative z-10 flex w-full items-start justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-white/95">Number of Reports</span>
@@ -208,7 +208,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="group relative flex min-w-[180px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 p-4 text-left text-white shadow-soft-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-glass">
+          <div className="group relative flex min-w-[180px] flex-none flex-col items-start justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 p-4 text-left text-white">
             <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
             <div className="relative z-10 flex w-full items-start justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-white/95">Total Employees</span>
@@ -231,7 +231,7 @@ export default function AdminDashboardPage() {
       {/* Analytics Grid */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {/* Widget 1: Reports Over Time */}
-        <div className="col-span-1 md:col-span-2 lg:col-span-2 flex flex-col rounded-2xl bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 p-5 shadow-sm">
+        <div className="col-span-1 md:col-span-2 lg:col-span-2 flex flex-col rounded-2xl bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-surface-900 dark:text-white flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-brand-500" />
@@ -265,7 +265,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Widget 2: Reports by Project */}
-        <div className="col-span-1 flex flex-col rounded-2xl bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 p-5 shadow-sm">
+        <div className="col-span-1 flex flex-col rounded-2xl bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-surface-900 dark:text-white flex items-center gap-2">
               <PieChartIcon className="h-4 w-4 text-accent-cyan" />
@@ -300,7 +300,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Widget 3: Map Widget (Spans 2 columns) */}
-        <div className="col-span-1 md:col-span-1 lg:col-span-2 flex flex-col rounded-2xl bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 p-5 shadow-sm overflow-hidden min-h-[400px]">
+        <div className="col-span-1 md:col-span-1 lg:col-span-2 flex flex-col rounded-2xl bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 p-5 overflow-hidden min-h-[400px]">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-surface-900 dark:text-white flex items-center gap-2">
               <MapPin className="h-4 w-4 text-blue-500" />
@@ -336,7 +336,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Widget 4: Recent Activity Feed (Spans 1 column) */}
-        <div className="col-span-1 md:col-span-1 flex flex-col rounded-2xl bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 p-5 shadow-sm min-h-[400px]">
+        <div className="col-span-1 md:col-span-1 flex flex-col rounded-2xl bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 p-5 min-h-[400px]">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-surface-900 dark:text-white flex items-center gap-2">
               <Activity className="h-4 w-4 text-emerald-500" />

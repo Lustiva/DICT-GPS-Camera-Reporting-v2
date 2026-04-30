@@ -1210,6 +1210,47 @@ router.delete(
       return res.status(404).json({ message: "Project not found" });
     }
 
+    // Check for dependencies: Employees, Admins, or Captures
+    const [employeeCount, adminCount, captureCount] = await Promise.all([
+      User.countDocuments({ 
+        role: "EMPLOYEE", 
+        projects: { $regex: new RegExp(`^${escapeRegex(project.name)}$`, "i") } 
+      }),
+      User.countDocuments({ role: "ADMIN", adminProjectIds: projectId }),
+      Capture.countDocuments({ projectName: { $regex: new RegExp(`^${escapeRegex(project.name)}$`, "i") } }),
+    ]);
+
+    console.log(`[DELETE PROJECT] Checking dependencies for: ${project.name}`);
+    console.log(`- Employees found: ${employeeCount}`);
+    console.log(`- Admins found: ${adminCount}`);
+    console.log(`- Reports found: ${captureCount}`);
+
+    if (employeeCount > 0 || adminCount > 0 || captureCount > 0) {
+      const reasons = [];
+      let employeeNames = "";
+      
+      if (employeeCount > 0) {
+        reasons.push(`${employeeCount} employee(s)`);
+        const employees = await User.find({ 
+          role: "EMPLOYEE", 
+          projects: { $regex: new RegExp(`^${escapeRegex(project.name)}$`, "i") } 
+        }).select("fullName").limit(10).lean();
+        employeeNames = employees.map(e => e.fullName).join(", ");
+        if (employeeCount > 10) employeeNames += "...";
+      }
+      
+      if (adminCount > 0) reasons.push(`${adminCount} administrator(s)`);
+      if (captureCount > 0) reasons.push(`${captureCount} report(s)`);
+
+      let message = `Cannot delete project "${project.name}" because it has ${reasons.join(", ")} assigned or linked to it.`;
+      if (employeeNames) {
+        message += ` This project is designated to or under: ${employeeNames}.`;
+      }
+      message += " Please reassign or remove these dependencies first.";
+
+      return res.status(400).json({ message });
+    }
+
     await Project.findByIdAndDelete(projectId);
     res.json({ message: "Project deleted" });
   })

@@ -180,7 +180,7 @@ export default function AdminProjectsPage() {
       } else {
         setCreateError("Failed to delete project.");
       }
-      setDeletingProject(null);
+      // Don't setDeletingProject(null) so they can see the error in the modal
     }
   };
 
@@ -225,8 +225,13 @@ export default function AdminProjectsPage() {
                 <X size={18} />
               </button>
             </div>
+            {createError && deletingProject && (
+              <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800/50 dark:bg-red-900/20 dark:text-red-400">
+                {createError}
+              </div>
+            )}
             <p className="text-sm text-navy-800 dark:text-navy-300">
-              Are you sure you want to delete?
+              Are you sure you want to delete <span className="font-bold text-navy-950 dark:text-white">"{deletingProject.name}"</span>?
             </p>
             <div className="mt-4 flex justify-end gap-2">
               <button
@@ -411,7 +416,10 @@ export default function AdminProjectsPage() {
                           {canManageAllProjects && (
                             <button
                               type="button"
-                              onClick={() => setDeletingProject(project)}
+                              onClick={() => {
+                                setCreateError("");
+                                setDeletingProject(project);
+                              }}
                               className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
                               title="Delete project"
                             >
