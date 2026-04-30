@@ -60,6 +60,7 @@ export interface Report {
 export interface Project {
   id: string;
   name: string;
+  autoSendReport?: boolean;
   createdAt?: string;
 }
 

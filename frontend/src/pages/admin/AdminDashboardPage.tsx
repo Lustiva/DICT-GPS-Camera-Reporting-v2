@@ -15,7 +15,7 @@ import {
   Cell,
   Legend,
 } from "recharts";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import icon from "leaflet/dist/images/marker-icon.png";
@@ -47,6 +47,17 @@ function getTimeAgo(dateStr: string) {
   if (hours < 24) return `${hours} hour${hours !== 1 ? "s" : ""} ago`;
   const days = Math.floor(hours / 24);
   return `${days} day${days !== 1 ? "s" : ""} ago`;
+}
+
+function MapBoundsFitter({ markers }: { markers: any[] }) {
+  const map = useMap();
+  useEffect(() => {
+    if (markers.length > 0) {
+      const bounds = L.latLngBounds(markers.map((m) => [m.lat, m.lng]));
+      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+    }
+  }, [markers, map]);
+  return null;
 }
 
 export default function AdminDashboardPage() {
@@ -312,6 +323,7 @@ export default function AdminDashboardPage() {
                 attribution='&copy; Google Maps'
                 url="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
               />
+              <MapBoundsFitter markers={mapMarkers} />
               {mapMarkers.map((marker) => (
                 <Marker key={marker.id} position={[marker.lat, marker.lng]}>
                   <Popup>
@@ -393,6 +405,7 @@ export default function AdminDashboardPage() {
                   attribution='&copy; Google Maps'
                   url="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
                 />
+                <MapBoundsFitter markers={mapMarkers} />
                 {mapMarkers.map((marker) => (
                   <Marker key={marker.id} position={[marker.lat, marker.lng]}>
                     <Popup>

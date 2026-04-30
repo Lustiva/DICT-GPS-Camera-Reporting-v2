@@ -125,8 +125,8 @@ export default function AdminLayout() {
               className="rounded-xl transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             >
               <AppLogo
-                className="gap-3 [&_p:first-of-type]:text-sm [&_p:first-of-type]:font-bold [&_p:first-of-type]:text-surface-900 dark:[&_p:first-of-type]:text-white sm:[&_p:first-of-type]:text-base [&_p:last-of-type]:text-[11px] [&_p:last-of-type]:text-surface-500 dark:[&_p:last-of-type]:text-surface-400"
-                imageClassName="h-10 w-auto object-contain sm:h-11 drop-shadow-md"
+                className="gap-2 sm:gap-3 [&_p:first-of-type]:text-sm [&_p:first-of-type]:font-bold [&_p:first-of-type]:text-surface-900 dark:[&_p:first-of-type]:text-white sm:[&_p:first-of-type]:text-base [&_p:last-of-type]:text-[11px] [&_p:last-of-type]:text-surface-500 dark:[&_p:last-of-type]:text-surface-400"
+                imageClassName="h-9 w-auto object-contain sm:h-11 drop-shadow-md"
                 labelClassName="leading-tight"
               />
             </Link>
@@ -135,12 +135,12 @@ export default function AdminLayout() {
           {/* Right: page-specific toolbar slots + notification + profile */}
           <div
             ref={setHeaderToolbarEl}
-            className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2"
+            className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-1.5 sm:gap-2"
           >
             <AdminNotificationBell />
 
             {/* ── Compact Profile Button + Dropdown ── */}
-            <div className="relative" ref={profileRef}>
+            <div className="hidden md:block relative" ref={profileRef}>
               <button
                 type="button"
                 onClick={() => setProfileOpen((o) => !o)}
@@ -153,7 +153,7 @@ export default function AdminLayout() {
                 </span>
                 <ChevronDown
                   size={14}
-                  className={`shrink-0 text-surface-400 transition-transform duration-200 ${profileOpen ? "rotate-180" : ""}`}
+                  className={`hidden sm:block shrink-0 text-surface-400 transition-transform duration-200 ${profileOpen ? "rotate-180" : ""}`}
                   aria-hidden
                 />
               </button>
@@ -229,6 +229,30 @@ export default function AdminLayout() {
             ${mobileNavOpen ? "translate-x-0 shadow-2xl" : "-translate-x-[120%] md:translate-x-0"}
           `}
         >
+          {/* Mobile-only Profile Section */}
+          <div className="md:hidden mb-4 space-y-4 border-b border-surface-100 pb-4 dark:border-surface-700">
+            <div className="flex items-center gap-3 px-2">
+              {avatarEl}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-surface-900 dark:text-white">
+                  {user?.fullName || "Admin"}
+                </p>
+                <p className="truncate text-xs text-surface-500 dark:text-surface-400">
+                  {user?.email}
+                </p>
+              </div>
+            </div>
+            
+            <Link
+              to="/admin/settings"
+              onClick={() => setMobileNavOpen(false)}
+              className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-surface-700 transition-colors hover:bg-surface-100 dark:text-surface-300 dark:hover:bg-surface-800"
+            >
+              <Settings size={18} className="text-surface-500" />
+              Settings
+            </Link>
+          </div>
+
           <nav className="space-y-2">
             <NavLink
               to="/admin/dashboard"
