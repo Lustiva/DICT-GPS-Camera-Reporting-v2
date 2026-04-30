@@ -1,9 +1,8 @@
 import axios from "axios";
-import { Eye, EyeOff, Lock, Mail, ArrowRight, X } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, ArrowRight, X, Camera, MapPin, Clock } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import MatrixPixelLogo from "../components/MatrixPixelLogo";
 import { api } from "../lib/api";
 
 const LOGIN_BG_IMAGE = "/DICT-09202022-01-1536x864.png";
@@ -244,7 +243,7 @@ export default function LoginPage() {
       <div className="relative z-10 mx-auto grid min-h-screen w-full max-w-[1200px] grid-cols-1 gap-8 sm:gap-10 app-shell py-8 sm:py-10 lg:grid-cols-2 lg:items-center">
         <div className="flex flex-col justify-center text-center lg:text-left">
           <div className="mb-5 inline-flex items-center justify-center gap-3 lg:justify-start">
-            <MatrixPixelLogo src="/dict-logo.png" size={96} />
+            <img src="/dict-logo.png" alt="DICT Logo" className="h-24 w-24 object-contain" />
             <p className="max-w-[320px] text-left text-base font-semibold uppercase leading-tight tracking-wide text-slate-200/95">
               Department of Information and Communications Technology
             </p>
@@ -262,18 +261,39 @@ export default function LoginPage() {
             modern workflow designed for speed and accuracy.
           </p>
 
-          <div className="mt-8 hidden items-center gap-3 lg:flex">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-cyan-200 shadow-inner ring-1 ring-white/20">
-              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                />
-              </svg>
+          <div className="mt-8 hidden flex-col gap-5 lg:flex">
+            {/* GPS Camera */}
+            <div className="flex items-center gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15 text-cyan-200 shadow-inner ring-1 ring-white/20">
+                <Camera className="h-6 w-6" />
+              </div>
+              <div>
+                <span className="block text-sm font-bold text-slate-200">Smart GPS Camera</span>
+                <span className="block text-xs text-slate-400 mt-0.5">Capture field photos with embedded geolocation and metadata.</span>
+              </div>
             </div>
-            <span className="text-sm font-medium text-slate-200">Enterprise-grade security</span>
+
+            {/* Real-time Geotagging */}
+            <div className="flex items-center gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15 text-cyan-200 shadow-inner ring-1 ring-white/20">
+                <MapPin className="h-6 w-6" />
+              </div>
+              <div>
+                <span className="block text-sm font-bold text-slate-200">Real-Time Geotagging</span>
+                <span className="block text-xs text-slate-400 mt-0.5">High-precision location tracking for personnel and reports.</span>
+              </div>
+            </div>
+
+            {/* Tamper-proof Timestamps */}
+            <div className="flex items-center gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15 text-cyan-200 shadow-inner ring-1 ring-white/20">
+                <Clock className="h-6 w-6" />
+              </div>
+              <div>
+                <span className="block text-sm font-bold text-slate-200">Tamper-Proof Timestamps</span>
+                <span className="block text-xs text-slate-400 mt-0.5">Verifiable time data to ensure operational accountability.</span>
+              </div>
+            </div>
           </div>
 
           <p className="mt-10 text-center text-xs text-slate-300/90 lg:text-left">
