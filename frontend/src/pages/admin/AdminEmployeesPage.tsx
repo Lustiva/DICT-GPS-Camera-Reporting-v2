@@ -1,16 +1,10 @@
 import axios from "axios";
 import { CheckCircle2, Eye, SquarePen, Trash2, Users, X } from "lucide-react";
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { isSystemAdmin } from "../../lib/adminPermissions";
-import {
-  dedupeProjectsByName,
-  isProjectGroupSelected,
-  reconcileAdminProjectIds,
-  toggleAdminProjectSelection,
-} from "../../lib/projectPicker";
+import { dedupeProjectsByName } from "../../lib/projectPicker";
 import AdminPageTitleBanner from "../../components/AdminPageTitleBanner";
 import AdminTablePaginationFooter from "../../components/AdminTablePaginationFooter";
 import { addActivityLog } from "../../lib/adminActivityLog";
@@ -19,43 +13,9 @@ import {
   readStoredTablePageSize,
   writeStoredTablePageSize,
 } from "../../lib/tablePageSize";
-import type { AdminScope, Designation, EmployeeProfile, Project } from "../../types";
+import type { EmployeeProfile, Project } from "../../types";
 
 const EMPLOYEES_PAGE_STORAGE_KEY = "dict_admin_employees_page_size";
-
-interface CreateEmployeeForm {
-  employeeNo: string;
-  fullName: string;
-  email: string;
-  cpNumber: string;
-  position: string;
-  projects: string;
-  branch: string;
-  role: "ADMIN" | "EMPLOYEE";
-  status: "ACTIVE" | "INACTIVE";
-  password: string;
-  adminScope: AdminScope;
-  adminProjectIds: string[];
-}
-
-interface EditEmployeeForm {
-  employeeNo: string;
-  fullName: string;
-  email: string;
-  cpNumber: string;
-  position: string;
-  projects: string;
-  branch: string;
-  role: "ADMIN" | "EMPLOYEE";
-  status: "ACTIVE" | "INACTIVE";
-  password: string;
-  adminScope: AdminScope;
-  adminProjectIds: string[];
-}
-
-function formatNameInput(value: string) {
-  return value.toLowerCase().replace(/\b[a-z]/g, (char) => char.toUpperCase());
-}
 
 function getInitials(fullName: string) {
   const pieces = fullName.trim().split(/\s+/).filter(Boolean);
@@ -67,7 +27,6 @@ function getInitials(fullName: string) {
 export default function AdminEmployeesPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const sysAdmin = isSystemAdmin(user);
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
   const [employees, setEmployees] = useState<EmployeeProfile[]>([]);
   const [employeesPage, setEmployeesPage] = useState(1);
@@ -84,53 +43,9 @@ export default function AdminEmployeesPage() {
   const [search, setSearch] = useState("");
   const [searchDebounced, setSearchDebounced] = useState("");
   const [projectFilter, setProjectFilter] = useState("");
-  const [createError, setCreateError] = useState("");
   const [createSuccess, setCreateSuccess] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [deletingEmployee, setDeletingEmployee] = useState<EmployeeProfile | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [designations, setDesignations] = useState<Designation[]>([]);
-  const [fullNameErrorCreate, setFullNameErrorCreate] = useState("");
-  const [fullNameErrorEdit, setFullNameErrorEdit] = useState("");
-  const [cpErrorCreate, setCpErrorCreate] = useState("");
-  const [cpErrorEdit, setCpErrorEdit] = useState("");
-  const [createProfileImage, setCreateProfileImage] = useState<File | null>(null);
-  const [createProfilePreview, setCreateProfilePreview] = useState("");
-  const [editProfileImage, setEditProfileImage] = useState<File | null>(null);
-  const [editProfileRemoteUrl, setEditProfileRemoteUrl] = useState("");
-  const [editProfileObjectUrl, setEditProfileObjectUrl] = useState("");
-
-  const [form, setForm] = useState<CreateEmployeeForm>({
-    employeeNo: "",
-    fullName: "",
-    email: "",
-    cpNumber: "",
-    position: "",
-    projects: "",
-    branch: "",
-    role: "EMPLOYEE",
-    status: "ACTIVE",
-    password: "",
-    adminScope: "SYSTEM",
-    adminProjectIds: [],
-  });
-  const [editForm, setEditForm] = useState<EditEmployeeForm>({
-    employeeNo: "",
-    fullName: "",
-    email: "",
-    cpNumber: "",
-    position: "",
-    projects: "",
-    branch: "",
-    role: "EMPLOYEE",
-    status: "ACTIVE",
-    password: "",
-    adminScope: "SYSTEM",
-    adminProjectIds: [],
-  });
 
   const loadEmployeesPage = useCallback(
     async (q: string, projectName: string, page: number, pageSize: number) => {
@@ -185,24 +100,16 @@ export default function AdminEmployeesPage() {
     employeesPageSize,
   ]);
 
-  const loadOptions = useCallback(async (): Promise<{
-    projects: Project[];
-    designations: Designation[];
-  }> => {
+  const loadOptions = useCallback(async (): Promise<{ projects: Project[] }> => {
     try {
-      const [projectsRes, designationsRes] = await Promise.all([
+      const [projectsRes] = await Promise.all([
         api.get<{ projects: Project[] }>("/admin/projects", { params: { limit: "5000" } }),
-        api.get<{ designations: Designation[] }>("/admin/designations", {
-          params: { limit: "5000" },
-        }),
       ]);
       const pl = projectsRes.data.projects ?? [];
-      const dl = designationsRes.data.designations ?? [];
       setProjects(pl);
-      setDesignations(dl);
-      return { projects: pl, designations: dl };
+      return { projects: pl };
     } catch {
-      return { projects: [], designations: [] };
+      return { projects: [] };
     }
   }, []);
 
@@ -211,16 +118,14 @@ export default function AdminEmployeesPage() {
   }, []);
 
   useEffect(() => {
-    const modalOpen = Boolean(
-      editingEmployeeId || isCreateModalOpen || deletingEmployee || createSuccess,
-    );
+    const modalOpen = Boolean(deletingEmployee || createSuccess);
     if (!modalOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [editingEmployeeId, isCreateModalOpen, deletingEmployee, createSuccess]);
+  }, [deletingEmployee, createSuccess]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchDebounced(search.trim()), 300);
@@ -300,121 +205,11 @@ export default function AdminEmployeesPage() {
     return fallback;
   };
 
-  const projectsPickEdit = useMemo(
-    () => dedupeProjectsByName(projects, editForm.adminProjectIds),
-    [projects, editForm.adminProjectIds],
-  );
-  const projectsPickCreate = useMemo(
-    () => dedupeProjectsByName(projects, form.adminProjectIds),
-    [projects, form.adminProjectIds],
-  );
-
-  const closeCreateModal = () => {
-    setIsCreateModalOpen(false);
-    setCreateProfileImage(null);
-    setCreateProfilePreview((prev) => {
-      if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
-      return "";
-    });
-  };
-
-  const closeEditModal = () => {
-    setEditingEmployeeId(null);
-    setEditProfileImage(null);
-    if (editProfileObjectUrl) {
-      URL.revokeObjectURL(editProfileObjectUrl);
-    }
-    setEditProfileObjectUrl("");
-    setEditProfileRemoteUrl("");
-  };
-
-  const openEditModal = async (employee: EmployeeProfile) => {
-    setCreateError("");
-    setEditProfileImage(null);
-    if (editProfileObjectUrl) {
-      URL.revokeObjectURL(editProfileObjectUrl);
-    }
-    setEditProfileObjectUrl("");
-    setEditProfileRemoteUrl(employee.profileImageUrl ? getImageUrl(employee.profileImageUrl) : "");
-    const { projects: freshProjects } = await loadOptions();
-    setEditingEmployeeId(employee.id);
-    setEditForm({
-      employeeNo: employee.employeeNo,
-      fullName: employee.fullName,
-      email: employee.email,
-      cpNumber: employee.cpNumber || "",
-      position: employee.position || "",
-      projects: employee.projects || "",
-      branch: employee.branch || "",
-      role: employee.role,
-      status: employee.status || "ACTIVE",
-      password: "",
-      adminScope: employee.adminScope === "PROJECT" ? "PROJECT" : "SYSTEM",
-      adminProjectIds: reconcileAdminProjectIds(employee.adminProjectIds, freshProjects),
-    });
-  };
-
-  const handleUpdateEmployee = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!editingEmployeeId) return;
-
-    setCreateError("");
-
-    const fullNamePattern = /^[A-Za-z\s]+$/;
-    if (!fullNamePattern.test(editForm.fullName.trim())) {
-      setCreateError("Full Name must not contain special characters (letters and spaces only).");
-      return;
-    }
-    const cpPattern = /^09[0-9]{9}$/;
-    if (!cpPattern.test(editForm.cpNumber.trim())) {
-      setCreateError("CP Number must start with 09 and be exactly 11 digits.");
-      return;
-    }
-    setEditing(true);
-    try {
-      const fd = new FormData();
-      fd.append("employeeNo", editForm.employeeNo.trim());
-      fd.append("fullName", editForm.fullName.trim());
-      fd.append("email", editForm.email.trim());
-      fd.append("cpNumber", editForm.cpNumber.trim());
-      fd.append("position", editForm.position.trim());
-      fd.append("projects", editForm.projects.trim());
-      fd.append("branch", editForm.branch.trim());
-      fd.append("role", editForm.role);
-      fd.append("status", editForm.status);
-      if (editForm.password.trim()) {
-        fd.append("password", editForm.password);
-      }
-      if (sysAdmin && editForm.role === "ADMIN") {
-        fd.append("adminScope", editForm.adminScope);
-        fd.append(
-          "adminProjectIds",
-          JSON.stringify(editForm.adminScope === "PROJECT" ? editForm.adminProjectIds : []),
-        );
-      }
-      if (editProfileImage) {
-        fd.append("profileImage", editProfileImage);
-      }
-
-      await api.put(`/admin/employees/${editingEmployeeId}`, fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      addActivityLog(`Updated employee "${editForm.fullName.trim()}"`, adminLabel);
-      closeEditModal();
-      setCreateSuccess("Employee account updated.");
-      reloadEmployees();
-    } catch (err) {
-      setCreateError(getApiErrorMessage(err, "Failed to update employee."));
-    } finally {
-      setEditing(false);
-    }
-  };
-
   const handleDeleteEmployee = async () => {
     if (!deletingEmployee) return;
     const name = deletingEmployee.fullName;
 
-    setCreateError("");
+    setError("");
     try {
       await api.delete(`/admin/employees/${deletingEmployee.id}`);
       addActivityLog(`Deleted employee "${name}"`, adminLabel);
@@ -422,84 +217,8 @@ export default function AdminEmployeesPage() {
       setDeletingEmployee(null);
       reloadEmployees();
     } catch (err) {
-      setCreateError(getApiErrorMessage(err, "Failed to delete employee."));
+      setError(getApiErrorMessage(err, "Failed to delete employee."));
       setDeletingEmployee(null);
-    }
-  };
-
-  const handleCreateEmployee = async (event: FormEvent) => {
-    event.preventDefault();
-    setCreateError("");
-    setCreateSuccess("");
-    setCreating(true);
-
-    const fullNamePattern = /^[A-Za-z\s]+$/;
-    if (!fullNamePattern.test(form.fullName.trim())) {
-      setCreating(false);
-      setCreateError("Full Name must not contain special characters (letters and spaces only).");
-      return;
-    }
-    const cpPattern = /^09[0-9]{9}$/;
-    if (!cpPattern.test(form.cpNumber.trim())) {
-      setCreating(false);
-      setCreateError("CP Number must start with 09 and be exactly 11 digits.");
-      return;
-    }
-
-    try {
-      const fd = new FormData();
-      fd.append("employeeNo", form.employeeNo.trim());
-      fd.append("fullName", form.fullName.trim());
-      fd.append("email", form.email.trim());
-      fd.append("cpNumber", form.cpNumber.trim());
-      fd.append("position", form.position.trim());
-      fd.append("projects", form.projects.trim());
-      fd.append("branch", form.branch.trim());
-      fd.append("role", form.role);
-      fd.append("status", form.status);
-      fd.append("password", form.password);
-      if (sysAdmin && form.role === "ADMIN") {
-        fd.append("adminScope", form.adminScope);
-        fd.append(
-          "adminProjectIds",
-          JSON.stringify(form.adminScope === "PROJECT" ? form.adminProjectIds : []),
-        );
-      }
-      if (createProfileImage) {
-        fd.append("profileImage", createProfileImage);
-      }
-
-      await api.post<{ employee: EmployeeProfile }>("/admin/employees", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      addActivityLog(`Created employee "${form.fullName.trim()}"`, adminLabel);
-      setCreateSuccess("Employee account created.");
-
-      setForm({
-        employeeNo: "",
-        fullName: "",
-        email: "",
-        cpNumber: "",
-        position: "",
-        projects: "",
-        branch: "",
-        role: "EMPLOYEE",
-        status: "ACTIVE",
-        password: "",
-        adminScope: "SYSTEM",
-        adminProjectIds: [],
-      });
-      setCreateProfileImage(null);
-      setCreateProfilePreview((prev) => {
-        if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
-        return "";
-      });
-      reloadEmployees();
-      closeCreateModal();
-    } catch (err) {
-      setCreateError(getApiErrorMessage(err, "Failed to create employee."));
-    } finally {
-      setCreating(false);
     }
   };
 
@@ -561,684 +280,6 @@ export default function AdminEmployeesPage() {
                 Delete
               </button>
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {editingEmployeeId && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 backdrop-blur-sm p-3 sm:p-4">
-          <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-800">
-            <div className="flex shrink-0 items-center justify-between border-b border-navy-200 px-4 py-3 dark:border-navy-700">
-              <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Edit Account</h2>
-              <button
-                type="button"
-                onClick={closeEditModal}
-                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleUpdateEmployee}
-              className="flex min-h-0 flex-1 flex-col overflow-hidden"
-            >
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 [-webkit-overflow-scrolling:touch]">
-                <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Employee No *
-                    </span>
-                    <input
-                      value={editForm.employeeNo}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, employeeNo: e.target.value }))
-                      }
-                      required
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Full Name *
-                    </span>
-                    <input
-                      value={editForm.fullName}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        setEditForm((prev) => ({
-                          ...prev,
-                          fullName: formatNameInput(value),
-                        }));
-                        const fullNamePattern = /^[A-Za-z\s]+$/;
-                        if (value && !fullNamePattern.test(value.trim())) {
-                          setFullNameErrorEdit(
-                            "Full Name must not contain special characters (letters and spaces only)."
-                          );
-                        } else {
-                          setFullNameErrorEdit("");
-                        }
-                      }}
-                      required
-                      className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 ${fullNameErrorEdit
-                          ? "border-red-500 focus:border-red-500"
-                          : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
-                        }`}
-                    />
-                    {fullNameErrorEdit && (
-                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                        {fullNameErrorEdit}
-                      </p>
-                    )}
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Email *
-                    </span>
-                    <input
-                      type="email"
-                      value={editForm.email}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, email: e.target.value }))
-                      }
-                      required
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      CP Number *
-                    </span>
-                    <input
-                      value={editForm.cpNumber}
-                      onChange={(e) => {
-                        const value = e.target.value.replace(/\D/g, "").slice(0, 11);
-                        setEditForm((prev) => ({
-                          ...prev,
-                          cpNumber: value,
-                        }));
-                        const fullPattern = /^09[0-9]{9}$/;
-                        if (!value) {
-                          setCpErrorEdit("");
-                          return;
-                        }
-                        if (!value.startsWith("0")) {
-                          setCpErrorEdit("CP Number must start with 09 and be exactly 11 digits.");
-                          return;
-                        }
-                        if (value.length >= 2 && !value.startsWith("09")) {
-                          setCpErrorEdit("CP Number must start with 09 and be exactly 11 digits.");
-                          return;
-                        }
-                        if (value.length === 11 && !fullPattern.test(value)) {
-                          setCpErrorEdit("CP Number must start with 09 and be exactly 11 digits.");
-                          return;
-                        }
-                        setCpErrorEdit("");
-                      }}
-                      required
-                      maxLength={11}
-                      pattern="^09[0-9]{9}$"
-                      inputMode="numeric"
-                      title="CP Number must start with 09 and be exactly 11 digits"
-                      className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 ${cpErrorEdit
-                          ? "border-red-500 focus:border-red-500"
-                          : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
-                        }`}
-                    />
-                    {cpErrorEdit && (
-                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{cpErrorEdit}</p>
-                    )}
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Position *
-                    </span>
-                    <input
-                      value={editForm.position}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, position: e.target.value }))
-                      }
-                      required
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Project{editForm.role === "EMPLOYEE" && !sysAdmin ? " *" : ""}
-                    </span>
-                    <select
-                      value={editForm.projects}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, projects: e.target.value }))
-                      }
-                      required={editForm.role === "EMPLOYEE" && !sysAdmin}
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                    >
-                      <option value="">Select project</option>
-                      {projects.map((project) => (
-                        <option key={project.id} value={project.name}>
-                          {project.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Branch
-                    </span>
-                    <select
-                      value={editForm.branch}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, branch: e.target.value }))
-                      }
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                    >
-                      <option value="">Select branch / designation</option>
-                      {designations.map((d) => (
-                        <option key={d.id} value={d.name}>
-                          {d.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Role *
-                    </span>
-                    <select
-                      value={editForm.role}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          role: e.target.value as "ADMIN" | "EMPLOYEE",
-                          adminScope: e.target.value === "ADMIN" ? prev.adminScope : "SYSTEM",
-                          adminProjectIds: e.target.value === "ADMIN" ? prev.adminProjectIds : [],
-                        }))
-                      }
-                      required
-                      disabled={!sysAdmin}
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 disabled:cursor-not-allowed disabled:opacity-70 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                    >
-                      <option value="EMPLOYEE">EMPLOYEE</option>
-                      {sysAdmin && <option value="ADMIN">ADMIN</option>}
-                    </select>
-                  </label>
-                  {sysAdmin && editForm.role === "ADMIN" && (
-                    <>
-                      <label className="block md:col-span-2 xl:col-span-3">
-                        <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                          Administrator access *
-                        </span>
-                        <select
-                          value={editForm.adminScope}
-                          onChange={(e) =>
-                            setEditForm((prev) => ({
-                              ...prev,
-                              adminScope: e.target.value as AdminScope,
-                              adminProjectIds: e.target.value === "PROJECT" ? prev.adminProjectIds : [],
-                            }))
-                          }
-                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                        >
-                          <option value="SYSTEM">System (all projects)</option>
-                          <option value="PROJECT">Project only</option>
-                        </select>
-                      </label>
-                      {editForm.adminScope === "PROJECT" && (
-                        <div className="md:col-span-2 xl:col-span-3">
-                          <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                            Assigned projects *
-                          </span>
-                          <div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto rounded-lg border border-navy-200 p-2 dark:border-navy-600 sm:max-h-28">
-                            {projectsPickEdit.map((p) => (
-                              <label key={p.id} className="flex cursor-pointer items-center gap-2 text-sm text-navy-900 dark:text-navy-100">
-                                <input
-                                  type="checkbox"
-                                  checked={isProjectGroupSelected(editForm.adminProjectIds, p, projects)}
-                                  onChange={(e) =>
-                                    setEditForm((prev) => ({
-                                      ...prev,
-                                      adminProjectIds: toggleAdminProjectSelection(
-                                        prev.adminProjectIds,
-                                        p,
-                                        e.target.checked,
-                                        projects,
-                                      ),
-                                    }))
-                                  }
-                                  className="rounded border-navy-300"
-                                />
-                                {p.name}
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  )}
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Status *
-                    </span>
-                    <select
-                      value={editForm.status}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          status: e.target.value as "ACTIVE" | "INACTIVE",
-                        }))
-                      }
-                      required
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                    >
-                      <option value="ACTIVE">Active</option>
-                      <option value="INACTIVE">Inactive</option>
-                    </select>
-                  </label>
-                  <label className="block md:col-span-2 xl:col-span-2">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      New Password
-                    </span>
-                    <input
-                      type="password"
-                      value={editForm.password}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, password: e.target.value }))
-                      }
-                      minLength={8}
-                      title="Password must be at least 8 characters"
-                      placeholder="Leave blank to keep current password"
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-                    />
-                  </label>
-                  <label className="block md:col-span-2 xl:col-span-2">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Profile picture
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0] ?? null;
-                        setEditProfileImage(file);
-                        if (editProfileObjectUrl) {
-                          URL.revokeObjectURL(editProfileObjectUrl);
-                        }
-                        setEditProfileObjectUrl(file ? URL.createObjectURL(file) : "");
-                      }}
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none file:mr-3 file:rounded-md file:border-0 file:bg-navy-100 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-navy-800 hover:file:bg-navy-200 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:file:bg-navy-700 dark:file:text-navy-100 dark:hover:file:bg-navy-600"
-                    />
-                    <p className="mt-1 text-xs text-navy-600 dark:text-navy-400">
-                      Optional. Leave empty to keep the current photo. Max 5MB, images only.
-                    </p>
-                  </label>
-                  {(editProfileObjectUrl || editProfileRemoteUrl) && (
-                    <div className="flex items-end md:col-span-2 xl:col-span-1">
-                      <img
-                        src={editProfileObjectUrl || editProfileRemoteUrl}
-                        alt="Profile preview"
-                        className="h-16 w-16 rounded-full border border-navy-200 object-cover dark:border-navy-600"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="shrink-0 border-t border-navy-200 bg-white px-4 py-3 dark:border-navy-700 dark:bg-navy-800">
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={closeEditModal}
-                    className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={editing}
-                    className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
-                  >
-                    {editing ? "Saving..." : "Save Changes"}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {isCreateModalOpen && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-navy-950/40 backdrop-blur-sm p-3 sm:p-4">
-          <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-navy-200 bg-white shadow-soft dark:border-navy-700 dark:bg-navy-800">
-            <div className="flex shrink-0 items-center justify-between border-b border-navy-200 px-4 py-3 dark:border-navy-700">
-              <h2 className="text-lg font-semibold text-navy-950 dark:text-white">Add Employee Account</h2>
-              <button
-                type="button"
-                onClick={closeCreateModal}
-                className="rounded-lg p-1 text-navy-700 hover:bg-navy-100 dark:text-navy-400 dark:hover:bg-navy-700"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleCreateEmployee}
-              className="flex min-h-0 flex-1 flex-col overflow-hidden"
-            >
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 [-webkit-overflow-scrolling:touch]">
-                <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Employee No *
-                    </span>
-                    <input
-                      value={form.employeeNo}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, employeeNo: e.target.value }))
-                      }
-                      placeholder="Employee No"
-                      required
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Full Name *
-                    </span>
-                    <input
-                      value={form.fullName}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        setForm((prev) => ({
-                          ...prev,
-                          fullName: formatNameInput(value),
-                        }));
-                        const fullNamePattern = /^[A-Za-z\s]+$/;
-                        if (value && !fullNamePattern.test(value.trim())) {
-                          setFullNameErrorCreate(
-                            "Full Name must not contain special characters (letters and spaces only)."
-                          );
-                        } else {
-                          setFullNameErrorCreate("");
-                        }
-                      }}
-                      placeholder="Full name"
-                      required
-                      className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500 ${fullNameErrorCreate
-                          ? "border-red-500 focus:border-red-500"
-                          : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
-                        }`}
-                    />
-                    {fullNameErrorCreate && (
-                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                        {fullNameErrorCreate}
-                      </p>
-                    )}
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Email *
-                    </span>
-                    <input
-                      type="email"
-                      value={form.email}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, email: e.target.value }))
-                      }
-                      placeholder="Email"
-                      required
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      CP Number *
-                    </span>
-                    <input
-                      value={form.cpNumber}
-                      onChange={(e) => {
-                        const value = e.target.value.replace(/\D/g, "").slice(0, 11);
-                        setForm((prev) => ({
-                          ...prev,
-                          cpNumber: value,
-                        }));
-                        const fullPattern = /^09[0-9]{9}$/;
-                        if (!value) {
-                          setCpErrorCreate("");
-                          return;
-                        }
-                        if (!value.startsWith("0")) {
-                          setCpErrorCreate("CP Number must start with 09 and be exactly 11 digits.");
-                          return;
-                        }
-                        if (value.length >= 2 && !value.startsWith("09")) {
-                          setCpErrorCreate("CP Number must start with 09 and be exactly 11 digits.");
-                          return;
-                        }
-                        if (value.length === 11 && !fullPattern.test(value)) {
-                          setCpErrorCreate("CP Number must start with 09 and be exactly 11 digits.");
-                          return;
-                        }
-                        setCpErrorCreate("");
-                      }}
-                      placeholder="CP Number"
-                      required
-                      maxLength={11}
-                      pattern="^09[0-9]{9}$"
-                      inputMode="numeric"
-                      title="CP Number must start with 09 and be exactly 11 digits"
-                      className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500 ${cpErrorCreate
-                          ? "border-red-500 focus:border-red-500"
-                          : "border-navy-200 focus:border-navy-400 dark:border-navy-600"
-                        }`}
-                    />
-                    {cpErrorCreate && (
-                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{cpErrorCreate}</p>
-                    )}
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Position *
-                    </span>
-                    <input
-                      value={form.position}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, position: e.target.value }))
-                      }
-                      placeholder="Position"
-                      required
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Project{form.role === "EMPLOYEE" && !sysAdmin ? " *" : ""}
-                    </span>
-                    <select
-                      value={form.projects}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, projects: e.target.value }))
-                      }
-                      required={form.role === "EMPLOYEE" && !sysAdmin}
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                    >
-                      <option value="">Select project</option>
-                      {projects.map((project) => (
-                        <option key={project.id} value={project.name}>
-                          {project.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Branch
-                    </span>
-                    <select
-                      value={form.branch}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, branch: e.target.value }))
-                      }
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                    >
-                      <option value="">Select branch / designation</option>
-                      {designations.map((d) => (
-                        <option key={d.id} value={d.name}>
-                          {d.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Role *
-                    </span>
-                    <select
-                      value={form.role}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          role: e.target.value as "ADMIN" | "EMPLOYEE",
-                          adminScope: e.target.value === "ADMIN" ? prev.adminScope : "SYSTEM",
-                          adminProjectIds: e.target.value === "ADMIN" ? prev.adminProjectIds : [],
-                        }))
-                      }
-                      required
-                      disabled={!sysAdmin}
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 disabled:cursor-not-allowed disabled:opacity-70 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                    >
-                      <option value="EMPLOYEE">EMPLOYEE</option>
-                      {sysAdmin && <option value="ADMIN">ADMIN</option>}
-                    </select>
-                  </label>
-                  {sysAdmin && form.role === "ADMIN" && (
-                    <>
-                      <label className="block md:col-span-2 xl:col-span-3">
-                        <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                          Administrator access *
-                        </span>
-                        <select
-                          value={form.adminScope}
-                          onChange={(e) =>
-                            setForm((prev) => ({
-                              ...prev,
-                              adminScope: e.target.value as AdminScope,
-                              adminProjectIds: e.target.value === "PROJECT" ? prev.adminProjectIds : [],
-                            }))
-                          }
-                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100"
-                        >
-                          <option value="SYSTEM">System (all projects)</option>
-                          <option value="PROJECT">Project only</option>
-                        </select>
-                      </label>
-                      {form.adminScope === "PROJECT" && (
-                        <div className="md:col-span-2 xl:col-span-3">
-                          <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                            Assigned projects *
-                          </span>
-                          <div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto rounded-lg border border-navy-200 p-2 dark:border-navy-600 sm:max-h-28">
-                            {projectsPickCreate.map((p) => (
-                              <label key={p.id} className="flex cursor-pointer items-center gap-2 text-sm text-navy-900 dark:text-navy-100">
-                                <input
-                                  type="checkbox"
-                                  checked={isProjectGroupSelected(form.adminProjectIds, p, projects)}
-                                  onChange={(e) =>
-                                    setForm((prev) => ({
-                                      ...prev,
-                                      adminProjectIds: toggleAdminProjectSelection(
-                                        prev.adminProjectIds,
-                                        p,
-                                        e.target.checked,
-                                        projects,
-                                      ),
-                                    }))
-                                  }
-                                  className="rounded border-navy-300"
-                                />
-                                {p.name}
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  )}
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Password *
-                    </span>
-                    <input
-                      type="password"
-                      value={form.password}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, password: e.target.value }))
-                      }
-                      placeholder="Password"
-                      required
-                      minLength={8}
-                      title="Password must be at least 8 characters"
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:placeholder-navy-500"
-                    />
-                  </label>
-                  <label className="block md:col-span-2 xl:col-span-2">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-800 dark:text-navy-300">
-                      Profile picture
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0] ?? null;
-                        setCreateProfileImage(file);
-                        setCreateProfilePreview((prev) => {
-                          if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
-                          return file ? URL.createObjectURL(file) : "";
-                        });
-                      }}
-                      className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none file:mr-3 file:rounded-md file:border-0 file:bg-navy-100 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-navy-800 hover:file:bg-navy-200 dark:border-navy-600 dark:bg-navy-900 dark:text-navy-100 dark:file:bg-navy-700 dark:file:text-navy-100 dark:hover:file:bg-navy-600"
-                    />
-                    <p className="mt-1 text-xs text-navy-600 dark:text-navy-400">
-                      Optional. Max 5MB, images only.
-                    </p>
-                  </label>
-                  {createProfilePreview && (
-                    <div className="flex items-end md:col-span-2 xl:col-span-1">
-                      <img
-                        src={createProfilePreview}
-                        alt="Profile preview"
-                        className="h-16 w-16 rounded-full border border-navy-200 object-cover dark:border-navy-600"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-              {createError && (
-                <p className="shrink-0 border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-900/20 dark:text-red-400">
-                  {createError}
-                </p>
-              )}
-              <div className="shrink-0 border-t border-navy-200 bg-white px-4 py-3 dark:border-navy-700 dark:bg-navy-800">
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={closeCreateModal}
-                    className="rounded-lg border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 dark:border-navy-600 dark:bg-navy-700 dark:text-navy-100 dark:hover:bg-navy-600"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={creating}
-                    className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
-                  >
-                    {creating ? "Adding..." : "ADD EMPLOYEE ACCOUNT"}
-                  </button>
-                </div>
-              </div>
-            </form>
           </div>
         </div>,
         document.body
@@ -1312,15 +353,7 @@ export default function AdminEmployeesPage() {
           </div>
           <button
             type="button"
-            onClick={() => {
-              setCreateError("");
-              setCreateProfileImage(null);
-              setCreateProfilePreview((prev) => {
-                if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
-                return "";
-              });
-              void loadOptions().then(() => setIsCreateModalOpen(true));
-            }}
+            onClick={() => navigate("/admin/employees/new")}
             className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 dark:bg-navy-600 dark:hover:bg-navy-500"
           >
             ADD EMPLOYEE ACCOUNT
@@ -1445,7 +478,7 @@ export default function AdminEmployeesPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void openEditModal(employee)}
+                      onClick={() => navigate(`/admin/employees/${employee.id}/edit`)}
                       className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
                       title="Edit"
                     >
@@ -1544,7 +577,7 @@ export default function AdminEmployeesPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => void openEditModal(employee)}
+                            onClick={() => navigate(`/admin/employees/${employee.id}/edit`)}
                             className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
                             title="Edit"
                           >
