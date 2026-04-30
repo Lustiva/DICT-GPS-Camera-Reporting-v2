@@ -36,6 +36,17 @@ import { AdminHeaderToolbarContext } from "../../context/AdminHeaderToolbarConte
 import { api } from "../../lib/api";
 import type { Project } from "../../types";
 
+function getTimeAgo(dateStr: string) {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const minutes = Math.floor(diff / 60000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes} minute${minutes !== 1 ? "s" : ""} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours !== 1 ? "s" : ""} ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days !== 1 ? "s" : ""} ago`;
+}
+
 export default function AdminDashboardPage() {
   const headerToolbarEl = useContext(AdminHeaderToolbarContext);
   const { user } = useAuth();
@@ -93,55 +104,23 @@ export default function AdminDashboardPage() {
       }
     };
 
-    // Simulate fetching analytics data
-    const fetchDashboardAnalytics = () => {
-      // 1. Reports Over Time (Last 7 Days)
-      const mockReportsOverTime = [
-        { date: "Mon", reports: 12 },
-        { date: "Tue", reports: 19 },
-        { date: "Wed", reports: 15 },
-        { date: "Thu", reports: 22 },
-        { date: "Fri", reports: 28 },
-        { date: "Sat", reports: 9 },
-        { date: "Sun", reports: 14 },
-      ];
-      setReportsOverTime(mockReportsOverTime);
-
-      // 2. Reports by Project
-      const mockProjectDistribution = [
-        { name: "Learning Together", value: 45 },
-        { name: "eGov Orientation", value: 30 },
-        { name: "Bayanihan Sim", value: 25 },
-      ];
-      setProjectDistribution(mockProjectDistribution);
-
-      // 3. Top Contributors
-      const mockTopContributors = [
-        { id: "1", name: "Jaym Lustiva", reports: 142, avatar: "J" },
-        { id: "2", name: "Maria Garcia", reports: 98, avatar: "M" },
-        { id: "3", name: "Alex Santos", reports: 85, avatar: "A" },
-        { id: "4", name: "Sarah Lee", reports: 64, avatar: "S" },
-      ];
-      setTopContributors(mockTopContributors);
-
-      // 4. Recent Activity
-      const mockRecentActivity = [
-        { id: "101", user: "Jaym Lustiva", project: "Learning Together", time: "10 minutes ago" },
-        { id: "102", user: "Alex Santos", project: "eGov Orientation", time: "1 hour ago" },
-        { id: "103", user: "Maria Garcia", project: "Bayanihan Sim", time: "2 hours ago" },
-        { id: "104", user: "Sarah Lee", project: "Learning Together", time: "4 hours ago" },
-        { id: "105", user: "Jaym Lustiva", project: "eGov Orientation", time: "5 hours ago" },
-      ];
-      setRecentActivity(mockRecentActivity);
-
-      // 5. Map Markers (around Santiago, Philippines)
-      const mockMapMarkers = [
-        { id: 1, lat: 16.691, lng: 121.551, title: "Report #101 by Jaym" },
-        { id: 2, lat: 16.685, lng: 121.560, title: "Report #105 by Sarah" },
-        { id: 3, lat: 16.698, lng: 121.545, title: "Report #108 by Alex" },
-        { id: 4, lat: 16.700, lng: 121.555, title: "Report #112 by Maria" },
-      ];
-      setMapMarkers(mockMapMarkers);
+    const fetchDashboardAnalytics = async () => {
+      try {
+        const res = await api.get("/admin/analytics");
+        const data = res.data;
+        
+        setReportsOverTime(data.reportsOverTime || []);
+        setProjectDistribution(data.projectDistribution || []);
+        setMapMarkers(data.mapMarkers || []);
+        
+        const formattedActivity = (data.recentActivity || []).map((activity: any) => ({
+          ...activity,
+          time: getTimeAgo(activity.time)
+        }));
+        setRecentActivity(formattedActivity);
+      } catch (err) {
+        console.error("Failed to fetch analytics", err);
+      }
     };
 
     loadProjects();
@@ -335,17 +314,20 @@ export default function AdminDashboardPage() {
             <MapContainer
               center={[16.69, 121.55]}
               zoom={13}
-              scrollWheelZoom={false}
+              scrollWheelZoom={true}
               className="h-full w-full"
             >
               <TileLayer
-                attribution='&copy; <a href="https://carto.com/attributions">CARTO</a>'
-                url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+                attribution='&copy; Google Maps'
+                url="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
               />
               {mapMarkers.map((marker) => (
                 <Marker key={marker.id} position={[marker.lat, marker.lng]}>
                   <Popup>
-                    <span className="font-semibold">{marker.title}</span>
+                    <div className="flex flex-col gap-1">
+                      <span className="font-semibold text-slate-900">{marker.title}</span>
+                      <span className="text-xs text-slate-600">{marker.address}</span>
+                    </div>
                   </Popup>
                 </Marker>
               ))}
