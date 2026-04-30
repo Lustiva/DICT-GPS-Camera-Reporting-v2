@@ -166,8 +166,8 @@ export default function EmployeeCameraPage() {
     }
 
     const loadStaticMapImage = async (latitude: number, longitude: number, accuracy?: number): Promise<HTMLImageElement> => {
-      // Get tile coordinates for the center point at zoom 15
-      const zoom = 19;
+      // Get tile coordinates for the center point at zoom 17 (Esri maxes out around 17 in many regions)
+      const zoom = 17;
       const n = Math.pow(2, zoom);
       const xTileExact = ((longitude + 180) / 360) * n;
       const latRad = (latitude * Math.PI) / 180;
@@ -202,7 +202,7 @@ export default function EmployeeCameraPage() {
       const loadPromises: Promise<void>[] = [];
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
-          const tileUrl = `https://tile.openstreetmap.org/${zoom}/${tileX + dx}/${tileY + dy}.png`;
+          const tileUrl = `https://mt1.google.com/vt/lyrs=y&x=${tileX + dx}&y=${tileY + dy}&z=${zoom}`;
           loadPromises.push(
             loadImage(tileUrl)
               .then((tileImg) => {
@@ -336,11 +336,31 @@ export default function EmployeeCameraPage() {
         ctx.textBaseline = "alphabetic";
       }
 
+      // Crop to a 400x400 area centered on the pinpoint to perfectly center and zoom the map
+      const cropSize = 400;
+      const finalCanvas = document.createElement("canvas");
+      finalCanvas.width = cropSize;
+      finalCanvas.height = cropSize;
+      const finalCtx = finalCanvas.getContext("2d");
+      if (!finalCtx) throw new Error("Canvas not supported");
+
+      finalCtx.drawImage(
+        mapCanvas,
+        centerX - cropSize / 2,
+        centerY - cropSize / 2,
+        cropSize,
+        cropSize,
+        0,
+        0,
+        cropSize,
+        cropSize
+      );
+
       // Return as image - wait for it to fully load before returning
       return new Promise<HTMLImageElement>((resolve) => {
         const resultImg = new Image();
         resultImg.onload = () => resolve(resultImg);
-        resultImg.src = mapCanvas.toDataURL("image/png");
+        resultImg.src = finalCanvas.toDataURL("image/png");
       });
     };
 
@@ -642,7 +662,9 @@ export default function EmployeeCameraPage() {
     }
   };
 
-  const showMiniMap = !capturePreview && lat !== null && lng !== null;
+  // When auto-send is on, always stay on the live camera view (no preview tab shown)
+  const showCameraView = !capturePreview || isAutoSendReportEnabled;
+  const showMiniMap = showCameraView && lat !== null && lng !== null;
 
   // AUTO SEND REPORT: Automatically trigger upload when a photo is captured (if enabled)
   // Uses autoUploadAttempted to prevent infinite loops if upload fails
@@ -659,8 +681,8 @@ export default function EmployeeCameraPage() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 w-full flex-col overflow-hidden bg-black">
-      {/* STATE 1: LIVE CAMERA - Only render when NOT in preview mode */}
-      {!capturePreview && (
+      {/* STATE 1: LIVE CAMERA - Always visible when auto-send is ON, or when no preview exists */}
+      {showCameraView && (
         <div className="relative flex-1 w-full overflow-hidden bg-black">
           <Webcam
             ref={webcamRef}
@@ -713,7 +735,7 @@ export default function EmployeeCameraPage() {
                   <MapContainer
                     key={`${lat}-${lng}`}
                     center={[lat, lng]}
-                    zoom={17}
+                    zoom={16}
                     minZoom={13}
                     maxZoom={19}
                     scrollWheelZoom={true}
@@ -725,7 +747,10 @@ export default function EmployeeCameraPage() {
                     attributionControl={false}
                     className="h-full w-full"
                   >
-                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                    <TileLayer 
+                      attribution='&copy; Google Maps'
+                      url="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
+                    />
                     <Marker position={[lat, lng]} icon={userPinpointIcon} />
                   </MapContainer>
                 </div>
@@ -792,8 +817,8 @@ export default function EmployeeCameraPage() {
         </div>
       )}
 
-      {/* STATE 2: CAPTURED PREVIEW - FULL ORIENTATION-AWARE LAYOUT */}
-      {capturePreview && (
+      {/* STATE 2: CAPTURED PREVIEW - Only shown when auto-send is disabled */}
+      {capturePreview && !isAutoSendReportEnabled && (
         /* Main Preview Wrapper */
         <div className="flex flex-1 w-full min-h-0 flex-col overflow-hidden bg-black landscape:flex-row md:flex-row md:p-4 gap-4">
           {/* Image */}

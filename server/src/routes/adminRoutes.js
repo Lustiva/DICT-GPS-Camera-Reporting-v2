@@ -607,6 +607,111 @@ function mapCaptureToReport(c) {
 }
 
 router.get(
+  "/analytics",
+  asyncHandler(async (req, res) => {
+    const filter = mergeCaptureFilter(req.user, {});
+
+    // 1. Reports Over Time (Last 7 days)
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(today.getDate() - 6);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
+
+    const timeFilter = { ...filter, capturedAt: { $gte: sevenDaysAgo, $lte: today } };
+    
+    const dailyAgg = await Capture.aggregate([
+      { $match: timeFilter },
+      {
+        $group: {
+          _id: {
+            $dateToString: { format: "%Y-%m-%d", date: "$capturedAt", timezone: "Asia/Manila" }
+          },
+          count: { $sum: 1 }
+        }
+      }
+    ]);
+
+    const reportsOverTime = [];
+    const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    
+    // Backfill 7 days
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(sevenDaysAgo);
+      d.setDate(d.getDate() + i);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const dateStr = `${year}-${month}-${day}`;
+      const dayName = dayNames[d.getDay()];
+      
+      const found = dailyAgg.find(a => a._id === dateStr);
+      reportsOverTime.push({
+        date: dayName,
+        reports: found ? found.count : 0
+      });
+    }
+
+    // 2. Project Distribution
+    const projectAgg = await Capture.aggregate([
+      { $match: filter },
+      { $group: { _id: "$projectName", value: { $sum: 1 } } },
+      { $sort: { value: -1 } },
+      { $limit: 5 }
+    ]);
+    const projectDistribution = projectAgg.map(p => ({
+      name: p._id || "Unassigned",
+      value: p.value
+    }));
+
+    // 3. Recent Activity & Map Markers
+    const recentCaptures = await Capture.find(filter)
+      .sort({ capturedAt: -1, createdAt: -1 })
+      .limit(10) // fetch 10 for map
+      .populate("employeeId", "fullName employeeNo email role branch")
+      .lean();
+    
+    const recentActivity = [];
+    const mapMarkers = [];
+
+    // Top 5 for recent activity
+    for (let i = 0; i < Math.min(5, recentCaptures.length); i++) {
+      const c = recentCaptures[i];
+      const userName = c.employeeId ? c.employeeId.fullName : "Unknown User";
+      const projectName = c.projectName || "Unassigned";
+      recentActivity.push({
+        id: c._id.toString(),
+        user: userName,
+        project: projectName,
+        time: c.capturedAt.toISOString(),
+      });
+    }
+
+    // Up to 10 for map
+    for (const c of recentCaptures) {
+      if (c.lat && c.lng) {
+        const userName = c.employeeId ? c.employeeId.fullName : "Unknown User";
+        const projectName = c.projectName || "Unassigned";
+        mapMarkers.push({
+          id: c._id.toString(),
+          lat: Number(c.lat),
+          lng: Number(c.lng),
+          title: `Report by ${userName} at ${projectName}`,
+          address: c.address || "Unknown Location",
+        });
+      }
+    }
+
+    res.json({
+      reportsOverTime,
+      projectDistribution,
+      recentActivity,
+      mapMarkers
+    });
+  })
+);
+
+router.get(
   "/reports",
   [
     query("eventType").optional().isString(),

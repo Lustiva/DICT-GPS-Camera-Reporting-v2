@@ -14,9 +14,8 @@ export default defineConfig({
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
       '/uploads': {
-        target: 'http://192.168.0.215:4000/uploads',
+        target: 'http://192.168.0.215:4000',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/uploads/, ''),
       }
     }
   },
