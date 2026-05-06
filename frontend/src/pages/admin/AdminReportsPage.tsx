@@ -24,6 +24,13 @@ import {
 import type { EmployeeProfile, Project, Report } from "../../types";
 import TablePageSizeControl from "../../components/TablePageSizeControl";
 
+function getInitials(fullName: string) {
+  const pieces = fullName.trim().split(/\s+/).filter(Boolean);
+  if (pieces.length === 0) return "?";
+  if (pieces.length === 1) return pieces[0].slice(0, 2).toUpperCase();
+  return `${pieces[0][0] ?? ""}${pieces[1][0] ?? ""}`.toUpperCase();
+}
+
 interface ReportFilters {
   projectName: string;
   employee: string;
@@ -194,7 +201,9 @@ export default function AdminReportsPage() {
       }
     };
 
-    loadProjects();
+    void loadProjects();
+    const interval = setInterval(loadProjects, 15000);
+    return () => clearInterval(interval);
   }, []);
 
   const fetchReportsMatchingFilters = async (): Promise<Report[]> => {
@@ -312,7 +321,7 @@ export default function AdminReportsPage() {
           // Fill with empty strings for this employee's block
           combinedDataRow.push("", "", "", "", "", "", "", "", "");
         }
-        
+
         if (idx < numEmployees - 1) {
           combinedDataRow.push(...spacerColumns);
         }
@@ -339,7 +348,7 @@ export default function AdminReportsPage() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    
+
     addActivityLog(
       `Downloaded multi-column reports CSV (${sourceReports.length} records)`,
       adminLabel
@@ -742,14 +751,14 @@ export default function AdminReportsPage() {
               >
                 {/* Thin top colored border based on index to add unique accent */}
                 <div className={`absolute left-0 top-0 h-1 w-full opacity-70 ${idx % 4 === 0 ? "bg-purple-500" :
-                    idx % 4 === 1 ? "bg-cyan-500" :
-                      idx % 4 === 2 ? "bg-amber-500" : "bg-brand-500"
+                  idx % 4 === 1 ? "bg-cyan-500" :
+                    idx % 4 === 2 ? "bg-amber-500" : "bg-brand-500"
                   }`}></div>
 
                 {/* Radial gradient background accent on hover */}
                 <div className={`absolute -right-10 -top-10 h-32 w-32 rounded-full blur-3xl transition-transform duration-500 group-hover:scale-150 ${idx % 4 === 0 ? "bg-purple-500/10 dark:bg-purple-500/20" :
-                    idx % 4 === 1 ? "bg-cyan-500/10 dark:bg-cyan-500/20" :
-                      idx % 4 === 2 ? "bg-amber-500/10 dark:bg-amber-500/20" : "bg-brand-500/10 dark:bg-brand-500/20"
+                  idx % 4 === 1 ? "bg-cyan-500/10 dark:bg-cyan-500/20" :
+                    idx % 4 === 2 ? "bg-amber-500/10 dark:bg-amber-500/20" : "bg-brand-500/10 dark:bg-brand-500/20"
                   }`}></div>
 
                 <div className="relative z-10 flex w-full items-center justify-between">
@@ -766,14 +775,44 @@ export default function AdminReportsPage() {
                 <div className="relative z-10 w-full mt-2">
                   <h3 className="font-display text-lg font-bold text-surface-900 dark:text-white truncate group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors" title={project.name}>{project.name}</h3>
                   <p className="mt-1 text-[10px] text-surface-500 dark:text-surface-400">
-                    Last updated: {new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    {project.lastUpdated
+                      ? `Last updated: ${new Date(project.lastUpdated).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+                      : "No reports yet"}
                   </p>
 
                   <div className="mt-4 flex items-center justify-between">
                     <div className="flex -space-x-2">
-                      <div className="inline-flex h-6 w-6 rounded-full ring-2 ring-white dark:ring-surface-900 bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300 items-center justify-center text-[9px] font-bold">JD</div>
-                      <div className="inline-flex h-6 w-6 rounded-full ring-2 ring-white dark:ring-surface-900 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 items-center justify-center text-[9px] font-bold">SM</div>
-                      <div className="inline-flex h-6 w-6 rounded-full ring-2 ring-white dark:ring-surface-900 bg-surface-100 text-surface-600 dark:bg-surface-800 dark:text-surface-300 items-center justify-center text-[9px] font-bold">+4</div>
+                      {project.employees && project.employees.length > 0 ? (
+                        <>
+                          {project.employees.slice(0, 3).map((emp, i) => (
+                            <div
+                              key={i}
+                              className="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-brand-100 text-[9px] font-bold text-brand-700 ring-2 ring-white dark:bg-brand-900/50 dark:text-brand-300 dark:ring-surface-900"
+                              title={emp.fullName}
+                            >
+                              {emp.profileImageUrl ? (
+                                <img
+                                  src={getImageUrl(emp.profileImageUrl)}
+                                  alt={emp.fullName}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                getInitials(emp.fullName)
+                              )}
+                            </div>
+                          ))}
+                          {project.totalEmployees && project.totalEmployees > 3 ? (
+                            <div
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface-100 text-[9px] font-bold text-surface-600 ring-2 ring-white dark:bg-surface-800 dark:text-surface-300 dark:ring-surface-900"
+                              title={`${project.totalEmployees - 3} more employees`}
+                            >
+                              +{project.totalEmployees - 3}
+                            </div>
+                          ) : null}
+                        </>
+                      ) : (
+                        <span className="text-[10px] text-surface-400">No employees assigned</span>
+                      )}
                     </div>
                     <ChevronRight size={16} className="text-surface-400 opacity-0 -translate-x-2 transition-all group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-purple-500" aria-hidden />
                   </div>
@@ -976,6 +1015,9 @@ export default function AdminReportsPage() {
                           src={getImageUrl(report.imageUrl)}
                           alt={report.projectName || "Report"}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = "https://placehold.co/400x400/e2e8f0/64748b?text=No+Image";
+                          }}
                         />
                       </div>
 
@@ -1061,6 +1103,9 @@ export default function AdminReportsPage() {
                               src={getImageUrl(report.imageUrl)}
                               alt={report.projectName || "Report"}
                               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = "https://placehold.co/400x400/e2e8f0/64748b?text=No+Image";
+                              }}
                             />
                           </div>
                         </td>
@@ -1145,8 +1190,8 @@ export default function AdminReportsPage() {
                             type="button"
                             onClick={() => setReportsPage(num)}
                             className={`min-w-[2.5rem] rounded-xl px-3 py-2 text-sm font-semibold transition-all ${reportsPage === num
-                                ? "bg-brand-600 text-white shadow-md"
-                                : "border border-surface-200 bg-white text-surface-700 hover:bg-surface-50 dark:border-surface-700 dark:bg-surface-800 dark:text-surface-300 dark:hover:bg-surface-700"
+                              ? "bg-brand-600 text-white shadow-md"
+                              : "border border-surface-200 bg-white text-surface-700 hover:bg-surface-50 dark:border-surface-700 dark:bg-surface-800 dark:text-surface-300 dark:hover:bg-surface-700"
                               }`}
                           >
                             {num}

@@ -93,21 +93,21 @@ export default function AdminNotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-[60] mt-2 w-80 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xl dark:border-navy-600 dark:bg-navy-800">
-          <div className="border-b border-navy-100 bg-navy-50 px-3 py-2 dark:border-navy-700 dark:bg-navy-900">
-            <h3 className="text-sm font-semibold text-navy-900 dark:text-white">New reports</h3>
-            <p className="text-xs text-navy-600 dark:text-navy-400">
-              Employee and office (branch) for each report
+        <div className="absolute right-0 top-full z-[60] mt-3 w-[22rem] overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-lg dark:border-navy-700 dark:bg-navy-800">
+          <div className="bg-white px-4 py-3 dark:bg-navy-800">
+            <h3 className="text-sm font-bold text-navy-900 dark:text-white">New reports</h3>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Employee and office for each report
             </p>
           </div>
 
-          <div className="max-h-72 overflow-y-auto">
+          <div className="max-h-[22rem] overflow-y-auto px-2 pb-2">
             {visible.length === 0 ? (
-              <p className="px-3 py-4 text-center text-sm text-navy-600 dark:text-navy-400">
+              <p className="px-3 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
                 No recent reports
               </p>
             ) : (
-              <ul className="divide-y divide-navy-100 dark:divide-navy-700">
+              <ul className="space-y-1">
                 {visible.map((report) => {
                   const emp =
                     typeof report.employee === "string"
@@ -116,31 +116,45 @@ export default function AdminNotificationBell() {
                   const branch = emp?.branch || "—";
                   const name = emp?.fullName || "Unknown";
                   return (
-                    <li key={report.id}>
+                    <li
+                      key={report.id}
+                      className="group relative rounded-xl p-1 transition-colors hover:bg-slate-50 dark:hover:bg-navy-700/50"
+                    >
                       <Link
                         to={`/admin/reports/${report.id}`}
                         onClick={() => {
                           setOpen(false);
                           void markViewed(report.id);
                         }}
-                        className="block px-3 py-2.5 text-left text-sm hover:bg-navy-50 dark:hover:bg-navy-700"
+                        className="block px-3 py-2 text-left"
                       >
-                        <span className="font-medium text-navy-900 dark:text-white">{name}</span>
-                        <span className="text-navy-600 dark:text-navy-400">
-                          {" "}— Office: {branch}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-navy-500">
-                          {report.projectName || "No Project"} ·{" "}
-                          {new Date(report.capturedAt).toLocaleString()}
-                        </span>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-bold text-navy-900 dark:text-white">
+                            {name}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                          Office: {branch}
+                        </div>
+                        <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                          {report.projectName || "No Project"} •{" "}
+                          {new Date(report.capturedAt).toLocaleString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                        </div>
                       </Link>
-                      <button
-                        type="button"
-                        onClick={() => void markViewed(report.id)}
-                        className="w-full px-3 pb-2 text-right text-[11px] font-medium text-navy-600 hover:text-navy-800 dark:text-navy-400 dark:hover:text-navy-200"
-                      >
-                        Mark as viewed
-                      </button>
+                      <div className="px-3 pb-1.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => void markViewed(report.id)}
+                          className="text-[11px] font-semibold text-slate-400 transition-colors hover:text-navy-800 dark:text-slate-500 dark:hover:text-navy-300"
+                        >
+                          Mark as viewed
+                        </button>
+                      </div>
                     </li>
                   );
                 })}

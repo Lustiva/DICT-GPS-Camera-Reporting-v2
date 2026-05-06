@@ -389,41 +389,41 @@ export default function AdminDesignationsPage() {
                     )}
                   </tr>
                 </thead>
-                  <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
-                    {designations.map((designation) => (
-                      <tr key={designation.id} className="group hover:bg-navy-50/50 dark:hover:bg-navy-800/50">
-                        <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">
-                          {designation.name}
+                <tbody className="divide-y divide-navy-100 dark:divide-navy-700">
+                  {designations.map((designation) => (
+                    <tr key={designation.id} className="group hover:bg-navy-50/50 dark:hover:bg-navy-800/50">
+                      <td className="px-3 py-3 font-medium text-navy-900 dark:text-white">
+                        {designation.name}
+                      </td>
+                      <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
+                        {designation.createdAt
+                          ? new Date(designation.createdAt).toLocaleString()
+                          : "-"}
+                      </td>
+                      {canManageDesignations && (
+                        <td className="sticky right-0 z-10 bg-white px-3 py-3 shadow-[-12px_0_15px_-10px_rgba(0,0,0,0.1)] group-hover:bg-navy-50/50 dark:bg-navy-900 dark:group-hover:bg-navy-800/50">
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(designation)}
+                              className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
+                              title="Edit designation"
+                            >
+                              <SquarePen size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingDesignation(designation)}
+                              className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
+                              title="Delete designation"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
                         </td>
-                        <td className="px-3 py-3 text-navy-800 dark:text-navy-300">
-                          {designation.createdAt
-                            ? new Date(designation.createdAt).toLocaleString()
-                            : "-"}
-                        </td>
-                        {canManageDesignations && (
-                          <td className="sticky right-0 z-10 bg-white px-3 py-3 shadow-[-12px_0_15px_-10px_rgba(0,0,0,0.1)] group-hover:bg-navy-50/50 dark:bg-navy-900 dark:group-hover:bg-navy-800/50">
-                            <div className="flex justify-end gap-2">
-                              <button
-                                type="button"
-                                onClick={() => openEditModal(designation)}
-                                className="rounded-lg border border-navy-200 bg-white p-2 text-navy-800 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300 dark:hover:bg-navy-700"
-                                title="Edit designation"
-                              >
-                                <SquarePen size={16} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDeletingDesignation(designation)}
-                                className="rounded-lg border border-red-200 bg-white p-2 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-navy-800 dark:text-red-400 dark:hover:bg-red-900/30"
-                                title="Delete designation"
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            </div>
-                          </td>
-                        )}
-                      </tr>
-                    ))}
+                      )}
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
