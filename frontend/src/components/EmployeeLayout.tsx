@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Camera, ListChecks } from "lucide-react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import TopNavbar from "./TopNavbar";
 
 export default function EmployeeLayout() {
+  const [isBottomNavVisible, setBottomNavVisible] = useState(true);
   const location = useLocation();
   const isCameraPage = location.pathname.includes('/employee/camera');
   const isEditProfilePage = location.pathname.includes('/edit-profile');
@@ -16,11 +18,11 @@ export default function EmployeeLayout() {
         aria-hidden
       />
       <main className={`flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden bg-transparent animate-fade-in-up ${isCameraPage ? "" : "app-shell pb-24"}`}>
-        <Outlet />
+        <Outlet context={{ setBottomNavVisible }} />
       </main>
 
       {/* Floating Bottom Navigation */}
-      {!isEditProfilePage && (
+      {isBottomNavVisible && !isEditProfilePage && (
         <div className="fixed bottom-4 sm:bottom-6 left-0 right-0 z-50 flex justify-center px-4 sm:px-6 pointer-events-none">
         <nav className="flex h-16 w-full max-w-sm sm:max-w-md items-center justify-around rounded-full glass-panel pointer-events-auto px-2 shadow-glass">
           <NavLink

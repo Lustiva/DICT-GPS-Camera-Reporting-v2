@@ -244,8 +244,8 @@ export default function AdminDashboardPage() {
               <option>Last 30 Days</option>
             </select>
           </div>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+          <div className="h-64 w-full" style={{ minHeight: '256px' }}>
+            <ResponsiveContainer width="100%" height={256}>
               <AreaChart data={reportsOverTime} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorReports" x1="0" y1="0" x2="0" y2="1">
@@ -274,8 +274,8 @@ export default function AdminDashboardPage() {
               Reports by Project
             </h2>
           </div>
-          <div className="h-64 w-full flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+          <div className="h-64 w-full" style={{ minHeight: '256px' }}>
+            <ResponsiveContainer width="100%" height={256}>
               <PieChart>
                 <Pie
                   data={projectDistribution}
