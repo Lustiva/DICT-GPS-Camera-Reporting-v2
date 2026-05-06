@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { isSystemAdmin } from "../../lib/adminPermissions";
 import { dedupeProjectsByName } from "../../lib/projectPicker";
 import AdminPageTitleBanner from "../../components/AdminPageTitleBanner";
 import AdminTablePaginationFooter from "../../components/AdminTablePaginationFooter";
@@ -28,6 +29,13 @@ export default function AdminEmployeesPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const adminLabel = user?.fullName ?? user?.email ?? "Admin";
+
+  // Determine scope: PROJECT admins can only see their assigned project's employees
+  const isProjectAdmin = !isSystemAdmin(user);
+  const assignedProjectName = isProjectAdmin && user?.assignedProjects?.length
+    ? user.assignedProjects[0].name
+    : "";
+
   const [employees, setEmployees] = useState<EmployeeProfile[]>([]);
   const [employeesPage, setEmployeesPage] = useState(1);
   const [employeesPageSize, setEmployeesPageSize] = useState(() =>
@@ -42,7 +50,9 @@ export default function AdminEmployeesPage() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [searchDebounced, setSearchDebounced] = useState("");
-  const [projectFilter, setProjectFilter] = useState("");
+  // For project admins, initialize the filter to their assigned project so the backend
+  // receives the correct `projectName` param from the very first request.
+  const [projectFilter, setProjectFilter] = useState(assignedProjectName);
   const [createSuccess, setCreateSuccess] = useState("");
   const [deletingEmployee, setDeletingEmployee] = useState<EmployeeProfile | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -126,6 +136,13 @@ export default function AdminEmployeesPage() {
       document.body.style.overflow = prev;
     };
   }, [deletingEmployee, createSuccess]);
+
+  useEffect(() => {
+    // Lock project filter for project-scoped admins so they cannot see other projects' employees.
+    if (isProjectAdmin && assignedProjectName) {
+      setProjectFilter(assignedProjectName);
+    }
+  }, [isProjectAdmin, assignedProjectName]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchDebounced(search.trim()), 300);
@@ -325,21 +342,30 @@ export default function AdminEmployeesPage() {
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={projectFilter}
-              onChange={(e) => {
-                setProjectFilter(e.target.value);
-                setEmployeesPage(1);
-              }}
-              className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
-            >
-              <option value="">All Projects</option>
-              {projects.map((project) => (
-                <option key={project.id} value={project.name}>
-                  {project.name}
-                </option>
-              ))}
-            </select>
+            {/* Only show project dropdown for SYSTEM admins; project admins are locked to their project */}
+            {isSystemAdmin(user) && (
+              <select
+                value={projectFilter}
+                onChange={(e) => {
+                  setProjectFilter(e.target.value);
+                  setEmployeesPage(1);
+                }}
+                className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-navy-400 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
+              >
+                <option value="">All Projects</option>
+                {projects.map((project) => (
+                  <option key={project.id} value={project.name}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            {/* Show a read-only badge for project admins so they know they're scoped */}
+            {isProjectAdmin && assignedProjectName && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-navy-200 bg-navy-50 px-3 py-2 text-sm font-medium text-navy-700 dark:border-navy-700 dark:bg-navy-800 dark:text-navy-300">
+                📁 {assignedProjectName}
+              </span>
+            )}
             <input
               type="text"
               value={search}
@@ -410,10 +436,10 @@ export default function AdminEmployeesPage() {
                     <span className="inline-flex items-center gap-2">
                       <span
                         className={`h-2.5 w-2.5 shrink-0 rounded-full ${employee.status === "ACTIVE"
-                            ? "bg-green-500 dark:bg-green-400"
-                            : employee.status === "INACTIVE"
-                              ? "bg-red-500 dark:bg-red-400"
-                              : "bg-navy-400"
+                          ? "bg-green-500 dark:bg-green-400"
+                          : employee.status === "INACTIVE"
+                            ? "bg-red-500 dark:bg-red-400"
+                            : "bg-navy-400"
                           }`}
                         aria-hidden
                       />
@@ -544,18 +570,18 @@ export default function AdminEmployeesPage() {
                       <td className="px-3 py-3 text-left">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-sm ${employee.status === "ACTIVE"
-                              ? "border-green-200 bg-green-50 text-green-800 dark:border-green-700/50 dark:bg-green-500/15 dark:text-green-300"
-                              : employee.status === "INACTIVE"
-                                ? "border-red-200 bg-red-50 text-red-800 dark:border-red-700/50 dark:bg-red-500/15 dark:text-red-300"
-                                : "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-600 dark:bg-navy-700/50 dark:text-navy-300"
+                            ? "border-green-200 bg-green-50 text-green-800 dark:border-green-700/50 dark:bg-green-500/15 dark:text-green-300"
+                            : employee.status === "INACTIVE"
+                              ? "border-red-200 bg-red-50 text-red-800 dark:border-red-700/50 dark:bg-red-500/15 dark:text-red-300"
+                              : "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-600 dark:bg-navy-700/50 dark:text-navy-300"
                             }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 shrink-0 rounded-full ${employee.status === "ACTIVE"
-                                ? "bg-green-500 dark:bg-green-400"
-                                : employee.status === "INACTIVE"
-                                  ? "bg-red-500 dark:bg-red-400"
-                                  : "bg-navy-400"
+                              ? "bg-green-500 dark:bg-green-400"
+                              : employee.status === "INACTIVE"
+                                ? "bg-red-500 dark:bg-red-400"
+                                : "bg-navy-400"
                               }`}
                             aria-hidden
                           />

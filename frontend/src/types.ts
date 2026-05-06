@@ -62,6 +62,9 @@ export interface Project {
   name: string;
   autoSendReport?: boolean;
   createdAt?: string;
+  lastUpdated?: string;
+  totalEmployees?: number;
+  employees?: { fullName: string; profileImageUrl?: string }[];
 }
 
 export interface Designation {

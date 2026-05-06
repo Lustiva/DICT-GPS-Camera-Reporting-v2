@@ -52,9 +52,14 @@ function getTimeAgo(dateStr: string) {
 function MapBoundsFitter({ markers }: { markers: any[] }) {
   const map = useMap();
   useEffect(() => {
-    if (markers.length > 0) {
+    if (!map || markers.length === 0) return;
+    try {
       const bounds = L.latLngBounds(markers.map((m) => [m.lat, m.lng]));
-      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+      }
+    } catch (e) {
+      console.warn("MapBoundsFitter error:", e);
     }
   }, [markers, map]);
   return null;
@@ -137,10 +142,16 @@ export default function AdminDashboardPage() {
       }
     };
 
-    loadProjects();
-    loadReportCount();
-    loadEmployeeCount();
-    fetchDashboardAnalytics();
+    const fetchAllData = () => {
+      void loadProjects();
+      void loadReportCount();
+      void loadEmployeeCount();
+      void fetchDashboardAnalytics();
+    };
+
+    fetchAllData();
+    const interval = setInterval(fetchAllData, 15000);
+    return () => clearInterval(interval);
   }, []);
 
   // Suppress unused warning — headerToolbarEl kept for context consistency
@@ -314,6 +325,7 @@ export default function AdminDashboardPage() {
           </div>
           <div className="flex-1 w-full rounded-xl overflow-hidden border border-surface-200 dark:border-surface-700 isolate relative z-0">
             <MapContainer
+              key={mapMarkers.length}
               center={[16.69, 121.55]}
               zoom={13}
               scrollWheelZoom={true}
@@ -396,6 +408,7 @@ export default function AdminDashboardPage() {
             {/* Modal Map */}
             <div className="flex-1 w-full rounded-xl overflow-hidden relative z-0 border border-navy-200 dark:border-navy-700">
               <MapContainer
+                key={`modal-map-${mapMarkers.length}`}
                 center={[16.69, 121.55]}
                 zoom={13}
                 scrollWheelZoom={true}

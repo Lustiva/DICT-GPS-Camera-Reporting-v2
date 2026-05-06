@@ -652,15 +652,21 @@ router.get(
       });
     }
 
-    // 2. Project Distribution
+    // 2. Project Distribution — exclude captures with no real project
+    const EXCLUDED_PROJECT_NAMES = ["No Active Project", "", null];
     const projectAgg = await Capture.aggregate([
-      { $match: filter },
+      {
+        $match: {
+          ...filter,
+          projectName: { $nin: EXCLUDED_PROJECT_NAMES, $exists: true }
+        }
+      },
       { $group: { _id: "$projectName", value: { $sum: 1 } } },
       { $sort: { value: -1 } },
       { $limit: 5 }
     ]);
     const projectDistribution = projectAgg.map(p => ({
-      name: p._id || "Unassigned",
+      name: p._id,
       value: p.value
     }));
 
@@ -1143,12 +1149,44 @@ router.get(
       .limit(rowLimit)
       .lean();
 
-    const mapped = projects.map((p) => ({
-      id: String(p._id),
-      name: p.name,
-      autoSendReport: Boolean(p.autoSendReport),
-      createdAt: p.createdAt,
-    }));
+    const projectNames = projects.map((p) => p.name);
+
+    const lastUpdatedAgg = await Capture.aggregate([
+      { $match: { projectName: { $in: projectNames } } },
+      { $group: { _id: "$projectName", lastUpdated: { $max: "$capturedAt" } } }
+    ]);
+    const lastUpdatedMap = {};
+    lastUpdatedAgg.forEach((a) => {
+      lastUpdatedMap[a._id] = a.lastUpdated;
+    });
+
+    const allEmployees = await User.find({ role: "EMPLOYEE", status: "ACTIVE", projects: { $in: projectNames } })
+      .select("fullName profileImageUrl projects")
+      .lean();
+    
+    const employeesByProject = {};
+    allEmployees.forEach((e) => {
+      if (e.projects) {
+        if (!employeesByProject[e.projects]) employeesByProject[e.projects] = [];
+        employeesByProject[e.projects].push({
+          fullName: e.fullName,
+          profileImageUrl: e.profileImageUrl || "",
+        });
+      }
+    });
+
+    const mapped = projects.map((p) => {
+      const emps = employeesByProject[p.name] || [];
+      return {
+        id: String(p._id),
+        name: p.name,
+        autoSendReport: Boolean(p.autoSendReport),
+        createdAt: p.createdAt,
+        lastUpdated: lastUpdatedMap[p.name] || null,
+        totalEmployees: emps.length,
+        employees: emps.slice(0, 3),
+      };
+    });
 
     res.json({ projects: mapped });
   })
