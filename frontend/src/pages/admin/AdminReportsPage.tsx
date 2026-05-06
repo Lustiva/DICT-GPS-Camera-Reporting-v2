@@ -222,32 +222,106 @@ export default function AdminReportsPage() {
 
     if (!sourceReports.length) return;
 
-    const header = [
-      "No.",
-      "Project",
-      "Captured At",
-      "Address",
-      "Employee Name",
-      "Employee No.",
-    ];
+    // 1. Group reports by employee
+    const reportsByEmployee = new Map<string, Report[]>();
+    const employees: EmployeeProfile[] = [];
+    const employeeIds: string[] = [];
 
-    const rows = sourceReports.map((report, index) => {
-      const employee =
-        typeof report.employee === "string"
-          ? null
-          : (report.employee as EmployeeProfile);
-
-      return [
-        String(index + 1),
-        report.projectName || "No Project",
-        new Date(report.capturedAt).toLocaleString(),
-        report.address,
-        employee?.fullName || "Unknown",
-        employee?.employeeNo || "N/A",
-      ];
+    sourceReports.forEach(report => {
+      const emp = typeof report.employee === "string" ? null : (report.employee as EmployeeProfile);
+      const empId = emp?.id || "unknown";
+      if (!reportsByEmployee.has(empId)) {
+        reportsByEmployee.set(empId, []);
+        if (emp) {
+          employees.push(emp);
+          employeeIds.push(empId);
+        }
+      }
+      reportsByEmployee.get(empId)?.push(report);
     });
 
-    const csvContent = [header, ...rows]
+    // If no employees found (all reports have string IDs), fallback to one big group
+    if (employeeIds.length === 0) {
+      employeeIds.push("all");
+      reportsByEmployee.set("all", sourceReports);
+    }
+
+    // 2. Prepare Data Structure
+    const maxRows = Math.max(...Array.from(reportsByEmployee.values()).map(r => r.length));
+    const numEmployees = employeeIds.length;
+    const spacerColumns = ["", ""];
+
+    const finalRows: string[][] = [];
+
+    // Header Rows (1 to 6) - ONLY ONCE
+    const reportHeaderMetadata = [
+      ["Republic of the Philippines"],
+      ["Department of Information and Communications Technology"],
+      ["GPS Camera Reporting System - Official Report"],
+      [`Project: ${selectedProject || "All Projects"}`],
+      [`Generated on: ${new Date().toLocaleString()}`],
+      [], // Empty row
+    ];
+
+    for (let i = 0; i < 6; i++) {
+      const combinedHeaderRow: string[] = [];
+      employeeIds.forEach((empId, idx) => {
+        if (idx === 0) {
+          combinedHeaderRow.push(...reportHeaderMetadata[i]);
+        } else {
+          // Empty cells for other employee columns (9 columns)
+          combinedHeaderRow.push("", "", "", "", "", "", "", "", "");
+        }
+        if (idx < numEmployees - 1) {
+          combinedHeaderRow.push(...spacerColumns);
+        }
+      });
+      finalRows.push(combinedHeaderRow);
+    }
+
+    // Table Header Row (Row 7) - REPEATED
+    const tableHeaderRow: string[] = [];
+    employeeIds.forEach((empId, idx) => {
+      tableHeaderRow.push("No.", "Project", "Employee Name", "Employee No.", "Position", "Captured At", "Address", "Latitude", "Longitude");
+      if (idx < numEmployees - 1) {
+        tableHeaderRow.push(...spacerColumns);
+      }
+    });
+    finalRows.push(tableHeaderRow);
+
+    // Data Rows (8 onwards)
+    for (let r = 0; r < maxRows; r++) {
+      const combinedDataRow: string[] = [];
+      employeeIds.forEach((empId, idx) => {
+        const reports = reportsByEmployee.get(empId) || [];
+        const report = reports[r];
+        if (report) {
+          const emp = typeof report.employee === "string" ? null : (report.employee as EmployeeProfile);
+          combinedDataRow.push(
+            String(r + 1),
+            report.projectName || "No Project",
+            emp?.fullName || "Unknown",
+            emp?.employeeNo || "N/A",
+            emp?.position || "N/A",
+            new Date(report.capturedAt).toLocaleString(),
+            report.address,
+            String(report.lat),
+            String(report.lng)
+          );
+        } else {
+          // Fill with empty strings for this employee's block
+          combinedDataRow.push("", "", "", "", "", "", "", "", "");
+        }
+        
+        if (idx < numEmployees - 1) {
+          combinedDataRow.push(...spacerColumns);
+        }
+      });
+      finalRows.push(combinedDataRow);
+    }
+
+    // 4. Combine and Export
+    const csvContent = finalRows
       .map((row) =>
         row
           .map((value) => `"${String(value).replace(/"/g, '""')}"`)
@@ -255,19 +329,19 @@ export default function AdminReportsPage() {
       )
       .join("\n");
 
-    const blob = new Blob([csvContent], {
-      type: "text/csv;charset=utf-8;",
-    });
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", "reports.csv");
+    const fileName = `${(selectedProject || "All_Projects").replace(/\s+/g, "_")}_${new Date().toLocaleDateString("en-CA")}.csv`;
+    link.setAttribute("download", fileName);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+    
     addActivityLog(
-      `Downloaded reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"})`,
+      `Downloaded multi-column reports CSV (${sourceReports.length} records)`,
       adminLabel
     );
   };
@@ -297,48 +371,156 @@ export default function AdminReportsPage() {
             ? null
             : (report.employee as EmployeeProfile);
 
-        return `
-          <tr>
-            <td>${index + 1}</td>
-            <td>${report.projectName || "No Project"}</td>
-            <td>${new Date(report.capturedAt).toLocaleString()}</td>
-            <td>${report.address}</td>
-            <td>${employee?.fullName || "Unknown"}</td>
-            <td>${employee?.employeeNo || "N/A"}</td>
-          </tr>
-        `;
+        return [
+          `<tr>`,
+          `<td>${index + 1}</td>`,
+          `<td>${report.projectName || "No Project"}</td>`,
+          `<td>${employee?.fullName || "Unknown"}</td>`,
+          `<td>${employee?.employeeNo || "N/A"}</td>`,
+          `<td>${employee?.position || "N/A"}</td>`,
+          `<td>${new Date(report.capturedAt).toLocaleString()}</td>`,
+          `<td>${report.address}</td>`,
+          `<td>${report.lat}</td>`,
+          `<td>${report.lng}</td>`,
+          `</tr>`,
+        ].join("");
       })
       .join("");
 
     const html = `
       <html>
         <head>
-          <title>Reports</title>
+          <title>DICT GPS Camera Report - ${selectedProject || "General"}</title>
           <style>
-            body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 16px; }
-            table { width: 100%; border-collapse: collapse; }
-            th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
-            th { background: linear-gradient(90deg, #0f3d6b, #3730a3); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
-            td { font-size: 11px; }
+            @media print {
+              @page { margin: 2cm; }
+              body { -webkit-print-color-adjust: exact; }
+            }
+            body { 
+              font-family: "Inter", system-ui, -apple-system, sans-serif; 
+              color: #1e293b;
+              line-height: 1.5;
+              margin: 0;
+              padding: 40px;
+            }
+            .header {
+              display: flex;
+              align-items: center;
+              gap: 24px;
+              border-bottom: 2px solid #0f172a;
+              padding-bottom: 24px;
+              margin-bottom: 32px;
+            }
+            .header img {
+              height: 70px;
+              width: auto;
+            }
+            .header-text h1 {
+              margin: 0;
+              font-size: 14px;
+              text-transform: uppercase;
+              letter-spacing: 0.05em;
+              color: #64748b;
+            }
+            .header-text h2 {
+              margin: 4px 0 0;
+              font-size: 20px;
+              color: #0f172a;
+              font-weight: 800;
+            }
+            .report-meta {
+              display: flex;
+              justify-content: space-between;
+              align-items: flex-end;
+              margin-bottom: 24px;
+            }
+            .report-title {
+              margin: 0;
+              font-size: 24px;
+              color: #1e293b;
+              font-weight: 700;
+            }
+            .meta-info {
+              text-align: right;
+              font-size: 12px;
+              color: #64748b;
+            }
+            table { 
+              width: 100%; 
+              border-collapse: collapse; 
+              font-size: 11px;
+              box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            }
+            th { 
+              background-color: #0f172a; 
+              color: white; 
+              font-weight: 600; 
+              text-align: left; 
+              padding: 12px 8px;
+              text-transform: uppercase;
+              letter-spacing: 0.02em;
+            }
+            td { 
+              border-bottom: 1px solid #e2e8f0; 
+              padding: 10px 8px; 
+            }
+            tr:nth-child(even) { background-color: #f8fafc; }
+            .footer {
+              margin-top: 40px;
+              padding-top: 20px;
+              border-top: 1px solid #e2e8f0;
+              font-size: 10px;
+              color: #94a3b8;
+              text-align: center;
+            }
           </style>
         </head>
         <body>
-          <h2>Reports (${sourceReports.length} ${sourceReports.length === 1 ? "report" : "reports"})</h2>
+          <div class="header">
+            <img src="/dict-logo.png" alt="DICT Logo">
+            <div class="header-text">
+              <h1>Republic of the Philippines</h1>
+              <h2>Department of Information and Communications Technology</h2>
+            </div>
+          </div>
+          
+          <div class="report-meta">
+            <div>
+              <h3 class="report-title">Field Activity Report</h3>
+              <p style="margin: 4px 0 0; color: #64748b; font-size: 14px;">
+                Project: <strong>${selectedProject || "All Projects"}</strong>
+                ${selectedEmployee ? ` | Employee: <strong>${selectedEmployee.fullName}</strong>` : ""}
+              </p>
+            </div>
+            <div class="meta-info">
+              <p style="margin: 0;">Generated on: ${new Date().toLocaleString()}</p>
+              <p style="margin: 4px 0 0;">Total Records: ${sourceReports.length}</p>
+            </div>
+          </div>
+
           <table>
             <thead>
               <tr>
-                <th>No.</th>
+                <th style="width: 40px;">No.</th>
                 <th>Project</th>
-                <th>Captured At</th>
-                <th>Address</th>
                 <th>Employee Name</th>
                 <th>Employee No.</th>
+                <th>Position</th>
+                <th>Captured At</th>
+                <th>Address</th>
+                <th style="width: 70px;">Lat</th>
+                <th style="width: 70px;">Lng</th>
               </tr>
             </thead>
             <tbody>
               ${rowsHtml}
             </tbody>
           </table>
+
+          <div class="footer">
+            <p>DICT GPS Camera Reporting System - Confidential & Official Record</p>
+            <p style="margin-top: 4px;">&copy; ${new Date().getFullYear()} Department of Information and Communications Technology</p>
+          </div>
         </body>
       </html>
     `;
@@ -385,6 +567,12 @@ export default function AdminReportsPage() {
     // Clear employees list so stale data from a previously viewed project doesn't flash
     setProjectEmployees([]);
     setSelectedProject(projectName);
+    setFilters({
+      projectName,
+      employee: "",
+      employeeId: undefined,
+      date: "",
+    });
     setDrillDownLevel("EMPLOYEES");
   };
 
@@ -402,6 +590,23 @@ export default function AdminReportsPage() {
     });
     setDrillDownLevel("REPORTS");
   };
+
+  // Fetch total count for project when at EMPLOYEES level for exporting
+  useEffect(() => {
+    if (drillDownLevel === "EMPLOYEES" && selectedProject) {
+      const fetchProjectTotal = async () => {
+        try {
+          const res = await api.get<{ total: number }>("/admin/reports", {
+            params: { projectName: selectedProject, countOnly: "1" },
+          });
+          setFilteredTotal(res.data.total ?? 0);
+        } catch {
+          // ignore
+        }
+      };
+      void fetchProjectTotal();
+    }
+  }, [drillDownLevel, selectedProject]);
 
   const handleBreadcrumbClick = (level: DrillDownLevel) => {
     if (level === "PROJECTS") {
@@ -469,7 +674,7 @@ export default function AdminReportsPage() {
           )}
         </div>
 
-        {drillDownLevel === "PROJECTS" && (
+        {drillDownLevel === "PROJECTS" ? (
           <div className="flex items-center gap-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-400" aria-hidden />
@@ -481,9 +686,44 @@ export default function AdminReportsPage() {
                 className="h-10 w-full sm:w-64 rounded-xl border border-surface-200 bg-white/50 pl-9 pr-4 text-sm focus:border-brand-500 focus:ring-brand-500 dark:border-surface-700 dark:bg-surface-800/50 dark:text-white transition-colors"
               />
             </div>
-            <button className="flex h-10 items-center gap-2 rounded-xl border border-surface-200 bg-white/50 px-4 text-sm font-medium text-surface-700 hover:bg-surface-50 dark:border-surface-700 dark:bg-surface-800/50 dark:text-surface-300 dark:hover:bg-surface-700 transition-colors shadow-sm">
-              <Filter className="h-4 w-4" aria-hidden />
-              <span className="hidden sm:inline">Filter</span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadExcel}
+              title={
+                exportActionCount === 0
+                  ? "No reports to export"
+                  : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as CSV (Excel)`
+              }
+              aria-label={
+                exportActionCount === 0
+                  ? "Download Excel — no reports"
+                  : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as CSV`
+              }
+              className={`${headerToolbarBtnClass} h-10 w-10 bg-gradient-to-br from-amber-500 to-yellow-500 text-white hover:from-amber-600 hover:to-yellow-600 focus:ring-amber-300 shadow-md`}
+              disabled={exportActionCount === 0}
+            >
+              <FileSpreadsheet className="h-5 w-5" strokeWidth={2.25} aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={handlePrint}
+              title={
+                exportActionCount === 0
+                  ? "No reports to print"
+                  : `Print ${exportActionCount} report${exportActionCount === 1 ? "" : "s"}`
+              }
+              aria-label={
+                exportActionCount === 0
+                  ? "Print — no reports"
+                  : `Print ${exportActionCount} report${exportActionCount === 1 ? "" : "s"}`
+              }
+              className={`${headerToolbarBtnClass} h-10 w-10 bg-gradient-to-br from-sky-500 to-blue-600 text-white hover:from-sky-600 hover:to-blue-700 focus:ring-sky-300 shadow-md`}
+              disabled={exportActionCount === 0}
+            >
+              <Printer className="h-5 w-5" strokeWidth={2.25} aria-hidden />
             </button>
           </div>
         )}
@@ -610,42 +850,7 @@ export default function AdminReportsPage() {
               </h2>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleDownloadExcel}
-                title={
-                  exportActionCount === 0
-                    ? "No reports to export"
-                    : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as CSV (Excel)`
-                }
-                aria-label={
-                  exportActionCount === 0
-                    ? "Download Excel — no reports"
-                    : `Download ${exportActionCount} report${exportActionCount === 1 ? "" : "s"} as CSV`
-                }
-                className={`${headerToolbarBtnClass} bg-gradient-to-br from-amber-500 to-yellow-500 text-white hover:from-amber-600 hover:to-yellow-600 focus:ring-amber-300`}
-                disabled={exportActionCount === 0}
-              >
-                <FileSpreadsheet className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-              </button>
-              <button
-                type="button"
-                onClick={handlePrint}
-                title={
-                  exportActionCount === 0
-                    ? "No reports to print"
-                    : `Print ${exportActionCount} report${exportActionCount === 1 ? "" : "s"}`
-                }
-                aria-label={
-                  exportActionCount === 0
-                    ? "Print — no reports"
-                    : `Print ${exportActionCount} report${exportActionCount === 1 ? "" : "s"}`
-                }
-                className={`${headerToolbarBtnClass} bg-gradient-to-br from-sky-500 to-blue-600 text-white hover:from-sky-600 hover:to-blue-700 focus:ring-sky-300`}
-                disabled={exportActionCount === 0}
-              >
-                <Printer className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-              </button>
+              {/* Buttons moved to top header */}
             </div>
           </div>
           <div className="grid gap-3 md:grid-cols-3">

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import { useOutletContext } from "react-router-dom";
 import Webcam from "react-webcam";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
@@ -36,6 +37,9 @@ async function reverseGeocode(lat: number, lng: number) {
 }
 
 export default function EmployeeCameraPage() {
+  const { setBottomNavVisible } = useOutletContext<{
+    setBottomNavVisible: (visible: boolean) => void;
+  }>();
   const webcamRef = useRef<Webcam | null>(null);
   const { user } = useAuth();
   const { autoSendReport: isAutoSendReportEnabled } = useTheme();
@@ -678,6 +682,18 @@ export default function EmployeeCameraPage() {
 
   // Calculate display address for overlay
   const displayAddress = address || (geoLoading ? "Resolving address..." : lat !== null ? `${lat.toFixed(6)}, ${lng?.toFixed(6)}` : "GPS not ready");
+
+  // Hide bottom navigation when in preview/upload state
+  useEffect(() => {
+    if (capturePreview) {
+      setBottomNavVisible(false);
+    } else {
+      setBottomNavVisible(true);
+    }
+    
+    // Ensure nav is visible when leaving the page
+    return () => setBottomNavVisible(true);
+  }, [capturePreview, setBottomNavVisible]);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 w-full flex-col overflow-hidden bg-black">
